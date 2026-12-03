@@ -1,0 +1,68 @@
+import React from 'react';
+import Link from 'next/link';
+import { ChevronRight, Home } from 'lucide-react';
+import { buildCanonicalUrl, normalizePath } from '@/lib/site-config';
+
+export interface BreadcrumbItem {
+  label: string;
+  href?: string;
+}
+
+interface BreadcrumbsProps {
+  items: BreadcrumbItem[];
+}
+
+export default function Breadcrumbs({ items }: BreadcrumbsProps) {
+  const fullItems = [{ label: 'Home', href: '/' }, ...items];
+
+  // Schema.org BreadcrumbList structured data
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: fullItems.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.label,
+      ...(item.href ? { item: buildCanonicalUrl(item.href) } : {})
+    }))
+  };
+
+  return (
+    <nav aria-label="Breadcrumb" className="my-4 no-print">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <ol className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 font-medium">
+        {fullItems.map((item, idx) => {
+          const isLast = idx === fullItems.length - 1;
+          return (
+            <li key={idx} className="flex items-center gap-1.5">
+              {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+              {idx === 0 ? (
+                <Link
+                  href="/"
+                  className="hover:text-blue-700 transition flex items-center gap-1 text-slate-600"
+                >
+                  <Home className="w-3.5 h-3.5" />
+                  <span className="sr-only">Home</span>
+                </Link>
+              ) : item.href && !isLast ? (
+                <Link
+                  href={normalizePath(item.href)}
+                  className="hover:text-blue-700 transition text-slate-600 line-clamp-1"
+                >
+                  {item.label}
+                </Link>
+              ) : (
+                <span className="text-slate-900 font-semibold line-clamp-1 max-w-[200px] sm:max-w-md">
+                  {item.label}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}

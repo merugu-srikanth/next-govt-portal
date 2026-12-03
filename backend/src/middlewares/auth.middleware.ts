@@ -1,0 +1,40 @@
+import { Request, Response, NextFunction } from 'express';
+import { AuthService, TokenPayload } from '../services/auth.service';
+import { ApiResponseView } from '../views/api-response.view';
+
+// Extend Express Request to include authenticated user
+export interface AuthenticatedRequest extends Request {
+  user?: TokenPayload;
+}
+
+/**
+ * Middleware to require and verify JWT Bearer Token for Admin routes
+ */
+export function requireAdminAuth(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): void {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    ApiResponseView.error(
+      res,
+      'Access denied. Missing or malformed Bearer authorization token.',
+      'UNAUTHORIZED',
+      401
+    );
+    return;
+  }
+
+  const token = authHeader.split(' ')[1];
+
+  try {
+    const decoded = AuthService.verifyToken(token);
+    req.user = decoded;
+    next();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Invalid token.';
+    ApiResponseView.error(res, message, 'UNAUTHORIZED', 401);
+  }
+}
