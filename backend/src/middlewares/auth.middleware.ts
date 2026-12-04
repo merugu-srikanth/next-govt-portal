@@ -38,3 +38,16 @@ export function requireAdminAuth(
     ApiResponseView.error(res, message, 'UNAUTHORIZED', 401);
   }
 }
+
+/**
+ * Allow only the listed roles. Must run after requireAdminAuth.
+ */
+export function requireRole(...roles: string[]) {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      ApiResponseView.error(res, 'Your role is not allowed to perform this action.', 'FORBIDDEN', 403);
+      return;
+    }
+    next();
+  };
+}

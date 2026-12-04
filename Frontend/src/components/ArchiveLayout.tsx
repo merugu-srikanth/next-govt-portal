@@ -81,8 +81,8 @@ export default function ArchiveLayout({
         <Breadcrumbs items={breadcrumbs} />
 
         {/* Hero Header Banner */}
-        <section className="relative overflow-hidden bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-4">
-          <div className="absolute top-0 right-0 w-80 h-80 bg-blue-50/60 rounded-full blur-3xl pointer-events-none" />
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--primary-navy)] via-[var(--primary-navy)] to-slate-800 shadow-sm p-5 sm:p-7 space-y-4">
+          <div className="absolute -top-24 -right-16 w-80 h-80 bg-white/10 rounded-full blur-2xl pointer-events-none" />
 
           <div className="relative z-10 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -94,7 +94,7 @@ export default function ArchiveLayout({
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-xs font-black px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                  Verified Notifications
+                  Latest Notifications
                 </span>
               )}
 
@@ -105,32 +105,32 @@ export default function ArchiveLayout({
                 </span>
                 <span className="flex items-center gap-1.5 bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-lg border border-emerald-200/80">
                   <Users className="w-3.5 h-3.5 text-emerald-600" />
-                  <strong>{totalVacancies.toLocaleString()}</strong> Vacancies
+                  <strong>{totalVacancies.toLocaleString('en-IN')}</strong> Vacancies
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1 text-slate-500">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Source Checked
+                <span className="hidden sm:inline-flex items-center gap-1 text-blue-100">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Official links
                 </span>
               </div>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+            <h1 className="max-w-4xl text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
               {title}
             </h1>
 
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-4xl">
+            <p className="text-sm text-blue-100 leading-relaxed max-w-3xl">
               {description}
             </p>
 
             {relatedTaxonomies && relatedTaxonomies.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/15">
+                <span className="text-[11px] font-bold text-blue-200 uppercase tracking-wider">
                   Explore Related:
                 </span>
                 {relatedTaxonomies.map((tax) => (
                   <Link
                     key={tax.href}
                     href={normalizePath(tax.href)}
-                    className="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 border border-transparent transition-all shadow-2xs"
+                    className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/10 text-white hover:bg-white hover:text-blue-800 border border-white/15 transition-colors"
                   >
                     {tax.label}
                   </Link>
@@ -281,7 +281,8 @@ export default function ArchiveLayout({
         </section>
 
         {/* Unique 1,000+ Word Humanized Guide & FAQs for this Category */}
-        <EditorialGuideSection guide={editorialGuide} />
+        <EditorialGuideSection
+          guide={editorialGuide.mainHeading === title ? { ...editorialGuide, mainHeading: 'Read this before you apply' } : editorialGuide} />
       </main>
 
       <Footer />

@@ -1,70 +1,79 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
-import { getAllJobs, getJobsByState, slugify } from '@/lib/jobs-service';
+import {
+  buildAbsoluteUrl,
+  fetchPublicJobs,
+  fetchPublicSettings,
+  fetchPublicStates,
+  filterByState,
+  slugify
+} from '@/lib/api-client';
 import ArchiveLayout from '@/components/ArchiveLayout';
 import SiteStructuredData from '@/components/SiteStructuredData';
-import { ALL_INDIAN_STATES } from '@/data/states-data';
-import { SITE_CONFIG, buildCanonicalUrl } from '@/lib/site-config';
 import { getDepartmentEditorialGuide, getStateEditorialGuide } from '@/lib/editorial-content';
+import { StateInfo } from '@/data/states-data';
+
+export const dynamic = 'force-dynamic';
 
 interface StatePageProps {
   params: Promise<{ state: string }>;
 }
 
-export async function generateStaticParams() {
-  const jobs = getAllJobs();
-  const states = new Set<string>();
-
-  jobs.forEach((job) => {
-    job.state.forEach((s) => states.add(slugify(s)));
-  });
-
-  ALL_INDIAN_STATES.forEach((s) => states.add(s.slug));
-
-  return Array.from(states).map((state) => ({ state }));
-}
-
 export async function generateMetadata({ params }: StatePageProps): Promise<Metadata> {
   const { state } = await params;
   const stateSlug = slugify(state);
+  const [settings, states, allJobs] = await Promise.all([
+    fetchPublicSettings(),
+    fetchPublicStates(),
+    fetchPublicJobs({ limit: 250 })
+  ]);
 
   if (stateSlug === 'all-india') {
-    const canonicalUrl = buildCanonicalUrl('/jobs-by-state/all-india');
+    const canonicalUrl = buildAbsoluteUrl(settings.seo.siteUrl, '/jobs-by-state/all-india');
     return {
       title: 'All India Central Government Jobs 2026 – Pan-India Vacancies',
       description:
         'Explore All-India Central Government notifications open to candidates across all 28 states and 8 union territories (UPSC, SSC, Railways, Banking, PSUs).',
       alternates: { canonical: canonicalUrl },
       openGraph: {
-        title: `All India Central Government Jobs 2026 | ${SITE_CONFIG.brandName}`,
+        title: `All India Central Government Jobs 2026 | ${settings.branding.brandName}`,
         description: 'Pan-India Central Government job notifications and official apply links.',
         url: canonicalUrl,
-        siteName: SITE_CONFIG.brandName,
+        siteName: settings.branding.brandName,
         type: 'website'
       }
     };
   }
 
-  const stateMeta = ALL_INDIAN_STATES.find((s) => s.slug === stateSlug);
-  const { name: dbName, jobs: stateJobs } = getJobsByState(state);
+  const stateMeta = states.find((s) => s.slug === stateSlug);
+  const { name: dbName, jobs: stateJobs } = filterByState(allJobs, state);
   const displayName = stateMeta ? stateMeta.name : dbName;
-  const canonicalUrl = buildCanonicalUrl(`/jobs-by-state/${stateSlug}`);
+  const canonicalUrl = buildAbsoluteUrl(
+    settings.seo.siteUrl,
+    stateMeta?.seo?.canonicalUrl || `/jobs-by-state/${stateSlug}`
+  );
 
-  const title = `Govt Jobs in ${displayName} 2026 – ${stateMeta?.pscName || 'State PSC'}, Eligibility & Apply Links`;
-  const description = `Explore government job notifications, ${stateMeta?.pscName || 'State PSC'} exam updates, domicile guidelines, and preparation strategies for ${displayName} aspirants in 2026.`;
+  const title =
+    stateMeta?.seo?.metaTitle ||
+    `Govt Jobs in ${displayName} 2026 – ${stateMeta?.pscName || 'State PSC'}, Eligibility & Apply Links`;
+  const description =
+    stateMeta?.seo?.metaDescription ||
+    `Explore government job notifications, ${stateMeta?.pscName || 'State PSC'} exam updates, domicile guidelines, and preparation strategies for ${displayName} aspirants in 2026.`;
 
   return {
     title,
     description,
+    keywords: stateMeta?.seo?.keywords,
     alternates: { canonical: canonicalUrl },
-    // Prevent thin/duplicate indexing if a state currently has 0 state-specific listings
-    ...(stateJobs.length === 0 ? { robots: { index: false, follow: true } } : {}),
+    ...(stateJobs.length === 0 || stateMeta?.seo?.noIndex
+      ? { robots: { index: false, follow: true } }
+      : {}),
     openGraph: {
-      title: `Govt Jobs in ${displayName} 2026 | ${SITE_CONFIG.brandName}`,
+      title: `${title} | ${settings.branding.brandName}`,
       description,
       url: canonicalUrl,
-      siteName: SITE_CONFIG.brandName,
+      siteName: settings.branding.brandName,
       type: 'website'
     }
   };
@@ -73,13 +82,17 @@ export async function generateMetadata({ params }: StatePageProps): Promise<Meta
 export default async function StatePage({ params }: StatePageProps) {
   const { state } = await params;
   const stateSlug = slugify(state);
-  const allJobs = getAllJobs();
+  const [settings, states, allJobs] = await Promise.all([
+    fetchPublicSettings(),
+    fetchPublicStates(),
+    fetchPublicJobs({ limit: 250 })
+  ]);
 
   if (stateSlug === 'all-india') {
     const allIndiaJobs = allJobs.filter((j) =>
       j.state.some((s) => slugify(s) === 'all-india')
     );
-    const canonicalUrl = buildCanonicalUrl('/jobs-by-state/all-india');
+    const canonicalUrl = buildAbsoluteUrl(settings.seo.siteUrl, '/jobs-by-state/all-india');
     const guide = getDepartmentEditorialGuide('All India Central Government', allIndiaJobs.length);
 
     return (
@@ -113,20 +126,26 @@ export default async function StatePage({ params }: StatePageProps) {
     );
   }
 
-  const stateMeta = ALL_INDIAN_STATES.find((s) => s.slug === stateSlug);
-  const { name: dbName, jobs: stateJobs } = getJobsByState(state);
+  const stateMeta = states.find((s) => s.slug === stateSlug);
+  const { name: dbName, jobs: stateJobs } = filterByState(allJobs, state);
   const displayName = stateMeta ? stateMeta.name : dbName;
 
   if (!stateMeta && (!stateJobs || stateJobs.length === 0)) {
     notFound();
   }
 
-  const canonicalUrl = buildCanonicalUrl(`/jobs-by-state/${stateSlug}`);
-  const guide = getStateEditorialGuide(displayName, stateMeta, stateJobs.length);
+  const canonicalUrl = buildAbsoluteUrl(settings.seo.siteUrl, `/jobs-by-state/${stateSlug}`);
+  const guide = getStateEditorialGuide(
+    displayName,
+    stateMeta as unknown as StateInfo | undefined,
+    stateJobs.length
+  );
 
-  const description = stateMeta
-    ? `Explore ${stateMeta.pscName} (${stateMeta.pscFullName}) recruitment notifications, regional eligibility rules, and career roadmaps for ${displayName}. Check active state openings below or browse All-India Central jobs accessible from ${stateMeta.capital} and across ${displayName}.`
-    : `Explore verified state and regional government job openings in ${displayName}. Review eligibility requirements, age limits, and official apply links.`;
+  const description =
+    stateMeta?.description ||
+    (stateMeta
+      ? `Explore ${stateMeta.pscName} (${stateMeta.pscFullName}) recruitment notifications, regional eligibility rules, and career roadmaps for ${displayName}. Check active state openings below or browse All-India Central jobs accessible from ${stateMeta.capital}.`
+      : `Explore verified state and regional government job openings in ${displayName}.`);
 
   return (
     <>

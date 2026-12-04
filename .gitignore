@@ -28,3 +28,10 @@ yarn-error.log*
 *.pem
 coverage/
 .vercel
+
+# Backend runtime storage & uploaded assets
+backend/data-store/
+backend/uploads/
+
+# Local backups made during development (contain .env and data)
+_backups/

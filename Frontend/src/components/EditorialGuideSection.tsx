@@ -11,6 +11,7 @@ import {
   Sparkles,
   UserCheck
 } from 'lucide-react';
+import { useSiteSettings } from './SiteSettingsProvider';
 
 export interface EditorialSection {
   heading: string;
@@ -46,6 +47,7 @@ export default function EditorialGuideSection({
   guide,
   includeFaqs = true
 }: EditorialGuideSectionProps) {
+  const { settings } = useSiteSettings();
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   return (
@@ -64,7 +66,7 @@ export default function EditorialGuideSection({
           <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
             <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
             <span>
-              Reviewed by <strong className="text-slate-700">Sarkari Job Hub Editorial Desk</strong> • {guide.lastReviewed}
+              By <strong className="text-slate-700">{settings.branding.editorialTeamName}</strong> • {guide.lastReviewed}
             </span>
           </div>
         </div>

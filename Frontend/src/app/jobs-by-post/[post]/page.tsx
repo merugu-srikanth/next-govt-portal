@@ -1,41 +1,42 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
-import { getAllJobs, getJobsByPost, slugify } from '@/lib/jobs-service';
+import {
+  buildAbsoluteUrl,
+  fetchPublicJobs,
+  fetchPublicSettings,
+  filterByPost
+} from '@/lib/api-client';
 import ArchiveLayout from '@/components/ArchiveLayout';
 import SiteStructuredData from '@/components/SiteStructuredData';
-import { SITE_CONFIG, buildCanonicalUrl } from '@/lib/site-config';
 import { getPostEditorialGuide } from '@/lib/editorial-content';
+
+export const dynamic = 'force-dynamic';
 
 interface PostPageProps {
   params: Promise<{ post: string }>;
 }
 
-export async function generateStaticParams() {
-  const jobs = getAllJobs();
-  const posts = new Set<string>();
-  jobs.forEach((job) => {
-    job.postNames.forEach((p) => posts.add(slugify(p)));
-  });
-  return Array.from(posts).map((post) => ({ post }));
-}
-
 export async function generateMetadata({ params }: PostPageProps): Promise<Metadata> {
   const { post } = await params;
-  const { name } = getJobsByPost(post);
+  const [settings, allJobs] = await Promise.all([
+    fetchPublicSettings(),
+    fetchPublicJobs({ limit: 250 })
+  ]);
+  const { name } = filterByPost(allJobs, post);
   const title = `${name} Recruitment 2026 – Job Profile, Eligibility & Apply Online`;
   const description = `Find active government notifications hiring for ${name} posts in 2026. Review educational eligibility, pay scale, selection pipeline, and verified official links.`;
-  const canonicalUrl = buildCanonicalUrl(`/jobs-by-post/${post}`);
+  const canonicalUrl = buildAbsoluteUrl(settings.seo.siteUrl, `/jobs-by-post/${post}`);
 
   return {
     title,
     description,
     alternates: { canonical: canonicalUrl },
     openGraph: {
-      title: `${name} Recruitment 2026 | ${SITE_CONFIG.brandName}`,
+      title: `${name} Recruitment 2026 | ${settings.branding.brandName}`,
       description,
       url: canonicalUrl,
-      siteName: SITE_CONFIG.brandName,
+      siteName: settings.branding.brandName,
       type: 'website'
     }
   };
@@ -43,13 +44,17 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
 
 export default async function PostPage({ params }: PostPageProps) {
   const { post } = await params;
-  const { name, jobs } = getJobsByPost(post);
+  const [settings, allJobs] = await Promise.all([
+    fetchPublicSettings(),
+    fetchPublicJobs({ limit: 250 })
+  ]);
+  const { name, jobs } = filterByPost(allJobs, post);
 
   if (!jobs || jobs.length === 0) {
     notFound();
   }
 
-  const canonicalUrl = buildCanonicalUrl(`/jobs-by-post/${post}`);
+  const canonicalUrl = buildAbsoluteUrl(settings.seo.siteUrl, `/jobs-by-post/${post}`);
   const guide = getPostEditorialGuide(name, jobs.length);
 
   return (

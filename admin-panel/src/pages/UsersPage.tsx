@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Users, ShieldCheck, Clock, KeyRound } from 'lucide-react';
+import { Users, ShieldCheck, Clock } from 'lucide-react';
 import { authService } from '../services/auth.service';
 import { AdminUser } from '../types';
 
@@ -72,13 +72,9 @@ export const UsersPage: React.FC = () => {
 
               <div className="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-[11px] text-slate-500">
                 <div className="flex items-center gap-1">
-                  <KeyRound className="w-3.5 h-3.5 text-slate-400" />
-                  <span>2FA Enabled</span>
-                </div>
-                <div className="flex items-center gap-1">
                   <Clock className="w-3.5 h-3.5 text-slate-400" />
                   <span>
-                    Last: {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString() : 'Active'}
+                    Last: {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString() : 'Never'}
                   </span>
                 </div>
               </div>

@@ -1,31 +1,41 @@
 import React from 'react';
 import { Metadata } from 'next';
-import { getAllJobs } from '@/lib/jobs-service';
+import {
+  buildAbsoluteUrl,
+  fetchPublicJobs,
+  fetchPublicSettings,
+  fetchPublicStates
+} from '@/lib/api-client';
 import AllStatesPageClient from '@/components/AllStatesPageClient';
 import SiteStructuredData from '@/components/SiteStructuredData';
-import { SITE_CONFIG, buildCanonicalUrl } from '@/lib/site-config';
 import { getStatesDirectoryEditorialGuide } from '@/lib/editorial-content';
 
-const canonical = buildCanonicalUrl('/jobs-by-state');
+export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Govt Jobs by State 2026 – All 28 States & 8 Union Territories Directory',
-  description:
-    'Browse Government Jobs across all 28 Indian States and 8 Union Territories. Verified State PSC portals (TSPSC, APPSC, MPSC, UPPSC, KPSC, BPSC), Police Boards, and domicile guides.',
-  alternates: { canonical },
-  openGraph: {
-    title: `Govt Jobs by State 2026 – All 28 States & 8 UTs | ${SITE_CONFIG.brandName}`,
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await fetchPublicSettings();
+  const canonical = buildAbsoluteUrl(settings.seo.siteUrl, '/jobs-by-state');
+  return {
+    title: 'Govt Jobs by State 2026 – All 28 States & 8 Union Territories Directory',
     description:
-      'Official State Public Service Commission (PSC) portals, state police recruitments, and domicile rules across India.',
-    url: canonical,
-    siteName: SITE_CONFIG.brandName,
-    locale: 'en_IN',
-    type: 'website'
-  }
-};
+      'Browse Government Jobs across all 28 Indian States and 8 Union Territories. Verified State PSC portals (TSPSC, APPSC, MPSC, UPPSC, KPSC, BPSC), Police Boards, and domicile guides.',
+    alternates: { canonical },
+    openGraph: {
+      title: `Govt Jobs by State 2026 | ${settings.branding.brandName}`,
+      description: 'Official State Public Service Commission (PSC) portals, state police recruitments, and domicile rules across India.',
+      url: canonical,
+      siteName: settings.branding.brandName,
+      locale: 'en_IN',
+      type: 'website'
+    }
+  };
+}
 
 export default async function AllStatesPage() {
-  const allJobs = getAllJobs();
+  const [allJobs, states] = await Promise.all([
+    fetchPublicJobs({ limit: 250 }),
+    fetchPublicStates()
+  ]);
   const guide = getStatesDirectoryEditorialGuide();
 
   return (
@@ -36,7 +46,7 @@ export default async function AllStatesPage() {
         pagePath="/jobs-by-state"
         faqs={guide.faqs}
       />
-      <AllStatesPageClient initialJobs={allJobs} editorialGuide={guide} />
+      <AllStatesPageClient initialJobs={allJobs} states={states} editorialGuide={guide} />
     </>
   );
 }

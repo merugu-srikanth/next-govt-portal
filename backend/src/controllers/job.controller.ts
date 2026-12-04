@@ -1,13 +1,74 @@
 import { Request, Response, NextFunction } from 'express';
+import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { JobService } from '../services/job.service';
+import { JobModel, PossibleDuplicateError, PublishBlockedError } from '../models/job.model';
+import { checkQuality } from '../services/job-quality.service';
+import { JobNotification } from '../types/job.types';
 import { ApiResponseView } from '../views/api-response.view';
 import { JobView } from '../views/job.view';
 import { JobQueryFilters, JobStatus } from '../types/job.types';
+import { ApprovalStatus } from '../types/common.types';
 
 export class JobController {
+  private static buildFilters(req: Request, onlyApproved: boolean): JobQueryFilters {
+    return {
+      query: req.query.query as string | undefined,
+      department: req.query.department as string | undefined,
+      qualification: req.query.qualification as string | undefined,
+      state: req.query.state as string | undefined,
+      status: req.query.status as JobStatus | undefined,
+      approvalStatus: onlyApproved
+        ? 'approved'
+        : ((req.query.approvalStatus as ApprovalStatus | 'all' | undefined) || 'all'),
+      onlyApproved,
+      origin: onlyApproved ? undefined : (req.query.origin as string | undefined),
+      isWalkIn:
+        req.query.isWalkIn !== undefined
+          ? req.query.isWalkIn === 'true'
+          : undefined,
+      minSalary: req.query.minSalary
+        ? parseInt(req.query.minSalary as string, 10)
+        : undefined,
+      maxSalary: req.query.maxSalary
+        ? parseInt(req.query.maxSalary as string, 10)
+        : undefined,
+      sortBy: req.query.sortBy as
+        | 'latest'
+        | 'closing-soon'
+        | 'vacancies-desc'
+        | 'popular'
+        | undefined,
+      page: req.query.page ? parseInt(req.query.page as string, 10) : 1,
+      limit: req.query.limit ? parseInt(req.query.limit as string, 10) : 10
+    };
+  }
+
   /**
-   * GET /api/v1/jobs
-   * Retrieve list of jobs with filters, pagination, and sorting
+   * Public endpoint: returns ONLY admin-approved jobs
+   */
+  public static async getPublicJobs(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const filters = JobController.buildFilters(req, true);
+      const { jobs, meta } = await JobService.getJobs(filters);
+      const renderedJobs = JobView.renderList(jobs).map((j) => JobView.renderPublic(j));
+
+      ApiResponseView.success(
+        res,
+        renderedJobs,
+        meta,
+        `Retrieved ${renderedJobs.length} approved recruitment notifications`
+      );
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Admin endpoint: returns jobs across all approval statuses
    */
   public static async getAllJobs(
     req: Request,
@@ -15,32 +76,7 @@ export class JobController {
     next: NextFunction
   ): Promise<void> {
     try {
-      const filters: JobQueryFilters = {
-        query: req.query.query as string | undefined,
-        department: req.query.department as string | undefined,
-        qualification: req.query.qualification as string | undefined,
-        state: req.query.state as string | undefined,
-        status: req.query.status as JobStatus | undefined,
-        isWalkIn:
-          req.query.isWalkIn !== undefined
-            ? req.query.isWalkIn === 'true'
-            : undefined,
-        minSalary: req.query.minSalary
-          ? parseInt(req.query.minSalary as string, 10)
-          : undefined,
-        maxSalary: req.query.maxSalary
-          ? parseInt(req.query.maxSalary as string, 10)
-          : undefined,
-        sortBy: req.query.sortBy as
-          | 'latest'
-          | 'closing-soon'
-          | 'vacancies-desc'
-          | 'popular'
-          | undefined,
-        page: req.query.page ? parseInt(req.query.page as string, 10) : 1,
-        limit: req.query.limit ? parseInt(req.query.limit as string, 10) : 10
-      };
-
+      const filters = JobController.buildFilters(req, false);
       const { jobs, meta } = await JobService.getJobs(filters);
       const renderedJobs = JobView.renderList(jobs);
 
@@ -56,8 +92,44 @@ export class JobController {
   }
 
   /**
-   * GET /api/v1/jobs/:slugOrId
-   * Retrieve detailed information for a single job
+   * Public detail endpoint: strictly returns only if approved
+   */
+  public static async getPublicJobBySlugOrId(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const { slugOrId } = req.params;
+      const job = await JobService.getJobBySlugOrId(slugOrId, true);
+
+      if (!job) {
+        ApiResponseView.notFound(
+          res,
+          `Approved recruitment notification '${slugOrId}' was not found.`
+        );
+        return;
+      }
+
+      const relatedJobs = await JobService.getRelatedJobs(job, 3, true);
+      const detailedJob = JobView.renderPublic(JobView.renderDetail(job));
+
+      ApiResponseView.success(
+        res,
+        {
+          ...detailedJob,
+          relatedJobs: JobView.renderList(relatedJobs).map((j) => JobView.renderPublic(j))
+        },
+        undefined,
+        `Details for ${job.title}`
+      );
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Admin detail endpoint: returns job regardless of approval status
    */
   public static async getJobBySlugOrId(
     req: Request,
@@ -66,7 +138,7 @@ export class JobController {
   ): Promise<void> {
     try {
       const { slugOrId } = req.params;
-      const job = await JobService.getJobBySlugOrId(slugOrId);
+      const job = await JobService.getJobBySlugOrId(slugOrId, false);
 
       if (!job) {
         ApiResponseView.notFound(
@@ -76,7 +148,7 @@ export class JobController {
         return;
       }
 
-      const relatedJobs = await JobService.getRelatedJobs(job, 3);
+      const relatedJobs = await JobService.getRelatedJobs(job, 3, false);
       const detailedJob = JobView.renderDetail(job);
 
       ApiResponseView.success(
@@ -93,17 +165,31 @@ export class JobController {
     }
   }
 
-  /**
-   * GET /api/v1/jobs/taxonomies
-   * Retrieve dynamic taxonomy counts
-   */
+  public static async getPublicTaxonomies(
+    _req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const taxonomies = await JobService.getTaxonomies(true);
+      ApiResponseView.success(
+        res,
+        taxonomies,
+        undefined,
+        'Approved taxonomy aggregations loaded successfully'
+      );
+    } catch (error) {
+      next(error);
+    }
+  }
+
   public static async getTaxonomies(
     _req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
-      const taxonomies = await JobService.getTaxonomies();
+      const taxonomies = await JobService.getTaxonomies(false);
       ApiResponseView.success(
         res,
         taxonomies,
@@ -116,31 +202,59 @@ export class JobController {
   }
 
   /**
-   * POST /api/v1/jobs
-   * Create a new job notification (Admin endpoint)
+   * POST /admin/jobs (Creates as 'pending' — must be approved before appearing on Enduser)
    */
   public static async createJob(
-    req: Request,
+    req: AuthenticatedRequest,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
-      const { title, organization, department, totalVacancies, lastDateToApply } =
-        req.body;
+      const { title, saveAsDraft, publishNow } = req.body;
+      if (!title?.trim()) {
+        ApiResponseView.badRequest(res, 'Title is required.');
+        return;
+      }
 
-      if (!title || !organization || !department || !totalVacancies || !lastDateToApply) {
+      const submittedBy = req.user?.email || 'admin';
+      let job = await JobService.createJob(req.body, submittedBy, saveAsDraft ? 'draft' : 'pending');
+      if (publishNow && JobController.canPublish(req)) {
+        job = await JobController.publishAfterSave(job, submittedBy, req.body.confirmDuplicate === true);
+      }
+      ApiResponseView.created(res, JobView.renderDetail(job), JobController.savedMessage(job, publishNow));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /admin/jobs/bulk (Bulk upload jobs -> all enter 'pending' with auto-slug & auto-SEO)
+   */
+  public static async bulkCreateJobs(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const items = Array.isArray(req.body) ? req.body : req.body?.jobs;
+      if (!Array.isArray(items) || items.length === 0) {
         ApiResponseView.badRequest(
           res,
-          'Missing required fields: title, organization, department, totalVacancies, lastDateToApply.'
+          'Provide a non-empty array of jobs in body.jobs (or root JSON array).'
         );
         return;
       }
 
-      const createdJob = await JobService.createJob(req.body);
+      const submittedBy = req.user?.email || 'admin';
+      const created = await JobService.bulkCreateJobs(items, submittedBy);
+
       ApiResponseView.created(
         res,
-        JobView.renderDetail(createdJob),
-        'Job notification created successfully'
+        {
+          count: created.length,
+          jobs: JobView.renderList(created)
+        },
+        `Bulk uploaded ${created.length} job notifications into Pending Approval queue`
       );
     } catch (error) {
       next(error);
@@ -148,17 +262,17 @@ export class JobController {
   }
 
   /**
-   * PUT /api/v1/jobs/:id
-   * Update an existing job notification
+   * PUT /admin/jobs/:id (Updates job and resets to 'pending' for approval)
    */
   public static async updateJob(
-    req: Request,
+    req: AuthenticatedRequest,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
       const { id } = req.params;
-      const updatedJob = await JobService.updateJob(id, req.body);
+      const submittedBy = req.user?.email || 'admin';
+      let updatedJob = await JobService.updateJob(id, req.body, submittedBy, Boolean(req.body?.saveAsDraft));
 
       if (!updatedJob) {
         ApiResponseView.notFound(
@@ -168,11 +282,14 @@ export class JobController {
         return;
       }
 
+      if (req.body?.publishNow && JobController.canPublish(req)) {
+        updatedJob = await JobController.publishAfterSave(updatedJob, submittedBy, req.body.confirmDuplicate === true);
+      }
       ApiResponseView.success(
         res,
         JobView.renderDetail(updatedJob),
         undefined,
-        'Job notification updated successfully'
+        JobController.savedMessage(updatedJob, req.body?.publishNow)
       );
     } catch (error) {
       next(error);
@@ -180,9 +297,165 @@ export class JobController {
   }
 
   /**
-   * DELETE /api/v1/jobs/:id
-   * Delete a job notification
+   * PATCH /admin/jobs/:id/approval
    */
+  public static async updateJobApproval(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const { id } = req.params;
+      const { approvalStatus, rejectionReason } = req.body as {
+        approvalStatus: ApprovalStatus;
+        rejectionReason?: string;
+      };
+
+      if (!['approved', 'rejected', 'pending', 'draft'].includes(approvalStatus)) {
+        ApiResponseView.badRequest(
+          res,
+          'approvalStatus must be one of: approved, rejected, pending, draft.'
+        );
+        return;
+      }
+
+      const adminEmail = req.user?.email || 'admin';
+      const updated = await JobService.setApproval(
+        id,
+        approvalStatus,
+        adminEmail,
+        rejectionReason,
+        req.body?.confirmDuplicate === true
+      );
+
+      if (!updated) {
+        ApiResponseView.notFound(res, `Job '${id}' not found.`);
+        return;
+      }
+
+      ApiResponseView.success(
+        res,
+        JobView.renderDetail(updated),
+        undefined,
+        `Job marked as ${approvalStatus}`
+      );
+    } catch (error) {
+      if (error instanceof PublishBlockedError) {
+        ApiResponseView.error(res, error.message, 'PUBLISH_BLOCKED', 422, error.issues);
+        return;
+      }
+      if (error instanceof PossibleDuplicateError) {
+        ApiResponseView.error(res, error.message, 'POSSIBLE_DUPLICATE', 409, error.duplicates);
+        return;
+      }
+      next(error);
+    }
+  }
+
+  /**
+   * POST /admin/jobs/bulk-approval
+   */
+  public static async bulkUpdateApproval(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const { ids, approvalStatus, rejectionReason } = req.body as {
+        ids: string[];
+        approvalStatus: ApprovalStatus;
+        rejectionReason?: string;
+      };
+
+      if (!Array.isArray(ids) || ids.length === 0) {
+        ApiResponseView.badRequest(res, 'ids must be a non-empty array.');
+        return;
+      }
+      if (!['approved', 'rejected', 'pending', 'draft'].includes(approvalStatus)) {
+        ApiResponseView.badRequest(
+          res,
+          'approvalStatus must be one of: approved, rejected, pending, draft.'
+        );
+        return;
+      }
+
+      const adminEmail = req.user?.email || 'admin';
+      const { count, skipped } = await JobService.bulkSetApproval(
+        ids,
+        approvalStatus,
+        adminEmail,
+        rejectionReason
+      );
+
+      ApiResponseView.success(
+        res,
+        { updatedCount: count, approvalStatus, skipped },
+        undefined,
+        skipped.length
+          ? `${count} marked as ${approvalStatus}; ${skipped.length} skipped: ${skipped.slice(0, 5).map((s) => `${s.title} (${s.reason})`).join(' | ')}`
+          : `${count} job notifications marked as ${approvalStatus}`
+      );
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  private static canPublish(req: AuthenticatedRequest): boolean {
+    return req.user?.role === 'superadmin' || req.user?.role === 'admin';
+  }
+
+  /** Publishes right after saving; if required details are missing the job stays unpublished. */
+  private static async publishAfterSave(job: JobNotification, email: string, confirmDuplicate: boolean): Promise<JobNotification> {
+    try {
+      return (await JobService.setApproval(job.id, 'approved', email, undefined, confirmDuplicate)) || job;
+    } catch (error) {
+      if (error instanceof PublishBlockedError || error instanceof PossibleDuplicateError) return job;
+      throw error;
+    }
+  }
+
+  private static savedMessage(job: JobNotification, wantedPublish: unknown): string {
+    if (job.approvalStatus === 'approved') return 'Saved and published';
+    const issues = checkQuality(job).blocking;
+    if (wantedPublish && issues.length) return `Saved but not published: ${issues.join('; ')}`;
+    if (wantedPublish) return 'Saved but not published: possible duplicate, check the warning and approve again';
+    return job.approvalStatus === 'draft' ? 'Saved as draft' : 'Saved and sent for approval';
+  }
+
+  /** POST /admin/jobs/:id/submit - send a draft for review */
+  public static async submitJob(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const job = await JobService.getJobBySlugOrId(req.params.id, false);
+      if (!job || (job.approvalStatus !== 'draft' && job.approvalStatus !== 'rejected')) {
+        ApiResponseView.badRequest(res, 'Only draft or rejected jobs can be submitted.');
+        return;
+      }
+      const updated = await JobService.setApproval(job.id, 'pending', req.user?.email || 'admin');
+      ApiResponseView.success(res, updated, undefined, 'Sent for approval');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /** POST /admin/jobs/:id/incoming - { apply: boolean } */
+  public static async resolveIncoming(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const apply = req.body?.apply === true;
+      const outcome = await JobModel.resolveIncoming(req.params.id, apply, req.user?.email || 'admin');
+      if (!outcome) {
+        ApiResponseView.notFound(res, 'No incoming update for this job.');
+        return;
+      }
+      const kept = outcome.kept.length ? `; kept your edits in: ${outcome.kept.join(', ')}` : '';
+      const message = !apply
+        ? 'Update dismissed'
+        : outcome.applied.length ? `Update applied, awaiting approval${kept}` : `Nothing applied${kept}`;
+      ApiResponseView.success(res, JobView.renderDetail(outcome.job), undefined, message);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   public static async deleteJob(
     req: Request,
     res: Response,

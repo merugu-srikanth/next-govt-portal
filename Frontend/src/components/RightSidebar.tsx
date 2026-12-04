@@ -18,10 +18,24 @@ import {
   Landmark,
   ShieldCheck
 } from 'lucide-react';
-import { ALL_JOBS } from '@/lib/jobs-data';
 import { SITE_CONFIG } from '@/lib/site-config';
+import { useSiteSettings } from './SiteSettingsProvider';
+
+const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  FileText,
+  Building,
+  Building2,
+  Train,
+  Landmark,
+  ShieldCheck,
+  CheckCircle,
+  Globe
+};
 
 export default function RightSidebar() {
+  const { settings, latestJobs } = useSiteSettings();
+  const { rightQuickLinks, theme } = settings;
+
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -30,8 +44,8 @@ export default function RightSidebar() {
 
   const updates = useMemo(
     () =>
-      ALL_JOBS.slice(0, 7).map((job) => ({
-        title: `${job.title} (${job.totalVacancies.toLocaleString()} Posts)`,
+      latestJobs.slice(0, 7).map((job) => ({
+        title: job.totalVacancies ? `${job.title} (${job.totalVacancies.toLocaleString('en-IN')} Posts)` : job.title,
         date: `Last Date: ${job.lastDateToApply}`,
         badge: job.isNew ? 'New' : job.status,
         badgeColor: job.isNew
@@ -41,20 +55,8 @@ export default function RightSidebar() {
           : 'bg-blue-100 text-blue-800',
         href: `/jobs/${job.slug}`
       })),
-    []
+    [latestJobs]
   );
-
-  const quickLinks = [
-    { label: 'All Jobs', href: '/govt-jobs', icon: FileText, color: 'text-rose-600 bg-rose-50' },
-    { label: 'State Jobs', href: '/jobs-by-state', icon: Building, color: 'text-emerald-600 bg-emerald-50' },
-    { label: 'Central Jobs', href: '/jobs-by-department', icon: Building2, color: 'text-purple-600 bg-purple-50' },
-    { label: 'Railway Jobs', href: '/jobs-by-department/railway', icon: Train, color: 'text-blue-600 bg-blue-50' },
-    { label: 'Banking Jobs', href: '/jobs-by-department/bank', icon: Landmark, color: 'text-amber-600 bg-amber-50' },
-    { label: 'Police Jobs', href: '/jobs-by-department/defencepolice', icon: ShieldCheck, color: 'text-indigo-600 bg-indigo-50' },
-    { label: 'Walk-in Jobs', href: '/walk-in-jobs', icon: CheckCircle, color: 'text-pink-600 bg-pink-50' },
-    { label: '10th Pass Jobs', href: '/jobs-by-qualification/10th-pass', icon: Globe, color: 'text-sky-600 bg-sky-50' },
-    { label: 'Graduate Jobs', href: '/jobs-by-qualification/graduate', icon: CheckCircle, color: 'text-emerald-600 bg-emerald-50' }
-  ];
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,8 +76,8 @@ export default function RightSidebar() {
       setSubscribed(true);
       setStatusMessage('Subscribed successfully! You will receive verified job alerts.');
     } catch {
-      setStatusMessage('Alert signup saved locally. Please ensure backend API is online for email sync.');
-      setSubscribed(true);
+      setStatusMessage('Could not subscribe right now. Please try again later.');
+      setSubscribed(false);
     } finally {
       setSubmitting(false);
     }
@@ -84,7 +86,10 @@ export default function RightSidebar() {
   return (
     <aside className="w-full xl:w-80 shrink-0 space-y-4 pb-6">
       {/* 1. Important Updates Box */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 space-y-2.5">
+      <div
+        className="rounded-2xl border border-slate-200/90 shadow-2xs p-4 space-y-2.5"
+        style={{ backgroundColor: theme.surfaceBg || '#ffffff' }}
+      >
         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <div className="p-1.5 bg-rose-100 text-rose-600 rounded-lg shrink-0">
@@ -92,7 +97,7 @@ export default function RightSidebar() {
             </div>
             <div>
               <h3 className="font-extrabold text-slate-900 text-sm leading-none">Important Updates</h3>
-              <span className="text-[10px] text-slate-400 font-medium">Latest verified notices • Hover to pause</span>
+              <span className="text-[10px] text-slate-400 font-medium">Approved live notices • Hover to pause</span>
             </div>
           </div>
 
@@ -102,7 +107,6 @@ export default function RightSidebar() {
               onClick={() => setIsPaused((prev) => !prev)}
               className="p-1 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition cursor-pointer"
               title={isPaused ? 'Resume auto-scroll' : 'Pause auto-scroll'}
-              aria-label={isPaused ? 'Resume auto-scroll' : 'Pause auto-scroll'}
             >
               {isPaused ? (
                 <Play className="w-3.5 h-3.5 fill-current text-blue-600" />
@@ -160,7 +164,10 @@ export default function RightSidebar() {
       </div>
 
       {/* 2. Quick Links Grid */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 space-y-3">
+      <div
+        className="rounded-2xl border border-slate-200/90 shadow-2xs p-4 space-y-3"
+        style={{ backgroundColor: theme.surfaceBg || '#ffffff' }}
+      >
         <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
           <div className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
             <Link2 className="w-4 h-4" />
@@ -169,15 +176,15 @@ export default function RightSidebar() {
         </div>
 
         <div className="grid grid-cols-3 gap-2">
-          {quickLinks.map((link, idx) => {
-            const Icon = link.icon;
+          {rightQuickLinks.map((link, idx) => {
+            const Icon = (link.icon && ICON_MAP[link.icon]) || FileText;
             return (
               <Link
                 key={idx}
                 href={link.href}
                 className="p-2.5 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-slate-300 hover:shadow-xs transition text-center flex flex-col items-center justify-center gap-1.5"
               >
-                <div className={`p-2 rounded-lg ${link.color}`}>
+                <div className={`p-2 rounded-lg ${link.color || 'text-blue-600 bg-blue-50'}`}>
                   <Icon className="w-4 h-4" />
                 </div>
                 <span className="text-[10px] font-bold text-slate-800 leading-tight">
@@ -218,7 +225,8 @@ export default function RightSidebar() {
             <button
               type="submit"
               disabled={submitting}
-              className="py-2 px-4 bg-[#0070f3] hover:bg-blue-600 text-white font-bold text-xs rounded-xl shadow-2xs transition cursor-pointer shrink-0 disabled:opacity-50"
+              style={{ backgroundColor: theme.primaryBlue || '#0070f3' }}
+              className="py-2 px-4 text-white font-bold text-xs rounded-xl shadow-2xs hover:opacity-90 transition cursor-pointer shrink-0 disabled:opacity-50"
             >
               {submitting ? '...' : 'Subscribe'}
             </button>

@@ -1,10 +1,276 @@
-import { JobNotification, JobQueryFilters } from '../types/job.types';
-import { PaginationMeta } from '../types/common.types';
+import { IngestMeta, JobNotification, JobQueryFilters, PossibleDuplicate, SourceEvent } from '../types/job.types';
+import { compareJobs, duplicateKeys, findPossibleDuplicates } from '../services/duplicate.service';
+import { AutomationModel } from './automation.model';
+import { cleanHtml, cleanUrl } from '../utils/sanitize';
+import { isPastDate, todayIST } from '../utils/dates';
+import { checkQuality } from '../services/job-quality.service';
+import { ApprovalStatus, PaginationMeta, SeoMetadata } from '../types/common.types';
 import { SEED_JOBS } from '../data/seed-jobs';
+import { JsonStore } from '../utils/json-store';
+import { canonicalStates, stateKey } from '../utils/states';
+
+const JOBS_FILE = 'jobs.json';
+
+/** Fields only the server may set; never accepted from a request body. */
+const SERVER_FIELDS = [
+  'id', 'approvalStatus', 'approvedBy', 'approvedAt', 'submittedBy', 'submittedAt',
+  'rejectionReason', 'publishedSnapshot', 'ingest', 'origin', 'viewsCount',
+  'sourceHistory', 'possibleDuplicates', 'confirmDuplicate', 'saveAsDraft', 'publishNow', 'relatedJobs', 'structuredData', 'canonicalUrl', 'quality', 'hasLiveVersion', 'links'
+];
+
+const HTML_FIELDS = ['descriptionHtml', 'noteHtml'];
+const URL_FIELDS = ['officialApplyUrl', 'officialNotificationPdf', 'notificationPdfUrl', 'officialWebsite', 'imageUrl'];
+
+function cleanInput(input: Partial<JobNotification>): Partial<JobNotification> {
+  const out: Record<string, unknown> = { ...input };
+  for (const key of SERVER_FIELDS) delete out[key];
+  for (const key of HTML_FIELDS) if (key in out) out[key] = cleanHtml(out[key]);
+  for (const key of URL_FIELDS) if (key in out) out[key] = cleanUrl(out[key]);
+  if (Array.isArray(out.state)) out.state = canonicalStates(out.state as string[]);
+  return out as Partial<JobNotification>;
+}
+
+/** Closed is derived from the last date, so expired jobs never show as open. */
+function withEffectiveStatus(job: JobNotification): JobNotification {
+  return {
+    ...job,
+    status: isPastDate(job.lastDateToApply) ? 'Closed' : job.status,
+    importantDates: (job.importantDates || []).map((d) => ({ ...d, isPassed: isPastDate(d.date) }))
+  };
+}
+
+/** What visitors see: the approved job, or the last approved version of an edited one. */
+function publicVersions(jobs: JobNotification[]): JobNotification[] {
+  return jobs
+    .map((j) => (j.approvalStatus === 'approved' ? j : j.publishedSnapshot))
+    .filter((j): j is JobNotification => Boolean(j) && isPublishable(j as JobNotification));
+}
+
+/** Scraped jobs are shown only if a person approved them and the required details are present. */
+function isPublishable(job: JobNotification): boolean {
+  if (job.origin !== 'ai-scraper') return true;
+  return Boolean(job.approvedBy) && job.approvedBy !== 'auto-publish' && checkQuality(job).blocking.length === 0;
+}
+
+function snapshotOf(job: JobNotification): JobNotification | undefined {
+  if (job.approvalStatus !== 'approved') return job.publishedSnapshot;
+  const { publishedSnapshot: _p, ingest: _i, sourceHistory: _h, ...rest } = job;
+  return rest;
+}
+
+const MAX_HISTORY = 60;
+
+function withHistory(job: JobNotification, entry: Omit<SourceEvent, 'at'>): SourceEvent[] {
+  return [...(job.sourceHistory || []), { at: new Date().toISOString(), ...entry }].slice(-MAX_HISTORY);
+}
+
+/** Comparable text of a value: key order, empty values and computed flags do not count. */
+function stable(value: unknown): string {
+  if (value === undefined || value === null || value === '' || value === 0 || value === false) return '';
+  if (Array.isArray(value)) return value.length ? `[${value.map(stable).join(',')}]` : '';
+  if (typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([k]) => k !== 'isPassed')
+      .map(([k, v]) => [k, stable(v)])
+      .filter(([, v]) => v !== '')
+      .sort(([a], [b]) => a.localeCompare(b));
+    return entries.length ? JSON.stringify(entries) : '';
+  }
+  return String(value);
+}
+
+/** Derived or housekeeping fields that do not mean "an admin changed the content". */
+const NOT_CONTENT = ['status', 'seo', 'lastUpdated', 'isNew'];
+
+function changedFields(current: JobNotification, input: Partial<JobNotification>): string[] {
+  return (Object.keys(input) as Array<keyof JobNotification>).filter(
+    (key) => !NOT_CONTENT.includes(key) && stable(input[key]) !== stable(current[key])
+  );
+}
+
+/** Fields that hold the same fact: editing one protects all of them. */
+const LINKED_FIELDS = [
+  ['salary', 'salaryDisplay'],
+  ['officialNotificationPdf', 'notificationPdfUrl'],
+  ['minAge', 'maxAge', 'ageLimit']
+];
+
+function protectedByAdmin(edited: string[] = []): Set<string> {
+  const out = new Set(edited);
+  for (const group of LINKED_FIELDS) {
+    if (group.some((f) => out.has(f))) group.forEach((f) => out.add(f));
+  }
+  return out;
+}
+
+export class PossibleDuplicateError extends Error {
+  constructor(public duplicates: PossibleDuplicate[]) {
+    super(`This looks like a duplicate of: ${duplicates.map((d) => `"${d.title}" (${d.approvalStatus})`).join(', ')}`);
+  }
+}
+
+export interface BulkApprovalResult {
+  count: number;
+  skipped: Array<{ id: string; title: string; reason: string }>;
+}
+
+export class PublishBlockedError extends Error {
+  constructor(title: string, public issues: string[]) {
+    super(`Cannot publish "${title}": ${issues.join('; ')}`);
+  }
+}
+
+function toSlug(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+/** True for titles such as "... for 44228 Gramin Dak Sevak Posts". */
+const statesPostCount = (title = '') => /\d[\d,]*\+?\s*(?:[a-z]+\s+){0,4}(?:posts?|vacanc(?:y|ies))\b/i.test(title);
+
+function buildAutoSeo(job: Partial<JobNotification>, slug: string): SeoMetadata {
+  const existing = job.seo || {};
+  const org = job.organization || 'Government Authority';
+  const posts = job.postNames?.length ? job.postNames : [job.title || 'Posts'];
+  const quals = job.qualifications || [];
+  const vacancies = job.totalVacancies || 0;
+
+  return {
+    metaTitle:
+      existing.metaTitle?.trim() ||
+      `${job.title || org}${vacancies && !statesPostCount(job.title) ? ` – ${vacancies.toLocaleString('en-IN')} Posts` : ''}`.slice(0, 65),
+    metaDescription:
+      existing.metaDescription?.trim() ||
+      [
+        `${org} recruitment: ${job.title || posts.join(', ')}.`,
+        vacancies ? `${vacancies.toLocaleString('en-IN')} vacancies.` : '',
+        quals.length ? `Qualification: ${quals.join(', ')}.` : '',
+        job.lastDateToApply ? `Last date: ${job.lastDateToApply}.` : ''
+      ].filter(Boolean).join(' ').slice(0, 165),
+    keywords:
+      existing.keywords && existing.keywords.length > 0
+        ? existing.keywords
+        : [
+            job.title || '',
+            `${job.orgAbbreviation || job.department || 'govt'} recruitment`,
+            ...posts,
+            `${job.department || 'government'} govt jobs`,
+            ...quals.map((q) => `${q} govt jobs`)
+          ].filter(Boolean),
+    canonicalUrl: existing.canonicalUrl?.trim() || `/jobs/${slug}`,
+    ogTitle: existing.ogTitle?.trim() || job.title,
+    ogDescription: existing.ogDescription?.trim() || existing.metaDescription || job.overview,
+    ogImage: existing.ogImage?.trim() || '',
+    noIndex: Boolean(existing.noIndex)
+  };
+}
+
+function normalizeJobDefaults(
+  raw: Partial<JobNotification>,
+  existingSlugs: Set<string>,
+  submittedBy = 'admin',
+  forcePending = true
+): JobNotification {
+  const baseTitle = (raw.title || 'Untitled Govt Recruitment').trim();
+  let slug = toSlug(raw.slug || baseTitle) || `job-${Date.now()}`;
+  let suffix = 1;
+  while (existingSlugs.has(slug)) {
+    slug = `${toSlug(raw.slug || baseTitle)}-${suffix++}`;
+  }
+  existingSlugs.add(slug);
+
+  const arr = <T>(v: T[] | undefined): T[] => (Array.isArray(v) ? v : []);
+  const postNames = arr(raw.postNames);
+  const qualifications = arr(raw.qualifications);
+  const states = arr(raw.state).length > 0 ? (raw.state as string[]) : ['All India'];
+
+  const totalVacancies = Number(raw.totalVacancies) || 0;
+  const minAge = Number(raw.minAge) || 0;
+  const maxAge = Number(raw.maxAge) || 0;
+  const salaryText = raw.salary || raw.salaryDisplay || '';
+  const notifDate = raw.notificationDate || todayIST();
+  const lastDate = raw.lastDateToApply || '';
+  const officialApplyUrl = raw.officialApplyUrl || '';
+  const officialPdf = raw.officialNotificationPdf || raw.notificationPdfUrl || '';
+  const org = (raw.organization || '').trim();
+
+  const nowIso = new Date().toISOString();
+  const approvalStatus: ApprovalStatus = forcePending
+    ? 'pending'
+    : (raw.approvalStatus || 'approved');
+
+  const normalized: JobNotification = {
+    ...raw,
+    id: raw.id || `job-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+    slug,
+    title: baseTitle,
+    organization: org,
+    orgAbbreviation: raw.orgAbbreviation || org.split(' ').map((w) => w[0]).join('').slice(0, 6).toUpperCase(),
+    orgType: raw.orgType || (states.includes('All India') ? 'Central Govt' : 'State Govt'),
+    logoText: raw.logoText || raw.orgAbbreviation || raw.department || 'GOVT',
+    logoBg: raw.logoBg || 'bg-blue-800',
+    totalVacancies,
+    postNames,
+    qualifications,
+    department: raw.department || 'Other',
+    state: states,
+    status: raw.status || 'Open',
+    notificationDate: notifDate,
+    lastDateToApply: lastDate,
+    ageLimit: raw.ageLimit || (minAge && maxAge ? `${minAge}–${maxAge} years` : ''),
+    minAge,
+    maxAge,
+    applicationFee: raw.applicationFee || '',
+    salary: salaryText,
+    salaryDisplay: raw.salaryDisplay || salaryText,
+    selectionProcess: arr(raw.selectionProcess),
+    overview: raw.overview?.trim() || '',
+    importantDates: arr(raw.importantDates),
+    vacancyDetails: arr(raw.vacancyDetails),
+    eligibilityCriteria: raw.eligibilityCriteria || { education: '', nationality: '' },
+    ageRelaxation: arr(raw.ageRelaxation),
+    feeDetails: arr(raw.feeDetails),
+    howToApply: arr(raw.howToApply),
+    officialNotificationPdf: officialPdf,
+    notificationPdfUrl: officialPdf,
+    officialApplyUrl,
+    faqs: arr(raw.faqs),
+    sourceAuthorityName: raw.sourceAuthorityName || org,
+    lastUpdated: todayIST(),
+    viewsCount: raw.viewsCount || 0,
+    isNew: raw.isNew ?? true,
+    approvalStatus,
+    submittedBy: raw.submittedBy || submittedBy,
+    submittedAt: raw.submittedAt || nowIso,
+    approvedBy: approvalStatus === 'approved' ? (raw.approvedBy || submittedBy) : undefined,
+    approvedAt: approvalStatus === 'approved' ? (raw.approvedAt || nowIso) : undefined
+  };
+
+  normalized.seo = buildAutoSeo(normalized, slug);
+  return normalized;
+}
 
 export class JobModel {
-  // In-memory collection simulating a database table/collection
-  private static jobs: JobNotification[] = [...SEED_JOBS];
+  private static loadJobs(): JobNotification[] {
+    return JsonStore.read<JobNotification[]>(JOBS_FILE, () => {
+      const slugs = new Set<string>();
+      return SEED_JOBS.map((job) =>
+        normalizeJobDefaults(
+          { ...job, approvalStatus: 'approved', submittedBy: 'seed' },
+          slugs,
+          'seed',
+          false
+        )
+      );
+    });
+  }
+
+  private static saveJobs(jobs: JobNotification[]): void {
+    JsonStore.write(JOBS_FILE, jobs);
+  }
 
   /**
    * Find jobs with filtering, sorting, and pagination
@@ -13,9 +279,17 @@ export class JobModel {
     jobs: JobNotification[];
     meta: PaginationMeta;
   }> {
-    let result = [...this.jobs];
+    const all = this.loadJobs();
+    let result = (filters.onlyApproved ? publicVersions(all) : all).map(withEffectiveStatus);
 
-    // 1. Text search across title, organization, cadre, postNames, department
+    if (filters.origin) {
+      result = result.filter((j) => (j.origin || 'manual') === filters.origin);
+    }
+
+    if (!filters.onlyApproved && filters.approvalStatus && filters.approvalStatus !== 'all') {
+      result = result.filter((j) => (j.approvalStatus || 'approved') === filters.approvalStatus);
+    }
+
     if (filters.query && filters.query.trim().length > 0) {
       const q = filters.query.toLowerCase().trim();
       result = result.filter(
@@ -28,7 +302,6 @@ export class JobModel {
       );
     }
 
-    // 2. Department filter
     if (filters.department && filters.department.trim().length > 0) {
       const dept = filters.department.toLowerCase().replace(/[^a-z0-9]/g, '');
       result = result.filter(
@@ -36,7 +309,6 @@ export class JobModel {
       );
     }
 
-    // 3. Qualification filter
     if (filters.qualification && filters.qualification.trim().length > 0) {
       const qual = filters.qualification.toLowerCase().replace(/[^a-z0-9]/g, '');
       result = result.filter((j) =>
@@ -46,38 +318,26 @@ export class JobModel {
       );
     }
 
-    // 4. State filter
     if (filters.state && filters.state.trim().length > 0) {
-      const stateQuery = filters.state.toLowerCase().replace(/[^a-z0-9]/g, '');
-      result = result.filter(
-        (j) =>
-          j.state.some(
-            (s) =>
-              s.toLowerCase().replace(/[^a-z0-9]/g, '') === stateQuery ||
-              s.toLowerCase() === 'all india'
-          )
-      );
+      const stateQuery = stateKey(filters.state);
+      result = result.filter((j) => j.state.some((s) => [stateQuery, 'allindia'].includes(stateKey(s))));
     }
 
-    // 5. Status filter
     if (filters.status) {
       result = result.filter((j) => j.status === filters.status);
     }
 
-    // 6. Walk-in filter
     if (filters.isWalkIn !== undefined) {
-      result = result.filter((j) => j.isWalkIn === filters.isWalkIn);
+      result = result.filter((j) => Boolean(j.isWalkIn) === filters.isWalkIn);
     }
 
-    // 7. Salary range filter
     if (filters.minSalary !== undefined) {
-      result = result.filter((j) => (j.minSalary || 0) >= (filters.minSalary || 0));
+      result = result.filter((j) => (j.minSalary || j.salaryNum || 0) >= (filters.minSalary || 0));
     }
     if (filters.maxSalary !== undefined) {
-      result = result.filter((j) => (j.maxSalary || Infinity) <= (filters.maxSalary || Infinity));
+      result = result.filter((j) => (j.maxSalary || j.salaryNum || Infinity) <= (filters.maxSalary || Infinity));
     }
 
-    // 8. Sorting
     switch (filters.sortBy) {
       case 'closing-soon':
         result.sort(
@@ -102,13 +362,16 @@ export class JobModel {
         break;
     }
 
-    // 9. Pagination
     const page = Math.max(1, filters.page || 1);
-    const limit = Math.max(1, Math.min(100, filters.limit || 10));
+    const limit = Math.max(1, Math.min(500, filters.limit || 10));
     const totalItems = result.length;
     const totalPages = Math.ceil(totalItems / limit) || 1;
     const startIndex = (page - 1) * limit;
-    const paginatedItems = result.slice(startIndex, startIndex + limit);
+    const pageItems = result.slice(startIndex, startIndex + limit);
+    // Admins are warned about look-alike jobs; visitors never receive this
+    const paginatedItems = filters.onlyApproved
+      ? pageItems
+      : pageItems.map((j) => ({ ...j, possibleDuplicates: findPossibleDuplicates(j, all) }));
 
     const meta: PaginationMeta = {
       page,
@@ -122,89 +385,332 @@ export class JobModel {
     return { jobs: paginatedItems, meta };
   }
 
-  /**
-   * Find a single job by slug or ID
-   */
-  public static async findOne(identifier: string): Promise<JobNotification | null> {
-    const job = this.jobs.find(
-      (j) => j.id === identifier || j.slug === identifier
+  public static async findOne(
+    identifier: string,
+    onlyApproved = false
+  ): Promise<JobNotification | null> {
+    const jobs = this.loadJobs();
+    const norm = identifier.toLowerCase().trim();
+    const job = (onlyApproved ? publicVersions(jobs) : jobs).find(
+      (j) => j.id === identifier || j.slug.toLowerCase() === norm
     );
-    return job ? { ...job } : null;
+    if (!job) return null;
+    const out = withEffectiveStatus(job);
+    return onlyApproved ? out : { ...out, possibleDuplicates: findPossibleDuplicates(out, jobs) };
   }
 
-  /**
-   * Create a new job notification
-   */
+  /** Create a job. It waits as 'pending' unless saved as a draft. */
   public static async create(
-    jobData: Omit<JobNotification, 'id' | 'slug'> & { slug?: string }
+    data: Partial<JobNotification>,
+    submittedBy = 'admin',
+    status: 'draft' | 'pending' = 'pending'
   ): Promise<JobNotification> {
-    const slug =
-      jobData.slug ||
-      jobData.title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
-
-    const newJob: JobNotification = {
-      ...jobData,
-      id: `job-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-      slug,
-      viewsCount: 0,
-      lastUpdated: new Date().toISOString().split('T')[0]
-    };
-
-    this.jobs.unshift(newJob);
-    return { ...newJob };
+    const jobs = this.loadJobs();
+    const slugs = new Set(jobs.map((j) => j.slug));
+    const created = normalizeJobDefaults(cleanInput(data), slugs, submittedBy, true);
+    created.approvalStatus = status;
+    created.origin = 'manual';
+    jobs.unshift(created);
+    this.saveJobs(jobs);
+    return { ...created };
   }
 
-  /**
-   * Update an existing job notification
-   */
+  public static async createMany(
+    items: Array<Partial<JobNotification>>,
+    submittedBy = 'admin'
+  ): Promise<JobNotification[]> {
+    const jobs = this.loadJobs();
+    const slugs = new Set(jobs.map((j) => j.slug));
+    const created = items.map((item) => {
+      const job = normalizeJobDefaults(cleanInput(item), slugs, submittedBy, true);
+      job.origin = 'bulk';
+      return job;
+    });
+    this.saveJobs([...created, ...jobs]);
+    return created.map((j) => ({ ...j }));
+  }
+
+  /** Edit a job. A live job stays visible in its approved form until the edit is approved. */
   public static async update(
     id: string,
-    updates: Partial<JobNotification>
+    updates: Partial<JobNotification>,
+    submittedBy = 'admin',
+    asDraft = false,
+    fromSource = false
   ): Promise<JobNotification | null> {
-    const index = this.jobs.findIndex((j) => j.id === id || j.slug === id);
+    const jobs = this.loadJobs();
+    const index = jobs.findIndex((j) => j.id === id || j.slug === id);
     if (index === -1) return null;
 
-    this.jobs[index] = {
-      ...this.jobs[index],
-      ...updates,
-      lastUpdated: new Date().toISOString().split('T')[0]
+    const current = jobs[index];
+    const input = cleanInput(updates);
+    let slug = current.slug;
+    const wanted = input.slug ? toSlug(input.slug) : '';
+    if (wanted && wanted !== current.slug) {
+      const taken = jobs.some((j, i) => i !== index && (j.slug === wanted || j.publishedSnapshot?.slug === wanted));
+      slug = taken ? `${wanted}-${Date.now().toString(36)}` : wanted;
+    }
+    const pdf = input.officialNotificationPdf ?? input.notificationPdfUrl ?? current.officialNotificationPdf;
+    const merged: JobNotification = {
+      ...current,
+      ...input,
+      slug,
+      salary: input.salary ?? input.salaryDisplay ?? current.salary,
+      salaryDisplay: input.salaryDisplay ?? input.salary ?? current.salaryDisplay,
+      officialNotificationPdf: pdf,
+      notificationPdfUrl: pdf,
+      lastUpdated: todayIST(),
+      publishedSnapshot: snapshotOf(current),
+      approvalStatus: asDraft ? 'draft' : 'pending',
+      submittedBy,
+      submittedAt: new Date().toISOString(),
+      rejectionReason: undefined,
+      ingest: current.ingest
+        ? {
+            ...current.ingest,
+            editedByAdmin: true,
+            adminEditedFields: fromSource
+              ? current.ingest.adminEditedFields
+              : [...new Set([...(current.ingest.adminEditedFields || []), ...changedFields(current, input)])]
+          }
+        : undefined,
+      sourceHistory: current.ingest && !fromSource
+        ? withHistory(current, { event: 'edited', by: submittedBy, fields: changedFields(current, input) })
+        : current.sourceHistory
     };
+    merged.seo = buildAutoSeo(merged, merged.slug);
 
-    return { ...this.jobs[index] };
+    jobs[index] = merged;
+    this.saveJobs(jobs);
+    return { ...merged };
+  }
+
+  /** approved = publish; draft = unpublish; rejected keeps any live version online. */
+  public static async setApproval(
+    id: string,
+    status: ApprovalStatus,
+    adminEmail: string,
+    rejectionReason?: string,
+    confirmDuplicate = false
+  ): Promise<JobNotification | null> {
+    const jobs = this.loadJobs();
+    const index = jobs.findIndex((j) => j.id === id || j.slug === id);
+    if (index === -1) return null;
+
+    const current = jobs[index];
+    if (status === 'approved') {
+      const { blocking } = checkQuality(current);
+      if (blocking.length) throw new PublishBlockedError(current.title, blocking);
+      if (current.origin === 'ai-scraper' && current.approvalStatus !== 'approved' && !confirmDuplicate) {
+        const duplicates = findPossibleDuplicates(current, jobs).filter((d) => d.approvalStatus !== 'rejected');
+        if (duplicates.length) throw new PossibleDuplicateError(duplicates);
+      }
+    }
+    const event: SourceEvent['event'] =
+      status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : status === 'draft' ? 'unpublished' : 'submitted';
+    const keepLive = status === 'rejected' || (status === 'pending' && current.approvalStatus !== 'approved');
+    const updated: JobNotification = {
+      ...current,
+      approvalStatus: status,
+      publishedSnapshot: keepLive ? current.publishedSnapshot : undefined,
+      approvedBy: status === 'approved' ? adminEmail : undefined,
+      approvedAt: status === 'approved' ? new Date().toISOString() : undefined,
+      rejectionReason: status === 'rejected' ? rejectionReason || 'Rejected by admin' : undefined,
+      ingest: current.ingest ? { ...current.ingest, reviewed: current.ingest.reviewed || status !== 'pending' } : undefined,
+      sourceHistory: current.ingest ? withHistory(current, { event, by: adminEmail }) : current.sourceHistory
+    };
+    jobs[index] = updated;
+    this.saveJobs(jobs);
+    return { ...updated };
+  }
+
+  public static async bulkSetApproval(
+    ids: string[],
+    status: ApprovalStatus,
+    adminEmail: string,
+    rejectionReason?: string
+  ): Promise<BulkApprovalResult> {
+    const out: BulkApprovalResult = { count: 0, skipped: [] };
+    for (const id of ids) {
+      try {
+        if (await this.setApproval(id, status, adminEmail, rejectionReason)) out.count++;
+      } catch (error) {
+        const title = this.loadJobs().find((j) => j.id === id || j.slug === id)?.title || id;
+        if (error instanceof PublishBlockedError) out.skipped.push({ id, title, reason: error.issues.join('; ') });
+        else if (error instanceof PossibleDuplicateError) out.skipped.push({ id, title, reason: 'possible duplicate, approve it individually' });
+        else throw error;
+      }
+    }
+    return out;
   }
 
   /**
-   * Delete a job notification
+   * Create or refresh a job sent by an external source. New jobs always wait as 'pending',
+   * and nothing an admin has touched is ever overwritten.
    */
+  public static async upsertIngested(
+    data: Partial<JobNotification>,
+    meta: Pick<IngestMeta, 'externalId' | 'source' | 'sourceName' | 'sourceUrl' | 'evidence' | 'issues' | 'hash'>
+  ): Promise<{ result: 'created' | 'updated' | 'unchanged' | 'update_pending' | 'duplicate' | 'ignored'; job: JobNotification | null }> {
+    const jobs = this.loadJobs();
+    const receivedAt = new Date().toISOString();
+    const trail = { source: meta.source, externalId: meta.externalId, sourceUrl: meta.sourceUrl };
+    const index = jobs.findIndex((j) => j.ingest?.externalId === meta.externalId && j.ingest.source === meta.source);
+
+    if (index === -1) {
+      if (AutomationModel.wasDeleted(meta.source, meta.externalId)) return { result: 'ignored', job: null };
+
+      const keys = duplicateKeys(data);
+      const twinIndex = jobs.findIndex((j) => compareJobs(keys, duplicateKeys(j)).level === 'exact');
+      if (twinIndex !== -1) {
+        const twin = jobs[twinIndex];
+        const seen = twin.sourceHistory?.some(
+          (e) => e.event === 'duplicate_received' && e.externalId === meta.externalId && e.source === meta.source
+        );
+        if (!seen) {
+          jobs[twinIndex] = { ...twin, sourceHistory: withHistory(twin, { event: 'duplicate_received', ...trail }) };
+          this.saveJobs(jobs);
+        }
+        return { result: 'duplicate', job: jobs[twinIndex] };
+      }
+
+      const slugs = new Set(jobs.map((j) => j.slug));
+      const job = normalizeJobDefaults(data, slugs, meta.source, true);
+      job.approvalStatus = 'pending';
+      job.origin = 'ai-scraper';
+      job.ingest = { ...meta, receivedAt, sourceData: data };
+      job.sourceHistory = [{ at: receivedAt, event: 'received', ...trail }];
+      jobs.unshift(job);
+      this.saveJobs(jobs);
+      return { result: 'created', job: { ...job, possibleDuplicates: findPossibleDuplicates(job, jobs) } };
+    }
+
+    const current = jobs[index];
+    const ingest = current.ingest as IngestMeta;
+    if (ingest.hash === meta.hash) return { result: 'unchanged', job: current };
+    if (current.approvalStatus === 'rejected') return { result: 'ignored', job: current };
+
+    const previous = (ingest.sourceData || current) as Partial<JobNotification>;
+    const fresh = (Object.keys(data) as Array<keyof JobNotification>).filter((key) => {
+      if (key === 'seo' || key === 'marketing') return false;
+      return stable(data[key]) !== '' && stable(data[key]) !== stable(previous[key]);
+    });
+
+    const untouched =
+      current.approvalStatus === 'pending' && !ingest.editedByAdmin && !ingest.reviewed && !current.publishedSnapshot;
+    if (untouched) {
+      const merged: JobNotification = {
+        ...current,
+        ...data,
+        slug: current.slug,
+        notificationDate: data.notificationDate || current.notificationDate,
+        lastUpdated: todayIST(),
+        ingest: { ...meta, receivedAt, sourceData: data },
+        sourceHistory: withHistory(current, { event: 'source_update', ...trail, fields: fresh })
+      };
+      merged.seo = buildAutoSeo({ ...merged, seo: data.seo }, merged.slug);
+      jobs[index] = merged;
+      this.saveJobs(jobs);
+      return { result: 'updated', job: { ...merged, possibleDuplicates: findPossibleDuplicates(merged, jobs) } };
+    }
+
+    // Keep earlier changes that nobody has reviewed yet
+    const patch = {
+      ...ingest.incomingUpdate?.data,
+      ...Object.fromEntries(fresh.map((k) => [k, data[k]]))
+    } as Partial<JobNotification>;
+    const changes = Object.keys(patch);
+    const locked = protectedByAdmin(ingest.adminEditedFields);
+    const conflicts = changes.filter((k) => locked.has(k));
+    jobs[index] = {
+      ...current,
+      ingest: {
+        ...ingest,
+        hash: meta.hash,
+        receivedAt,
+        sourceData: data,
+        incomingUpdate: changes.length
+          ? { receivedAt, changes, data: patch, conflicts, evidence: meta.evidence, sourceUrl: meta.sourceUrl }
+          : undefined
+      },
+      sourceHistory: fresh.length ? withHistory(current, { event: 'update_held', ...trail, fields: fresh }) : current.sourceHistory
+    };
+    this.saveJobs(jobs);
+    return { result: fresh.length ? 'update_pending' : 'unchanged', job: jobs[index] };
+  }
+
+  /** Apply or dismiss newer source data held on a job. Admin-edited fields are never replaced. */
+  public static async resolveIncoming(
+    id: string,
+    apply: boolean,
+    adminEmail: string
+  ): Promise<{ job: JobNotification; applied: string[]; kept: string[] } | null> {
+    const found = this.loadJobs().find((j) => j.id === id);
+    const incoming = found?.ingest?.incomingUpdate;
+    if (!found || !incoming) return null;
+
+    const protectedFields = protectedByAdmin(found.ingest?.adminEditedFields);
+    const applied = apply ? incoming.changes.filter((k) => !protectedFields.has(k)) : [];
+    const kept = apply ? incoming.changes.filter((k) => protectedFields.has(k)) : [];
+    if (applied.length) {
+      const patch = Object.fromEntries(applied.map((k) => [k, (incoming.data as Record<string, unknown>)[k]]));
+      await this.update(id, patch as Partial<JobNotification>, adminEmail, found.approvalStatus === 'draft', true);
+    }
+
+    const jobs = this.loadJobs();
+    const index = jobs.findIndex((j) => j.id === id);
+    const job = jobs[index];
+    const ingest = job.ingest as IngestMeta;
+    jobs[index] = {
+      ...job,
+      ingest: {
+        ...ingest,
+        incomingUpdate: undefined,
+        evidence: applied.length ? { ...ingest.evidence, ...incoming.evidence } : ingest.evidence,
+        sourceUrl: applied.length && incoming.sourceUrl ? incoming.sourceUrl : ingest.sourceUrl
+      },
+      sourceHistory: withHistory(job, {
+        event: applied.length ? 'update_applied' : 'update_dismissed',
+        by: adminEmail,
+        fields: applied.length ? applied : incoming.changes
+      })
+    };
+    this.saveJobs(jobs);
+    return { job: { ...jobs[index] }, applied, kept };
+  }
+
   public static async delete(id: string): Promise<boolean> {
-    const initialLen = this.jobs.length;
-    this.jobs = this.jobs.filter((j) => j.id !== id && j.slug !== id);
-    return this.jobs.length < initialLen;
+    const jobs = this.loadJobs();
+    const filtered = jobs.filter((j) => j.id !== id && j.slug !== id);
+    if (filtered.length === jobs.length) return false;
+    // A deleted scraped job must not come back on the next send
+    for (const gone of jobs.filter((j) => j.id === id || j.slug === id)) {
+      if (gone.ingest) AutomationModel.rememberDeleted(gone.ingest.source, gone.ingest.externalId);
+    }
+    this.saveJobs(filtered);
+    return true;
   }
 
-  /**
-   * Increment view counter for analytics
-   */
   public static async incrementViews(id: string): Promise<void> {
-    const job = this.jobs.find((j) => j.id === id || j.slug === id);
+    const jobs = this.loadJobs();
+    const job = jobs.find((j) => j.id === id || j.slug === id);
     if (job) {
       job.viewsCount = (job.viewsCount || 0) + 1;
+      this.saveJobs(jobs);
     }
   }
 
-  /**
-   * Get dynamic aggregation taxonomies
-   */
-  public static async getTaxonomies() {
+  public static async getTaxonomies(onlyApproved = true) {
+    const allJobs = this.loadJobs();
+    const jobs = (onlyApproved ? publicVersions(allJobs) : allJobs).map(withEffectiveStatus);
+
     const deptMap = new Map<string, number>();
     const qualMap = new Map<string, number>();
     const stateMap = new Map<string, number>();
+    const postMap = new Map<string, number>();
     const statusMap = new Map<string, number>();
 
-    for (const job of this.jobs) {
+    for (const job of jobs) {
       deptMap.set(job.department, (deptMap.get(job.department) || 0) + 1);
       statusMap.set(job.status, (statusMap.get(job.status) || 0) + 1);
 
@@ -215,14 +721,18 @@ export class JobModel {
       job.state.forEach((s) => {
         stateMap.set(s, (stateMap.get(s) || 0) + 1);
       });
+
+      job.postNames.forEach((p) => {
+        postMap.set(p, (postMap.get(p) || 0) + 1);
+      });
     }
 
-    const toSlug = (text: string) =>
-      text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-
     return {
-      totalJobs: this.jobs.length,
-      totalVacancies: this.jobs.reduce((acc, j) => acc + (j.totalVacancies || 0), 0),
+      totalJobs: jobs.length,
+      draftCount: allJobs.filter((j) => j.approvalStatus === 'draft').length,
+      pendingApprovalCount: allJobs.filter((j) => j.approvalStatus === 'pending').length,
+      rejectedCount: allJobs.filter((j) => j.approvalStatus === 'rejected').length,
+      totalVacancies: jobs.reduce((acc, j) => acc + (j.totalVacancies || 0), 0),
       departments: Array.from(deptMap.entries()).map(([name, count]) => ({
         name,
         slug: toSlug(name),
@@ -234,6 +744,11 @@ export class JobModel {
         count
       })),
       states: Array.from(stateMap.entries()).map(([name, count]) => ({
+        name,
+        slug: toSlug(name),
+        count
+      })),
+      posts: Array.from(postMap.entries()).map(([name, count]) => ({
         name,
         slug: toSlug(name),
         count

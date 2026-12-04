@@ -6,67 +6,31 @@ interface Column<T> {
   className?: string;
 }
 
-interface InfoTableProps<T> {
-  title?: string;
-  columns: Column<T>[];
-  data: T[];
-  emptyMessage?: string;
-}
-
-export default function InfoTable<T>({
-  title,
-  columns,
-  data,
-  emptyMessage = 'No records available'
-}: InfoTableProps<T>) {
+export default function InfoTable<T>({ columns, data }: { columns: Column<T>[]; data: T[] }) {
   return (
-    <div className="space-y-3 my-6">
-      {title && (
-        <h3 className="text-base font-bold text-slate-900 tracking-tight">
-          {title}
-        </h3>
-      )}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <table className="w-full text-left text-xs sm:text-sm border-collapse">
-          <thead>
-            <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-              {columns.map((col, idx) => (
-                <th key={idx} className={`py-3 px-4 ${col.className || ''}`}>
-                  {col.header}
-                </th>
+    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+      <table className="w-full border-collapse text-left text-sm">
+        <thead>
+          <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+            {columns.map((col) => (
+              <th key={col.header} scope="col" className={`px-4 py-3 ${col.className || ''}`}>
+                {col.header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 text-slate-800">
+          {data.map((item, row) => (
+            <tr key={row} className="even:bg-slate-50/60">
+              {columns.map((col) => (
+                <td key={col.header} className={`px-4 py-3 align-top ${col.className || ''}`}>
+                  {col.accessor(item)}
+                </td>
               ))}
             </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 text-slate-800">
-            {data.length > 0 ? (
-              data.map((item, rowIdx) => (
-                <tr
-                  key={rowIdx}
-                  className="hover:bg-blue-50/40 transition-colors"
-                >
-                  {columns.map((col, colIdx) => (
-                    <td
-                      key={colIdx}
-                      className={`py-3.5 px-4 align-top ${col.className || ''}`}
-                    >
-                      {col.accessor(item)}
-                    </td>
-                  ))}
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td
-                  colSpan={columns.length}
-                  className="py-6 text-center text-slate-400 text-xs"
-                >
-                  {emptyMessage}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

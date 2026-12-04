@@ -23,17 +23,21 @@ import Breadcrumbs from './Breadcrumbs';
 import JobCardRow from './JobCardRow';
 import EditorialGuideSection, { EditorialGuideData } from './EditorialGuideSection';
 import { JobNotification } from '@/types/job';
-import { ALL_INDIAN_STATES, REGION_FILTERS, STATE_FAQS } from '@/data/states-data';
+import { DynamicStateInfo } from '@/types/cms';
+import { REGION_FILTERS, STATE_FAQS } from '@/data/states-data';
 
 interface AllStatesPageClientProps {
   initialJobs: JobNotification[];
+  states?: DynamicStateInfo[];
   editorialGuide?: EditorialGuideData;
 }
 
 export default function AllStatesPageClient({
   initialJobs,
+  states,
   editorialGuide
 }: AllStatesPageClientProps) {
+  const activeStates = (states || []) as DynamicStateInfo[];
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegion, setSelectedRegion] = useState('all');
   const [selectedStateForJobs, setSelectedStateForJobs] = useState<string>('all');
@@ -41,7 +45,7 @@ export default function AllStatesPageClient({
 
   // Filtered States list
   const filteredStates = useMemo(() => {
-    return ALL_INDIAN_STATES.filter((st) => {
+    return activeStates.filter((st) => {
       const matchesRegion =
         selectedRegion === 'all' || st.region === selectedRegion;
 
@@ -56,7 +60,7 @@ export default function AllStatesPageClient({
 
       return matchesRegion && matchesQuery;
     });
-  }, [searchQuery, selectedRegion]);
+  }, [activeStates, searchQuery, selectedRegion]);
 
   // Filtered Jobs based on selectedStateForJobs
   const filteredJobs = useMemo(() => {
@@ -133,7 +137,7 @@ export default function AllStatesPageClient({
               </div>
               <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 sm:p-4 border border-white/15 text-center">
                 <span className="block text-xl sm:text-3xl font-black text-rose-300">
-                  {initialJobs.reduce((sum, j) => sum + (j.totalVacancies || 0), 0).toLocaleString()}
+                  {initialJobs.reduce((sum, j) => sum + (j.totalVacancies || 0), 0).toLocaleString('en-IN')}
                 </span>
                 <span className="text-[11px] sm:text-xs font-semibold text-blue-100">Indexed Vacancies</span>
               </div>
@@ -381,7 +385,7 @@ export default function AllStatesPageClient({
             </div>
 
             {/* State Quick Switcher Filter */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto">
               <label htmlFor="state-filter-select" className="text-xs font-bold text-slate-500 shrink-0">
                 Filter State:
               </label>
@@ -389,10 +393,10 @@ export default function AllStatesPageClient({
                 id="state-filter-select"
                 value={selectedStateForJobs}
                 onChange={(e) => setSelectedStateForJobs(e.target.value)}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                className="min-w-0 flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
               >
                 <option value="all">All States &amp; Central Jobs ({initialJobs.length})</option>
-                {ALL_INDIAN_STATES.map((s) => (
+                {activeStates.map((s) => (
                   <option key={s.slug} value={s.name}>
                     {s.name} ({s.activeJobsCount}+ Jobs)
                   </option>
@@ -474,7 +478,7 @@ export default function AllStatesPageClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
-                {ALL_INDIAN_STATES.slice(0, 16).map((s) => (
+                {activeStates.slice(0, 16).map((s) => (
                   <tr key={s.slug} className="hover:bg-blue-50/40 transition">
                     <td className="py-2.5 px-3 font-bold text-slate-900">
                       <Link

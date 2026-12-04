@@ -1,3 +1,5 @@
+import { ApprovalStatus, SeoMetadata } from './common.types';
+
 export type JobStatus = 'Open' | 'Upcoming' | 'Closed';
 
 export type JobDepartment =
@@ -60,7 +62,76 @@ export interface FAQItem {
   answer: string;
 }
 
+export interface JobMarketing {
+  focusKeyword?: string;
+  shareMessage?: string;
+  utmCampaign?: string;
+}
+
+export interface PossibleDuplicate {
+  id: string;
+  title: string;
+  approvalStatus: string;
+  origin: string;
+  reasons: string[];
+}
+
+/** One line of a job's scraping and review trail. */
+export interface SourceEvent {
+  at: string;
+  event:
+    | 'received' | 'source_update' | 'update_held' | 'duplicate_received'
+    | 'edited' | 'approved' | 'rejected' | 'unpublished' | 'submitted'
+    | 'update_applied' | 'update_dismissed';
+  by?: string;
+  source?: string;
+  externalId?: string;
+  sourceUrl?: string;
+  fields?: string[];
+}
+
+export interface IngestMeta {
+  externalId: string;
+  source: string;
+  sourceName: string;
+  sourceUrl: string;
+  evidence: Record<string, string>;
+  issues: string[];
+  hash: string;
+  receivedAt: string;
+  editedByAdmin?: boolean;
+  /** An admin has approved, rejected or unpublished it: the source may no longer change it directly. */
+  reviewed?: boolean;
+  /** Fields an admin changed. Source updates never overwrite these. */
+  adminEditedFields?: string[];
+  /** What the source last sent, so only fields the source itself changed are offered as updates. */
+  sourceData?: Partial<JobNotification>;
+  /** Newer data from the source, waiting for an admin to apply or dismiss it. */
+  incomingUpdate?: {
+    receivedAt: string;
+    changes: string[];
+    data: Partial<JobNotification>;
+    /** Changed fields that an admin has edited; applying the update leaves them alone. */
+    conflicts?: string[];
+    evidence?: Record<string, string>;
+    sourceUrl?: string;
+  };
+}
+
 export interface JobNotification {
+  descriptionHtml?: string;
+  noteHtml?: string;
+  district?: string;
+  jobLocation?: string;
+  imageUrl?: string;
+  marketing?: JobMarketing;
+  origin?: 'manual' | 'bulk' | 'ai-scraper';
+  ingest?: IngestMeta;
+  sourceHistory?: SourceEvent[];
+  /** Worked out when an admin reads the job; never stored. */
+  possibleDuplicates?: PossibleDuplicate[];
+  /** The last approved version, shown publicly while newer edits await approval. */
+  publishedSnapshot?: JobNotification;
   id: string;
   slug: string;
   title: string;
@@ -72,7 +143,7 @@ export interface JobNotification {
   totalVacancies: number;
   postNames: string[];
   qualifications: JobQualification[];
-  department: JobDepartment;
+  department: JobDepartment | string;
   state: string[];
   status: JobStatus;
   notificationDate: string;
@@ -112,6 +183,13 @@ export interface JobNotification {
   isOngoing?: boolean;
   emblemColor?: string;
   viewsCount?: number;
+  seo?: SeoMetadata;
+  approvalStatus?: ApprovalStatus;
+  submittedBy?: string;
+  submittedAt?: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  rejectionReason?: string;
 }
 
 export interface JobQueryFilters {
@@ -120,6 +198,9 @@ export interface JobQueryFilters {
   qualification?: string;
   state?: string;
   status?: JobStatus;
+  approvalStatus?: ApprovalStatus | 'all';
+  onlyApproved?: boolean;
+  origin?: string;
   isWalkIn?: boolean;
   minSalary?: number;
   maxSalary?: number;

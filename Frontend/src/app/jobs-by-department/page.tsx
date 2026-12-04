@@ -17,30 +17,37 @@ import Footer from '@/components/Footer';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import EditorialGuideSection from '@/components/EditorialGuideSection';
 import SiteStructuredData from '@/components/SiteStructuredData';
-import { getAllTaxonomies, getAllJobs } from '@/lib/jobs-service';
-import { SITE_CONFIG, buildCanonicalUrl } from '@/lib/site-config';
+import {
+  buildAbsoluteUrl,
+  computeTaxonomies,
+  fetchPublicJobs,
+  fetchPublicSettings
+} from '@/lib/api-client';
 import { getDepartmentsDirectoryEditorialGuide } from '@/lib/editorial-content';
 
-const canonical = buildCanonicalUrl('/jobs-by-department');
+export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Government Jobs by Department & Ministry 2026 – Railway, Bank, SSC, UPSC',
-  description:
-    'Browse Central and State Government vacancies by department: Railways (RRB), Banking (SBI/IBPS/RBI), UPSC, SSC, Defence & Police, Teaching, Healthcare, and PSUs.',
-  alternates: { canonical },
-  openGraph: {
-    title: `Government Jobs by Department 2026 | ${SITE_CONFIG.brandName}`,
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await fetchPublicSettings();
+  const canonical = buildAbsoluteUrl(settings.seo.siteUrl, '/jobs-by-department');
+  return {
+    title: 'Government Jobs by Department & Ministry 2026 – Railway, Bank, SSC, UPSC',
     description:
-      'Explore sector-wise government job opportunities across India’s top ministries and public sector organizations.',
-    url: canonical,
-    siteName: SITE_CONFIG.brandName,
-    type: 'website'
-  }
-};
+      'Browse Central and State Government vacancies by department: Railways (RRB), Banking (SBI/IBPS/RBI), UPSC, SSC, Defence & Police, Teaching, Healthcare, and PSUs.',
+    alternates: { canonical },
+    openGraph: {
+      title: `Government Jobs by Department 2026 | ${settings.branding.brandName}`,
+      description: 'Explore sector-wise government job opportunities across India’s top ministries and public sector organizations.',
+      url: canonical,
+      siteName: settings.branding.brandName,
+      type: 'website'
+    }
+  };
+}
 
-export default function DepartmentsDirectoryPage() {
-  const { departments } = getAllTaxonomies();
-  const allJobs = getAllJobs();
+export default async function DepartmentsDirectoryPage() {
+  const allJobs = await fetchPublicJobs({ limit: 250 });
+  const { departments } = computeTaxonomies(allJobs);
   const guide = getDepartmentsDirectoryEditorialGuide(departments.length);
 
   const departmentIcons: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -55,7 +62,7 @@ export default function DepartmentsDirectoryPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900">
+    <div className="min-h-screen flex flex-col text-slate-900" style={{ backgroundColor: 'var(--bg-page, #f4f7fb)' }}>
       <SiteStructuredData
         pageTitle="Government Jobs by Department & Ministry 2026"
         pageDescription="Browse Central and State government job vacancies categorized by sector and ministry."
@@ -84,7 +91,7 @@ export default function DepartmentsDirectoryPage() {
             </span>
             <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
               <ShieldCheck className="w-3.5 h-3.5 inline mr-1 text-emerald-600" />
-              Source-Verified Sector Openings
+              Admin-Verified Sector Openings
             </span>
           </div>
 
@@ -125,7 +132,7 @@ export default function DepartmentsDirectoryPage() {
                     {dept.name}
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    {totalVacancies > 0 ? `${totalVacancies.toLocaleString()} Posts Tracked` : 'Recruitments Indexed'}
+                    {totalVacancies > 0 ? `${totalVacancies.toLocaleString('en-IN')} Posts Tracked` : 'Recruitments Indexed'}
                   </p>
                 </div>
 

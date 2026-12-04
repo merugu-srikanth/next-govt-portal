@@ -1,123 +1,114 @@
 import { MetadataRoute } from 'next';
-import { getAllJobs, getAllTaxonomies, getJobsByState } from '@/lib/jobs-service';
-import { buildCanonicalUrl, toIsoDate } from '@/lib/site-config';
-import { ALL_INDIAN_STATES } from '@/data/states-data';
+import {
+  buildAbsoluteUrl,
+  computeTaxonomies,
+  fetchPublicJobs,
+  fetchPublicPages,
+  fetchPublicSettings,
+  fetchPublicStates,
+  filterByState
+} from '@/lib/api-client';
+import { toIsoDate } from '@/lib/site-config';
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const jobs = getAllJobs();
-  const taxonomies = getAllTaxonomies();
+export const dynamic = 'force-dynamic';
 
-  // 1. Static and Hub Routes (normalized without trailing slash except root)
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [settings, jobs, states, pages] = await Promise.all([
+    fetchPublicSettings(),
+    fetchPublicJobs({ limit: 500 }),
+    fetchPublicStates(),
+    fetchPublicPages()
+  ]);
+
+  const siteUrl = settings.seo.siteUrl;
+  const taxonomies = computeTaxonomies(jobs);
+
   const staticRoutes: MetadataRoute.Sitemap = [
     {
-      url: buildCanonicalUrl('/'),
+      url: buildAbsoluteUrl(siteUrl, '/'),
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 1.0
     },
     {
-      url: buildCanonicalUrl('/govt-jobs'),
+      url: buildAbsoluteUrl(siteUrl, '/govt-jobs'),
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.9
     },
     {
-      url: buildCanonicalUrl('/jobs-by-state'),
+      url: buildAbsoluteUrl(siteUrl, '/jobs-by-state'),
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.9
     },
     {
-      url: buildCanonicalUrl('/jobs-by-department'),
+      url: buildAbsoluteUrl(siteUrl, '/jobs-by-department'),
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.9
     },
     {
-      url: buildCanonicalUrl('/walk-in-jobs'),
+      url: buildAbsoluteUrl(siteUrl, '/walk-in-jobs'),
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.8
-    },
-    {
-      url: buildCanonicalUrl('/about'),
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.5
-    },
-    {
-      url: buildCanonicalUrl('/contact'),
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.5
-    },
-    {
-      url: buildCanonicalUrl('/editorial-policy'),
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.5
-    },
-    {
-      url: buildCanonicalUrl('/disclaimer'),
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.4
-    },
-    {
-      url: buildCanonicalUrl('/privacy-policy'),
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.4
-    },
-    {
-      url: buildCanonicalUrl('/terms-and-conditions'),
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.4
     }
   ];
 
-  // 2. Individual Job Single Pages
-  const jobRoutes: MetadataRoute.Sitemap = jobs.map((job) => {
-    const parsedDate = toIsoDate(job.lastUpdated) || toIsoDate(job.notificationDate);
-    return {
-      url: buildCanonicalUrl(`/jobs/${job.slug}`),
-      lastModified: parsedDate ? new Date(parsedDate) : new Date(),
-      changeFrequency: 'daily',
-      priority: 0.85
-    };
-  });
+  // Approved CMS Pages (policies + custom pages)
+  const cmsRoutes: MetadataRoute.Sitemap = pages
+    .filter((p) => p.slug !== 'home' && p.slug !== 'govt-jobs' && !p.seo?.noIndex)
+    .map((p) => ({
+      url: buildAbsoluteUrl(siteUrl, `/${p.slug}`),
+      lastModified: new Date(),
+      changeFrequency: 'monthly' as const,
+      priority: p.pageType === 'custom' ? 0.7 : 0.5
+    }));
 
-  // 3. Taxonomy Routes (Departments, Qualifications, Active States, Posts)
+  // Approved Jobs (excluding noIndex jobs)
+  const jobRoutes: MetadataRoute.Sitemap = jobs
+    .filter((j) => !j.seo?.noIndex)
+    .map((job) => {
+      const parsedDate = toIsoDate(job.lastUpdated) || toIsoDate(job.notificationDate);
+      return {
+        url: buildAbsoluteUrl(siteUrl, `/jobs/${job.slug}`),
+        lastModified: parsedDate ? new Date(parsedDate) : new Date(),
+        changeFrequency: 'daily',
+        priority: 0.85
+      };
+    });
+
   const deptRoutes: MetadataRoute.Sitemap = taxonomies.departments.map((d) => ({
-    url: buildCanonicalUrl(`/jobs-by-department/${d.slug}`),
+    url: buildAbsoluteUrl(siteUrl, `/jobs-by-department/${d.slug}`),
     lastModified: new Date(),
     changeFrequency: 'weekly',
     priority: 0.75
   }));
 
   const qualRoutes: MetadataRoute.Sitemap = taxonomies.qualifications.map((q) => ({
-    url: buildCanonicalUrl(`/jobs-by-qualification/${q.slug}`),
+    url: buildAbsoluteUrl(siteUrl, `/jobs-by-qualification/${q.slug}`),
     lastModified: new Date(),
     changeFrequency: 'weekly',
     priority: 0.75
   }));
 
-  // Include all states that have dedicated state jobs OR unique state PSC hub guides
   const activeStateSlugs = new Set<string>(
-    ALL_INDIAN_STATES.filter((st) => getJobsByState(st.slug).jobs.length > 0).map((st) => st.slug)
+    states
+      .filter((st) => filterByState(jobs, st.slug).jobs.length > 0 && !st.seo?.noIndex)
+      .map((st) => st.slug)
   );
   taxonomies.states.forEach((s) => activeStateSlugs.add(s.slug));
 
   const stateRoutes: MetadataRoute.Sitemap = Array.from(activeStateSlugs).map((slug) => ({
-    url: buildCanonicalUrl(`/jobs-by-state/${slug}`),
+    url: buildAbsoluteUrl(siteUrl, `/jobs-by-state/${slug}`),
     lastModified: new Date(),
     changeFrequency: 'weekly',
     priority: 0.7
   }));
 
   const postRoutes: MetadataRoute.Sitemap = taxonomies.posts.map((p) => ({
-    url: buildCanonicalUrl(`/jobs-by-post/${p.slug}`),
+    url: buildAbsoluteUrl(siteUrl, `/jobs-by-post/${p.slug}`),
     lastModified: new Date(),
     changeFrequency: 'weekly',
     priority: 0.65
@@ -125,6 +116,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     ...staticRoutes,
+    ...cmsRoutes,
     ...jobRoutes,
     ...deptRoutes,
     ...qualRoutes,

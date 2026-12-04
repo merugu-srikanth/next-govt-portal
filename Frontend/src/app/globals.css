@@ -6,7 +6,13 @@
   --accent-saffron: #f97316;
   --accent-green: #15803d;
   --card-border: #e2e8f0;
-  --bg-surface: #f8fafc;
+  --bg-page: #f4f7fb;
+  --bg-surface: #ffffff;
+  --header-bg: #ffffff;
+  --footer-bg: #0f172a;
+  --text-primary: #0f172a;
+  --ticker-start: #0b2545;
+  --ticker-end: #1d4ed8;
 }
 
 html {
@@ -15,8 +21,8 @@ html {
 
 body {
   overflow-x: hidden;
-  background-color: #f4f7fb;
-  color: #0f172a;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
@@ -235,3 +241,12 @@ body {
   }
 }
 
+
+.rich-text h2 { font-size: 1.15rem; font-weight: 700; margin: 0.75rem 0 0.35rem; }
+.rich-text h3 { font-size: 1rem; font-weight: 700; margin: 0.6rem 0 0.3rem; }
+.rich-text p { margin: 0.35rem 0; }
+.rich-text ul { list-style: disc; padding-left: 1.25rem; }
+.rich-text ol { list-style: decimal; padding-left: 1.25rem; }
+.rich-text a { color: #1d4ed8; text-decoration: underline; }
+.rich-text table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; }
+.rich-text td, .rich-text th { border: 1px solid #e2e8f0; padding: 0.35rem 0.5rem; }

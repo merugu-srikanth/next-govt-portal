@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import { config } from '../config/env.config';
 
 export interface AdminUser {
   id: string;
@@ -13,34 +14,32 @@ export interface AdminUser {
 
 export type SafeAdminUser = Omit<AdminUser, 'passwordHash'>;
 
-export class UserModel {
-  // Pre-hashed password for 'Admin@12345'
-  // Generated using bcrypt.hashSync('Admin@12345', 10)
-  private static defaultHash = bcrypt.hashSync('Admin@12345', 10);
-  private static editorHash = bcrypt.hashSync('Editor@12345', 10);
-
-  private static users: AdminUser[] = [
-    {
-      id: 'admin-1',
-      name: 'Chief Portal Administrator',
-      email: 'admin@bharatrojgar.in',
-      role: 'superadmin',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=250',
-      createdAt: '2026-01-01T00:00:00Z',
-      lastLoginAt: '2026-09-26T09:00:00Z',
-      passwordHash: this.defaultHash
-    },
-    {
-      id: 'admin-2',
-      name: 'Editorial Operations Lead',
-      email: 'editor@bharatrojgar.in',
-      role: 'editor',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=250',
-      createdAt: '2026-03-15T00:00:00Z',
-      lastLoginAt: '2026-09-25T14:30:00Z',
-      passwordHash: this.editorHash
-    }
+function buildUsers(): AdminUser[] {
+  const accounts = [
+    { id: 'admin-1', name: 'Chief Portal Administrator', role: 'superadmin' as const, login: config.superAdmin },
+    { id: 'admin-2', name: 'Editorial Operations Lead', role: 'editor' as const, login: config.editor },
+    { id: 'admin-3', name: 'Content Reviewer', role: 'admin' as const, login: config.reviewer }
   ];
+
+  return accounts.flatMap(({ id, name, role, login }) =>
+    login
+      ? [
+          {
+            id,
+            name,
+            role,
+            email: login.email,
+            createdAt: '2026-01-01T00:00:00Z',
+            passwordHash: bcrypt.hashSync(login.password, 10)
+          }
+        ]
+      : []
+  );
+}
+
+export class UserModel {
+  // Accounts come from backend/.env; no credentials are stored in source
+  private static users: AdminUser[] = buildUsers();
 
   /**
    * Find admin user by email (case-insensitive)

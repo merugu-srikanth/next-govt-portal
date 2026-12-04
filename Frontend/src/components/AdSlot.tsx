@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { useSiteSettings } from './SiteSettingsProvider';
 
 interface AdSlotProps {
-  slotId?: string;
-  format?: 'horizontal' | 'rectangle' | 'in-feed';
+  position: 'top' | 'middle' | 'bottom';
   className?: string;
 }
 
@@ -14,13 +14,12 @@ declare global {
   }
 }
 
-export default function AdSlot({
-  slotId,
-  format = 'horizontal',
-  className = ''
-}: AdSlotProps) {
-  const clientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
-  const shouldRender = Boolean(clientId && slotId);
+/** Ad unit configured under Admin > Marketing & Ads. Renders nothing until configured. */
+export default function AdSlot({ position, className = '' }: AdSlotProps) {
+  const { marketing } = useSiteSettings();
+  const { ads } = marketing;
+  const slotId = { top: ads.jobTopSlot, middle: ads.jobMiddleSlot, bottom: ads.jobBottomSlot }[position];
+  const shouldRender = Boolean(ads.enabled && ads.clientId && slotId);
 
   useEffect(() => {
     if (!shouldRender) return;
@@ -31,25 +30,17 @@ export default function AdSlot({
     }
   }, [shouldRender, slotId]);
 
-  // Never render fake/empty ad placeholder boxes when AdSense is not configured.
-  // Empty ad placeholder labels risk Google AdSense "Site under construction" or "Low value content" rejection.
-  if (!shouldRender) {
-    return null;
-  }
+  if (!shouldRender) return null;
 
   return (
-    <aside
-      aria-label="Advertisement"
-      className={`my-6 overflow-hidden text-center no-print ${
-        format === 'horizontal' ? 'min-h-[90px]' : 'min-h-[250px]'
-      } ${className}`}
-    >
+    <aside aria-label="Advertisement" className={`my-8 min-h-[90px] overflow-hidden border-y border-slate-100 py-4 text-center no-print ${className}`}>
+      <p className="mb-2 text-[10px] font-medium uppercase tracking-widest text-slate-400">Advertisement</p>
       <ins
         className="adsbygoogle"
         style={{ display: 'block' }}
-        data-ad-client={clientId}
+        data-ad-client={ads.clientId}
         data-ad-slot={slotId}
-        data-ad-format={format === 'rectangle' ? 'rectangle' : 'auto'}
+        data-ad-format="auto"
         data-full-width-responsive="true"
       />
     </aside>

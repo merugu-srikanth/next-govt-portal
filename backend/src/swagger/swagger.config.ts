@@ -13,7 +13,7 @@ Welcome to the interactive Swagger / OpenAPI specification for the **BharatRojga
 1. Navigate to the **Admin API Routes** section below.
 2. Call **\`POST /admin/login\`** with demo admin credentials:
    - **Email:** \`admin@bharatrojgar.in\`
-   - **Password:** \`Admin@12345\`
+   - **Password:** set via ADMIN_PASSWORD in backend/.env
 3. Copy the returned \`token\` value.
 4. Click the green **Authorize 🔓** button at the top right of this page.
 5. Paste the token into the value box and click **Authorize**.
@@ -66,7 +66,7 @@ All endpoints under **\`/public/*\`** are completely open, unauthenticated, and 
           },
           password: {
             type: 'string',
-            example: 'Admin@12345'
+            example: 'your-password'
           }
         }
       },

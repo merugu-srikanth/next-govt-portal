@@ -1,86 +1,48 @@
 import React from 'react';
-import { ExternalLink, FileDown, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { ExternalLink, FileDown, Globe, ShieldAlert } from 'lucide-react';
 import { JobNotification } from '@/types/job';
+import { hostName } from '@/lib/job-format';
 
-interface ImportantLinksProps {
-  job: JobNotification;
-}
-
-export default function ImportantLinks({ job }: ImportantLinksProps) {
+/** Official links with the destination shown, so visitors know where a click will take them. */
+export default function ImportantLinks({ job }: { job: JobNotification }) {
+  const closed = job.status === 'Closed';
   const links = [
-    {
-      title: 'Apply Online (Official Application Portal)',
-      url: job.officialApplyUrl,
-      btnLabel: 'Click Here to Apply',
-      isPrimary: true,
-      badge: 'Official Portal'
-    },
-    {
-      title: 'Download Detailed Notification PDF',
-      url: job.officialNotificationPdf,
-      btnLabel: 'Download PDF',
-      isPrimary: false,
-      badge: 'Official Gazette/PDF'
-    }
-  ];
+    { title: closed ? 'Application page (applications closed)' : 'Apply on the official website', url: job.officialApplyUrl, action: closed ? 'Visit page' : 'Apply', icon: ExternalLink, track: 'apply_click', primary: !closed },
+    { title: 'Official notification', url: job.officialNotificationPdf, action: 'Open notice', icon: FileDown, track: 'pdf_click', primary: false },
+    { title: 'Organisation website', url: job.officialWebsite, action: 'Visit', icon: Globe, track: 'website_click', primary: false }
+  ].filter((l) => Boolean(l.url));
+
+  if (!links.length) return null;
 
   return (
-    <div className="space-y-4 my-8">
-      <div className="flex items-center gap-2">
-        <ShieldCheck className="w-5 h-5 text-emerald-600" />
-        <h3 className="text-lg font-bold text-slate-900 tracking-tight">
-          Important Verified Official Links
-        </h3>
-      </div>
-
-      <div className="bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden divide-y divide-slate-200">
-        {links.map((item, idx) => (
-          <div
-            key={idx}
-            className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white transition"
-          >
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                  {item.badge}
-                </span>
-                <span className="text-xs text-slate-500 font-medium">
-                  {job.organization}
-                </span>
-              </div>
-              <p className="font-bold text-slate-900 text-sm sm:text-base">
-                {item.title}
-              </p>
+    <div className="space-y-3">
+      <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        {links.map(({ title, url, action, icon: Icon, track, primary }) => (
+          <li key={title} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold text-slate-900">{title}</p>
+              <p className="truncate text-xs text-slate-500">Opens {hostName(url)} in a new tab</p>
             </div>
-
             <a
-              href={item.url}
+              href={url}
               target="_blank"
-              rel="noopener noreferrer"
-              className={`shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition shadow-xs ${
-                item.isPrimary
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                  : 'bg-white hover:bg-slate-100 text-slate-800 border border-slate-300'
+              rel="noopener noreferrer nofollow"
+              data-track={track}
+              data-label={job.title}
+              className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold ${
+                primary ? 'bg-blue-700 text-white hover:bg-blue-800' : 'border border-slate-300 text-slate-800 hover:bg-slate-50'
               }`}
             >
-              {item.isPrimary ? (
-                <ExternalLink className="w-4 h-4" />
-              ) : (
-                <FileDown className="w-4 h-4 text-rose-600" />
-              )}
-              <span>{item.btnLabel}</span>
+              <Icon className="h-4 w-4" aria-hidden />
+              {action}
             </a>
-          </div>
+          </li>
         ))}
-      </div>
-
-      {/* Safety Notice */}
-      <div className="p-3.5 bg-amber-50/80 border border-amber-200/80 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
-        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-        <span>
-          <strong>Advisory for Candidates:</strong> Never share OTPs, credit/debit card PINs, or pay registration fees on unauthorized third-party domains. Always verify that the destination URL belongs to an authentic government or PSU portal ({job.sourceAuthorityName}).
-        </span>
-      </div>
+      </ul>
+      <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+        Check that the address belongs to the recruiting organisation before you enter personal details or pay a fee. Never share an OTP or card PIN.
+      </p>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -9,25 +9,78 @@ import {
   ExternalLink,
   LogOut,
   ShieldCheck,
-  ChevronRight
+  ChevronRight,
+  CheckSquare,
+  MapPin,
+  FileText,
+  Palette,
+  Bot,
+  Megaphone,
+  Plug
 } from 'lucide-react';
+import { API_URL, SITE_URL } from '../config';
 import { useAuth } from '../context/AuthContext';
+import { cmsService } from '../services/cms.service';
+
+const SUPERADMIN_PATHS = ['/branding', '/subscribers', '/users', '/marketing', '/integrations'];
 
 export const Sidebar: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [pendingCount, setPendingCount] = useState<number>(0);
+
+  useEffect(() => {
+    cmsService
+      .getApprovalsQueue()
+      .then((res) => {
+        setPendingCount(res.data?.counts?.totalPending || 0);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
 
-  const navItems = [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/jobs', label: 'Recruitments', icon: Briefcase },
-    { to: '/inquiries', label: 'Candidate Inquiries', icon: MessageSquare },
-    { to: '/subscribers', label: 'Alert Subscribers', icon: BellRing },
-    { to: '/users', label: 'Admin Team', icon: Users }
+  const navGroups = [
+    {
+      title: 'Overview',
+      items: [
+        { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { to: '/approvals', label: 'Review Queue', icon: CheckSquare, badge: pendingCount }
+      ]
+    },
+    {
+      title: 'Content',
+      items: [
+        { to: '/jobs', label: 'Jobs', icon: Briefcase },
+        { to: '/ai-inbox', label: 'AI Inbox', icon: Bot },
+        { to: '/states', label: 'States & PSCs', icon: MapPin },
+        { to: '/pages', label: 'Pages & Page SEO', icon: FileText }
+      ]
+    },
+    {
+      title: 'Growth',
+      items: [
+        { to: '/marketing', label: 'Marketing & Ads', icon: Megaphone },
+        { to: '/branding', label: 'Branding & SEO', icon: Palette }
+      ]
+    },
+    {
+      title: 'Audience',
+      items: [
+        { to: '/inquiries', label: 'Inquiries', icon: MessageSquare },
+        { to: '/subscribers', label: 'Subscribers', icon: BellRing }
+      ]
+    },
+    {
+      title: 'Settings',
+      items: [
+        { to: '/integrations', label: 'AI Source & Categories', icon: Plug },
+        { to: '/users', label: 'Team', icon: Users }
+      ]
+    }
   ];
 
   return (
@@ -50,11 +103,13 @@ export const Sidebar: React.FC = () => {
 
       {/* Main Nav Items */}
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto custom-scrollbar">
-        <div className="px-3 pb-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-          Management
-        </div>
-
-        {navItems.map((item) => {
+        {navGroups.map((group) => {
+          const items = group.items.filter((item) => user?.role === 'superadmin' || !SUPERADMIN_PATHS.includes(item.to));
+          if (!items.length) return null;
+          return (
+            <div key={group.title} className="space-y-1 pb-2">
+              <div className="px-3 pt-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{group.title}</div>
+              {items.map((item: { to: string; label: string; icon: React.ElementType; badge?: number }) => {
           const Icon = item.icon;
           return (
             <NavLink
@@ -68,12 +123,21 @@ export const Sidebar: React.FC = () => {
                 }`
               }
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <Icon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
-                <span>{item.label}</span>
+                <span className="truncate">{item.label}</span>
               </div>
-              <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+              {item.badge !== undefined && item.badge > 0 ? (
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-900 font-black text-[10px] leading-none">
+                  {item.badge}
+                </span>
+              ) : (
+                <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+              )}
             </NavLink>
+          );
+        })}
+            </div>
           );
         })}
 
@@ -81,9 +145,8 @@ export const Sidebar: React.FC = () => {
           Developer &amp; Links
         </div>
 
-        {/* External Swagger API Docs Link */}
         <a
-          href="http://localhost:5000/docs"
+          href={`${API_URL}/docs`}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-emerald-300 bg-emerald-950/40 border border-emerald-500/30 hover:bg-emerald-900/50 hover:text-white transition-all group"
@@ -95,19 +158,18 @@ export const Sidebar: React.FC = () => {
           <ExternalLink className="w-3.5 h-3.5 opacity-70 group-hover:opacity-100" />
         </a>
 
-        {/* View Public Portal */}
         <a
-          href="http://localhost:3000"
+          href={SITE_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition-all"
         >
-          <span>Open Public Portal</span>
+          <span>Open Public Enduser</span>
           <ExternalLink className="w-3.5 h-3.5 opacity-50" />
         </a>
       </nav>
 
-      {/* User Footer Profile & Logout */}
+      {/* User Footer */}
       <div className="p-3 border-t border-white/10 bg-[#081d37]">
         <div className="flex items-center justify-between p-2 rounded-xl bg-white/5 border border-white/10">
           <div className="flex items-center gap-2.5 min-w-0">

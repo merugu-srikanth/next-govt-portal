@@ -1,31 +1,37 @@
 import React from 'react';
 import { Metadata } from 'next';
-import { getWalkInJobs } from '@/lib/jobs-service';
+import { buildAbsoluteUrl, fetchPublicJobs, fetchPublicSettings } from '@/lib/api-client';
 import ArchiveLayout from '@/components/ArchiveLayout';
 import SiteStructuredData from '@/components/SiteStructuredData';
-import { SITE_CONFIG, buildCanonicalUrl } from '@/lib/site-config';
 import { getWalkInEditorialGuide } from '@/lib/editorial-content';
 
-const canonical = buildCanonicalUrl('/walk-in-jobs');
+export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Walk-in Interview Govt Jobs 2026 – Direct Recruitment & PSU Apprenticeships',
-  description:
-    'Find direct walk-in interview government jobs and PSU apprentice openings in research labs, hospitals, and public sector enterprises without lengthy written exams.',
-  alternates: { canonical },
-  openGraph: {
-    title: `Walk-in Interview Govt Jobs 2026 | ${SITE_CONFIG.brandName}`,
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await fetchPublicSettings();
+  const canonical = buildAbsoluteUrl(settings.seo.siteUrl, '/walk-in-jobs');
+  return {
+    title: 'Walk-in Interview Govt Jobs 2026 – Direct Recruitment & PSU Apprenticeships',
     description:
-      'Direct government walk-in interviews, apprenticeships, and document verification playbook.',
-    url: canonical,
-    siteName: SITE_CONFIG.brandName,
-    type: 'website'
-  }
-};
+      'Find direct walk-in interview government jobs and PSU apprentice openings in research labs, hospitals, and public sector enterprises without lengthy written exams.',
+    alternates: { canonical },
+    openGraph: {
+      title: `Walk-in Interview Govt Jobs 2026 | ${settings.branding.brandName}`,
+      description: 'Direct government walk-in interviews, apprenticeships, and document verification playbook.',
+      url: canonical,
+      siteName: settings.branding.brandName,
+      type: 'website'
+    }
+  };
+}
 
-export default function WalkInJobsPage() {
-  const jobs = getWalkInJobs();
+export default async function WalkInJobsPage() {
+  const [jobs, settings] = await Promise.all([
+    fetchPublicJobs({ isWalkIn: true, limit: 250 }),
+    fetchPublicSettings()
+  ]);
   const guide = getWalkInEditorialGuide();
+  const canonical = buildAbsoluteUrl(settings.seo.siteUrl, '/walk-in-jobs');
 
   return (
     <>

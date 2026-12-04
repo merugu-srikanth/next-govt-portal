@@ -9,20 +9,22 @@ import publicRouter from './routes/public';
 import { swaggerDocument } from './swagger/swagger.config';
 import { requestLogger } from './middlewares/logger.middleware';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware';
+import { JsonStore } from './utils/json-store';
 
 // Initialize Express Application
 const app: Application = express();
 
-// Security HTTP Headers (with Swagger UI inline script policy exception)
+// Security HTTP Headers (allow cross-origin media/logo/favicon loading across local ports)
 app.use(
   helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'", "'unsafe-inline'", 'cdnjs.cloudflare.com'],
         styleSrc: ["'self'", "'unsafe-inline'", 'fonts.googleapis.com'],
         fontSrc: ["'self'", 'fonts.gstatic.com'],
-        imgSrc: ["'self'", 'data:', 'https:']
+        imgSrc: ["'self'", 'data:', 'https:', 'http:']
       }
     }
   })
@@ -30,33 +32,32 @@ app.use(
 
 // Allowed origins for CORS (Next.js frontend + Vite Admin Panel)
 const allowedOrigins = [
-  'http://localhost:3000',
-  'http://localhost:5173',
-  'http://localhost:5174',
-  config.corsOrigin,
-  config.adminCorsOrigin
+  ...(config.isProduction
+    ? []
+    : ['http://localhost:3000', 'http://localhost:5173', 'http://localhost:5174']),
+  ...`${config.corsOrigin},${config.adminCorsOrigin}`.split(',').map((o) => o.trim())
 ].filter(Boolean);
 
-// CORS configuration
+if (config.trustProxy) {
+  app.set('trust proxy', 1);
+}
+
 app.use(
   cors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, Postman)
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.indexOf(origin) !== -1 || config.corsOrigin === '*') {
-        return callback(null, true);
-      }
-      return callback(null, true); // Permissive in local development
-    },
+    // Unlisted origins get no CORS headers, so browsers block them
+    origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)),
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true
   })
 );
 
-// Body Parsing Middleware
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// Body Parsing Middleware (15mb to support base64 logo/favicon uploads & bulk JSON payloads)
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+
+// Static Uploaded Assets (Logos, Favicons, OG Images)
+app.use('/uploads', express.static(JsonStore.getUploadsDir()));
 
 // HTTP Request Logging
 app.use(requestLogger);
@@ -86,11 +87,12 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, swaggerOp
 app.get('/', (_req: Request, res: Response) => {
   res.status(200).json({
     name: 'BharatRojgar Job Portal Unified REST API',
-    version: '1.0.0',
+    version: '2.0.0',
     documentationUrl: '/docs',
     routes: {
       admin: '/admin',
       public: '/public',
+      uploads: '/uploads',
       swaggerDocs: '/docs'
     }
   });
@@ -99,13 +101,8 @@ app.get('/', (_req: Request, res: Response) => {
 // ==========================================
 // 3. Mount Separated Route Hierarchies
 // ==========================================
-// A. Admin APIs (Strictly /admin/*)
 app.use('/admin', adminRouter);
-
-// B. Public APIs (Strictly /public/*)
 app.use('/public', publicRouter);
-
-// C. Legacy /api/v1 (Maintained for existing clients)
 app.use(config.apiPrefix, apiRouter);
 
 // Handle 404 routes

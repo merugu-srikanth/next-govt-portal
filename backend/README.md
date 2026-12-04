@@ -142,8 +142,8 @@ curl "http://localhost:5000/api/v1/states/telangana"
 | Method | Endpoint | Description | Body |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/v1/contact` | Submit feedback or correction request | `{ "name": "...", "email": "...", "topic": "...", "message": "..." }` |
-| `GET` | `/api/v1/contact` | List submitted inquiries (Admin) | None |
-| `PATCH`| `/api/v1/contact/:id/resolve` | Mark inquiry as resolved (Admin) | `:id` |
+
+Reading and resolving inquiries: `GET /admin/contact`, `PATCH /admin/contact/:id/resolve` (JWT).
 
 ---
 
@@ -153,7 +153,8 @@ curl "http://localhost:5000/api/v1/states/telangana"
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/v1/subscriptions` | Subscribe email for daily alerts | `{ "email": "aspirant@example.com", "preferredStates": ["Telangana"] }` |
 | `POST` | `/api/v1/subscriptions/unsubscribe` | Unsubscribe email from alerts | `{ "email": "aspirant@example.com" }` |
-| `GET` | `/api/v1/subscriptions` | List active subscribers (Admin) | None |
+
+Listing subscribers: `GET /admin/subscriptions` (JWT, superadmin).
 
 ---
 

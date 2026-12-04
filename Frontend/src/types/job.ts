@@ -55,6 +55,12 @@ export interface FAQ {
 }
 
 export interface JobNotification {
+  descriptionHtml?: string;
+  noteHtml?: string;
+  district?: string;
+  jobLocation?: string;
+  officialWebsite?: string;
+  marketing?: { focusKeyword?: string; shareMessage?: string; utmCampaign?: string };
   id: string;
   slug: string;
   title: string;

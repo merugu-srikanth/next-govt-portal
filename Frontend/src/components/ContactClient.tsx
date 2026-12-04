@@ -7,8 +7,11 @@ import Footer from '@/components/Footer';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import { Mail, Clock, Send, CheckCircle2, MessageSquare, AlertCircle, ShieldCheck } from 'lucide-react';
 import { SITE_CONFIG } from '@/lib/site-config';
+import { useSiteSettings } from '@/components/SiteSettingsProvider';
 
 export default function ContactClient() {
+  const { settings } = useSiteSettings();
+  const { branding, theme } = settings;
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -39,8 +42,8 @@ export default function ContactClient() {
     } catch (err) {
       setSubmitError(
         err instanceof Error
-          ? `${err.message} You can also reach our editorial desk directly at ${SITE_CONFIG.editorialEmail}.`
-          : `Could not reach the backend server. Please email ${SITE_CONFIG.editorialEmail} directly.`
+          ? `${err.message} You can also reach our editorial desk directly at ${branding.editorialEmail}.`
+          : `Could not reach the backend server. Please email ${branding.editorialEmail} directly.`
       );
     } finally {
       setSubmitting(false);
@@ -48,7 +51,10 @@ export default function ContactClient() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900">
+    <div
+      className="min-h-screen flex flex-col text-slate-900"
+      style={{ backgroundColor: theme.pageBg || '#f4f7fb' }}
+    >
       <div className="shrink-0 z-40 w-full">
         <Header />
       </div>
@@ -74,7 +80,7 @@ export default function ContactClient() {
                   <Mail className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
                   <div>
                     <strong className="block text-slate-900">Editorial &amp; Corrections:</strong>
-                    <span className="text-slate-600 break-all">{SITE_CONFIG.editorialEmail}</span>
+                    <span className="text-slate-600 break-all">{branding.editorialEmail}</span>
                   </div>
                 </div>
 
@@ -82,7 +88,7 @@ export default function ContactClient() {
                   <Mail className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
                   <div>
                     <strong className="block text-slate-900">General Support &amp; Privacy:</strong>
-                    <span className="text-slate-600 break-all">{SITE_CONFIG.supportEmail}</span>
+                    <span className="text-slate-600 break-all">{branding.supportEmail}</span>
                   </div>
                 </div>
 
@@ -90,7 +96,7 @@ export default function ContactClient() {
                   <Clock className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
                   <div>
                     <strong className="block text-slate-900">Review Hours:</strong>
-                    <span className="text-slate-600">Monday – Saturday, 10:00 AM – 6:00 PM IST</span>
+                    <span className="text-slate-600">{branding.editorialHours}</span>
                   </div>
                 </div>
               </div>
@@ -99,7 +105,7 @@ export default function ContactClient() {
             <div className="bg-blue-50/70 rounded-2xl border border-blue-200 p-4 text-xs text-blue-900 space-y-1.5">
               <strong className="block font-bold">Important Notice for Candidates:</strong>
               <p className="leading-relaxed">
-                {SITE_CONFIG.brandName} is an independent informational portal. We <strong>cannot</strong> edit submitted government forms, issue admit cards, or process exam fee refunds. Please contact the official recruiting board directly for application grievances.
+                {branding.brandName} is an independent informational portal. We <strong>cannot</strong> edit submitted government forms, issue admit cards, or process exam fee refunds. Please contact the official recruiting board directly for application grievances.
               </p>
             </div>
           </div>

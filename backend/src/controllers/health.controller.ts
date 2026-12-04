@@ -25,9 +25,7 @@ export class HealthController {
           'GET /api/v1/states/:slug',
           'GET /api/v1/states/statistics',
           'POST /api/v1/contact',
-          'GET /api/v1/contact',
           'POST /api/v1/subscriptions',
-          'GET /api/v1/subscriptions',
           'GET /api/v1/health'
         ]
       }

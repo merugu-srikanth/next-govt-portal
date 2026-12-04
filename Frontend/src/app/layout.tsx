@@ -1,8 +1,14 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import Script from 'next/script';
+import React from 'react';
 import './globals.css';
-import { SITE_CONFIG } from '@/lib/site-config';
+import { fetchPublicJobs, fetchPublicMarketing, fetchPublicSettings } from '@/lib/api-client';
+import { AnalyticsScripts, AnnouncementBar, SocialLinks } from '@/components/Marketing';
+import ClickTracker from '@/components/ClickTracker';
+import { SiteSettingsProvider } from '@/components/SiteSettingsProvider';
+
+export const dynamic = 'force-dynamic';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -10,69 +16,111 @@ const inter = Inter({
   variable: '--font-inter'
 });
 
-const adsenseClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await fetchPublicSettings();
+  const { branding, seo } = settings;
+  const favicon = branding.faviconUrl || '/favicon.ico';
+  const ogImg = branding.ogImageUrl || '/opengraph-image';
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_CONFIG.siteUrl),
-  title: {
-    template: `%s | ${SITE_CONFIG.brandName}`,
-    default: `${SITE_CONFIG.brandName} – Verified Govt Jobs, Exam Dates & Career Guides 2026`
-  },
-  description:
-    'Discover verified Central and State Government job notifications across SSC, UPSC, Railways, Banking, Police, and State PSCs with clear eligibility, salary, syllabus, and official apply links.',
-  keywords: [
-    'sarkari jobs 2026',
-    'latest government jobs india',
-    'central govt recruitment',
-    'state psc notifications',
-    '10th pass govt jobs',
-    'graduate sarkari naukri',
-    'railway rrb jobs',
-    'ssc cgl chsl notification',
-    'bank po clerk recruitment',
-    'walk in govt jobs'
-  ],
-  authors: [{ name: SITE_CONFIG.editorialTeamName }],
-  creator: SITE_CONFIG.brandName,
-  publisher: SITE_CONFIG.brandName,
-  openGraph: {
-    siteName: SITE_CONFIG.brandName,
-    locale: 'en_IN',
-    type: 'website',
-    images: [
-      {
-        url: SITE_CONFIG.defaultOgImage,
-        width: 1200,
-        height: 630,
-        alt: `${SITE_CONFIG.brandName} – Government Jobs & Career Guide`
-      }
-    ]
-  },
-  twitter: {
-    card: 'summary_large_image',
-    images: [SITE_CONFIG.defaultOgImage]
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-video-preview': -1,
-      'max-image-preview': 'large',
-      'max-snippet': -1
-    }
+  let metadataBase: URL | undefined;
+  try {
+    metadataBase = new URL(seo.siteUrl || 'https://bharatrojgar-portal.in');
+  } catch {
+    metadataBase = new URL('https://bharatrojgar-portal.in');
   }
-};
 
-export default function RootLayout({
+  return {
+    metadataBase,
+    title: {
+      template: seo.titleTemplate || `%s | ${branding.brandName}`,
+      default: seo.defaultTitle || `${branding.brandName} – Verified Govt Jobs & Career Guides`
+    },
+    description: seo.defaultDescription,
+    keywords: seo.defaultKeywords,
+    authors: [{ name: branding.editorialTeamName }],
+    creator: branding.brandName,
+    publisher: branding.brandName,
+    icons: {
+      icon: favicon,
+      shortcut: favicon,
+      apple: favicon
+    },
+    ...(seo.googleSiteVerification
+      ? { verification: { google: seo.googleSiteVerification } }
+      : {}),
+    openGraph: {
+      siteName: branding.brandName,
+      locale: 'en_IN',
+      type: 'website',
+      images: [
+        {
+          url: ogImg,
+          width: 1200,
+          height: 630,
+          alt: `${branding.brandName} – ${branding.tagline}`
+        }
+      ]
+    },
+    twitter: {
+      card: 'summary_large_image',
+      images: [ogImg]
+    },
+    robots: {
+      index: seo.robotsAllowAll !== false,
+      follow: seo.robotsAllowAll !== false,
+      googleBot: {
+        index: seo.robotsAllowAll !== false,
+        follow: seo.robotsAllowAll !== false,
+        'max-video-preview': -1,
+        'max-image-preview': 'large',
+        'max-snippet': -1
+      }
+    }
+  };
+}
+
+export default async function RootLayout({
   children
 }: {
   children: React.ReactNode;
 }) {
+  const [settings, latestJobs, marketing] = await Promise.all([
+    fetchPublicSettings(),
+    fetchPublicJobs({ limit: 15 }),
+    fetchPublicMarketing()
+  ]);
+
+  const { theme, seo } = settings;
+  const adsenseClientId =
+    (marketing.ads.enabled && marketing.ads.clientId) || seo.adsenseClientId || process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
+
+  const themeCssVars = {
+    '--primary-navy': theme.primaryNavy,
+    '--primary-blue': theme.primaryBlue,
+    '--accent-saffron': theme.accentSaffron,
+    '--accent-green': theme.accentGreen,
+    '--bg-page': theme.pageBg,
+    '--bg-surface': theme.surfaceBg,
+    '--header-bg': theme.headerBg,
+    '--footer-bg': theme.footerBg,
+    '--text-primary': theme.textPrimary,
+    '--ticker-start': theme.tickerBgStart,
+    '--ticker-end': theme.tickerBgEnd
+  } as React.CSSProperties;
+
   return (
-    <html lang="en-IN" className={`${inter.variable} antialiased scroll-smooth`}>
-      <body className="min-h-screen font-sans bg-[#f4f7fb] text-slate-900 overflow-x-hidden">
+    <html
+      lang="en-IN"
+      className={`${inter.variable} antialiased scroll-smooth`}
+      style={themeCssVars}
+    >
+      <body
+        className="min-h-screen font-sans overflow-x-hidden"
+        style={{
+          backgroundColor: theme.pageBg,
+          color: theme.textPrimary
+        }}
+      >
         {adsenseClientId && (
           <Script
             id="google-adsense-init"
@@ -82,7 +130,13 @@ export default function RootLayout({
             crossOrigin="anonymous"
           />
         )}
-        {children}
+        <AnalyticsScripts analytics={marketing.analytics} />
+        <ClickTracker />
+        <SiteSettingsProvider settings={settings} latestJobs={latestJobs} marketing={marketing}>
+          <AnnouncementBar announcement={marketing.announcement} />
+          {children}
+          <SocialLinks social={marketing.social} title="Follow for job alerts:" />
+        </SiteSettingsProvider>
       </body>
     </html>
   );

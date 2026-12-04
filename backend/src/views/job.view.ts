@@ -1,8 +1,9 @@
 import { JobNotification } from '../types/job.types';
+import { checkQuality } from '../services/job-quality.service';
 
 export class JobView {
   /**
-   * Format job for list/summary representation (card / row view)
+   * Format job for list/summary representation (card / row / table view)
    */
   public static renderSummary(job: JobNotification) {
     return {
@@ -10,22 +11,56 @@ export class JobView {
       slug: job.slug,
       title: job.title,
       organization: job.organization,
+      orgAbbreviation: job.orgAbbreviation,
+      orgType: job.orgType,
+      logoText: job.logoText,
+      logoBg: job.logoBg,
+      cadreTag: job.cadreTag,
       department: job.department,
       state: job.state,
       totalVacancies: job.totalVacancies,
       qualifications: job.qualifications,
       postNames: job.postNames,
-      salaryDisplay: job.salaryDisplay,
+      salary: job.salary || job.salaryDisplay,
+      salaryDisplay: job.salaryDisplay || job.salary,
+      salaryNum: job.salaryNum,
+      minAge: job.minAge,
+      maxAge: job.maxAge,
+      ageLimit: job.ageLimit,
+      applicationFee: job.applicationFee,
       notificationDate: job.notificationDate,
+      applyStartDate: job.applyStartDate,
       lastDateToApply: job.lastDateToApply,
+      examDate: job.examDate,
       status: job.status,
       isWalkIn: job.isWalkIn,
+      isFeatured: job.isFeatured,
+      isNew: job.isNew,
+      isOngoing: job.isOngoing,
       walkInInterviewDate: job.walkInInterviewDate,
+      officialApplyUrl: job.officialApplyUrl,
+      officialNotificationPdf: job.officialNotificationPdf || job.notificationPdfUrl,
+      sourceAuthorityName: job.sourceAuthorityName,
+      lastUpdated: job.lastUpdated,
+      overview: job.overview,
       viewsCount: job.viewsCount || 0,
+      seo: job.seo,
+      origin: job.origin || 'manual',
+      ingest: job.ingest ? { ...job.ingest, sourceData: undefined } : undefined,
+      imageUrl: job.imageUrl,
+      quality: checkQuality(job),
+      possibleDuplicates: job.possibleDuplicates,
+      hasLiveVersion: Boolean(job.publishedSnapshot),
+      approvalStatus: job.approvalStatus || 'approved',
+      submittedBy: job.submittedBy,
+      submittedAt: job.submittedAt,
+      approvedBy: job.approvedBy,
+      approvedAt: job.approvedAt,
+      rejectionReason: job.rejectionReason,
       links: {
         apply: job.officialApplyUrl,
-        pdf: job.notificationPdfUrl,
-        portalDetails: `/jobs/${job.slug}/`
+        pdf: job.officialNotificationPdf || job.notificationPdfUrl,
+        portalDetails: `/jobs/${job.slug}`
       }
     };
   }
@@ -36,14 +71,21 @@ export class JobView {
   public static renderDetail(job: JobNotification) {
     return {
       ...job,
-      canonicalUrl: `https://bharatrojgar-portal.in/jobs/${job.slug}/`,
+      salary: job.salary || job.salaryDisplay,
+      salaryDisplay: job.salaryDisplay || job.salary,
+      officialNotificationPdf: job.officialNotificationPdf || job.notificationPdfUrl,
+      approvalStatus: job.approvalStatus || 'approved',
+      publishedSnapshot: undefined,
+      quality: checkQuality(job),
+      hasLiveVersion: Boolean(job.publishedSnapshot),
+      canonicalUrl: job.seo?.canonicalUrl || `/jobs/${job.slug}`,
       structuredData: {
         '@context': 'https://schema.org',
         '@type': 'JobPosting',
         title: job.title,
         description: job.overview,
         datePosted: job.notificationDate,
-        validThrough: `${job.lastDateToApply}T23:59:59Z`,
+        validThrough: job.lastDateToApply ? `${job.lastDateToApply}T23:59:59+05:30` : undefined,
         hiringOrganization: {
           '@type': 'GovernmentOrganization',
           name: job.organization
@@ -52,9 +94,15 @@ export class JobView {
     };
   }
 
-  /**
-   * Format array of jobs for list response
-   */
+  /** Removes review and source bookkeeping before anything reaches visitors. */
+  public static renderPublic<T extends object>(rendered: T): T {
+    const out = { ...rendered } as Record<string, unknown>;
+    for (const key of ['ingest', 'quality', 'hasLiveVersion', 'publishedSnapshot', 'submittedBy', 'submittedAt', 'approvedBy', 'rejectionReason', 'origin', 'sourceHistory', 'possibleDuplicates']) {
+      delete out[key];
+    }
+    return out as T;
+  }
+
   public static renderList(jobs: JobNotification[]) {
     return jobs.map((j) => this.renderSummary(j));
   }

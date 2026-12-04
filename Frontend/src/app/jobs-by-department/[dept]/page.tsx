@@ -1,38 +1,42 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
-import { getAllJobs, getJobsByDepartment, slugify } from '@/lib/jobs-service';
+import {
+  buildAbsoluteUrl,
+  fetchPublicJobs,
+  fetchPublicSettings,
+  filterByDepartment
+} from '@/lib/api-client';
 import ArchiveLayout from '@/components/ArchiveLayout';
 import SiteStructuredData from '@/components/SiteStructuredData';
-import { SITE_CONFIG, buildCanonicalUrl } from '@/lib/site-config';
 import { getDepartmentEditorialGuide } from '@/lib/editorial-content';
+
+export const dynamic = 'force-dynamic';
 
 interface DepartmentPageProps {
   params: Promise<{ dept: string }>;
 }
 
-export async function generateStaticParams() {
-  const jobs = getAllJobs();
-  const uniqueDepts = Array.from(new Set(jobs.map((j) => slugify(j.department))));
-  return uniqueDepts.map((dept) => ({ dept }));
-}
-
 export async function generateMetadata({ params }: DepartmentPageProps): Promise<Metadata> {
   const { dept } = await params;
-  const { name } = getJobsByDepartment(dept);
+  const [settings, allJobs] = await Promise.all([
+    fetchPublicSettings(),
+    fetchPublicJobs({ limit: 250 })
+  ]);
+  const { name } = filterByDepartment(allJobs, dept);
   const title = `${name} Recruitment 2026 – Latest Vacancies, Syllabus & Apply Online`;
   const description = `Explore verified ${name} recruitment notifications for 2026. Review eligibility rules, salary scales, selection stages, and direct official application links.`;
-  const canonicalUrl = buildCanonicalUrl(`/jobs-by-department/${dept}`);
+  const canonicalUrl = buildAbsoluteUrl(settings.seo.siteUrl, `/jobs-by-department/${dept}`);
 
   return {
     title,
     description,
     alternates: { canonical: canonicalUrl },
     openGraph: {
-      title: `${name} Recruitment 2026 | ${SITE_CONFIG.brandName}`,
+      title: `${name} Recruitment 2026 | ${settings.branding.brandName}`,
       description,
       url: canonicalUrl,
-      siteName: SITE_CONFIG.brandName,
+      siteName: settings.branding.brandName,
       type: 'website'
     }
   };
@@ -40,13 +44,17 @@ export async function generateMetadata({ params }: DepartmentPageProps): Promise
 
 export default async function DepartmentPage({ params }: DepartmentPageProps) {
   const { dept } = await params;
-  const { name, jobs } = getJobsByDepartment(dept);
+  const [settings, allJobs] = await Promise.all([
+    fetchPublicSettings(),
+    fetchPublicJobs({ limit: 250 })
+  ]);
+  const { name, jobs } = filterByDepartment(allJobs, dept);
 
   if (!jobs || jobs.length === 0) {
     notFound();
   }
 
-  const canonicalUrl = buildCanonicalUrl(`/jobs-by-department/${dept}`);
+  const canonicalUrl = buildAbsoluteUrl(settings.seo.siteUrl, `/jobs-by-department/${dept}`);
   const guide = getDepartmentEditorialGuide(name, jobs.length);
 
   return (

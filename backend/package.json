@@ -27,6 +27,7 @@
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.10.0",
+    "sanitize-html": "^2.18.2",
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
@@ -36,6 +37,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/morgan": "^1.9.9",
     "@types/node": "^22.10.7",
+    "@types/sanitize-html": "^2.16.2",
     "@types/swagger-ui-express": "^4.1.8",
     "rimraf": "^6.0.1",
     "tsx": "^4.19.2",

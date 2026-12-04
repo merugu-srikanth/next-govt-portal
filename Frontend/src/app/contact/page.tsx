@@ -2,31 +2,32 @@ import React from 'react';
 import { Metadata } from 'next';
 import ContactClient from '@/components/ContactClient';
 import SiteStructuredData from '@/components/SiteStructuredData';
-import { SITE_CONFIG, buildCanonicalUrl } from '@/lib/site-config';
+import { buildCmsPageMetadata } from '@/lib/cms-page-helper';
+import { fetchPublicPageBySlug, fetchPublicSettings } from '@/lib/api-client';
 
-const canonical = buildCanonicalUrl('/contact');
+export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Contact Us – Report Job Corrections, Broken Links & Editorial Feedback',
-  description:
-    'Contact the Sarkari Job Hub editorial desk to report outdated recruitment deadlines, broken official PDF links, privacy requests, or portal feedback.',
-  alternates: { canonical },
-  openGraph: {
-    title: `Contact ${SITE_CONFIG.brandName}`,
-    description: 'Report notification corrections, broken official links, or portal feedback.',
-    url: canonical,
-    siteName: SITE_CONFIG.brandName,
-    type: 'website'
-  }
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return buildCmsPageMetadata(
+    'contact',
+    'Contact Us – Report Job Corrections, Broken Links & Editorial Feedback',
+    'Contact our editorial desk to report outdated recruitment deadlines, broken official PDF links, or portal feedback.'
+  );
+}
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const [settings, cmsPage] = await Promise.all([
+    fetchPublicSettings(),
+    fetchPublicPageBySlug('contact')
+  ]);
+
   return (
     <>
       <SiteStructuredData
-        pageTitle={`Contact ${SITE_CONFIG.brandName}`}
-        pageDescription="Editorial support and corrections desk for Sarkari Job Hub."
+        pageTitle={cmsPage?.seo?.metaTitle || `Contact ${settings.branding.brandName}`}
+        pageDescription={cmsPage?.seo?.metaDescription || `Editorial support and corrections desk for ${settings.branding.brandName}.`}
         pagePath="/contact"
+        faqs={cmsPage?.faqs}
       />
       <ContactClient />
     </>

@@ -1,6 +1,9 @@
+'use client';
+
 import React from 'react';
 import { JobNotification } from '@/types/job';
-import { SITE_CONFIG, parseSalaryRange, toIsoDate } from '@/lib/site-config';
+import { parseSalaryRange, toIsoDate } from '@/lib/site-config';
+import { useSiteSettings } from './SiteSettingsProvider';
 
 interface StructuredDataProps {
   job: JobNotification;
@@ -9,9 +12,14 @@ interface StructuredDataProps {
 }
 
 export default function StructuredData({ job, canonicalUrl, faqs }: StructuredDataProps) {
+  const { settings } = useSiteSettings();
   const datePostedIso = toIsoDate(job.notificationDate) || '2026-01-01';
   const validThroughIso = toIsoDate(job.lastDateToApply);
-  const salaryRange = parseSalaryRange(job.salary, job.salaryNum);
+  const salaryRange = parseSalaryRange(job.salary || '', job.salaryNum);
+
+  // Search engines must not see closed recruitments as open job postings
+  const isOpen = job.status !== 'Closed';
+  const toJsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
 
   const jobPostingSchema: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -22,11 +30,11 @@ export default function StructuredData({ job, canonicalUrl, faqs }: StructuredDa
       value: job.id
     },
     title: job.title,
-    description: job.overview,
+    description: job.descriptionHtml || job.overview || job.title,
     datePosted: `${datePostedIso}T09:00:00+05:30`,
     ...(validThroughIso ? { validThrough: `${validThroughIso}T23:59:59+05:30` } : {}),
     employmentType: job.isWalkIn ? 'CONTRACTOR' : 'FULL_TIME',
-    directApply: true,
+    directApply: false,
     hiringOrganization: {
       '@type': 'Organization',
       name: job.organization,
@@ -45,12 +53,11 @@ export default function StructuredData({ job, canonicalUrl, faqs }: StructuredDa
       '@type': 'Country',
       name: 'India'
     },
-    educationRequirements: {
-      '@type': 'EducationalOccupationalCredential',
-      credentialCategory: job.qualifications.join(', ')
-    },
-    qualifications: job.eligibilityCriteria.education,
-    totalJobOpenings: job.totalVacancies,
+    ...(job.qualifications?.length
+      ? { educationRequirements: { '@type': 'EducationalOccupationalCredential', credentialCategory: job.qualifications.join(', ') } }
+      : {}),
+    ...(job.eligibilityCriteria?.education ? { qualifications: job.eligibilityCriteria.education } : {}),
+    ...(job.totalVacancies ? { totalJobOpenings: job.totalVacancies } : {}),
     url: canonicalUrl
   };
 
@@ -91,8 +98,8 @@ export default function StructuredData({ job, canonicalUrl, faqs }: StructuredDa
     url: canonicalUrl,
     isPartOf: {
       '@type': 'WebSite',
-      name: SITE_CONFIG.brandName,
-      url: SITE_CONFIG.siteUrl
+      name: settings.branding.brandName,
+      url: settings.seo.siteUrl
     },
     speakable: {
       '@type': 'SpeakableSpecification',
@@ -102,18 +109,20 @@ export default function StructuredData({ job, canonicalUrl, faqs }: StructuredDa
 
   return (
     <>
+      {isOpen && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: toJsonLd(jobPostingSchema) }}
+        />
+      )}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPostingSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageSchema) }}
+        dangerouslySetInnerHTML={{ __html: toJsonLd(webPageSchema) }}
       />
       {faqSchema && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+          dangerouslySetInnerHTML={{ __html: toJsonLd(faqSchema) }}
         />
       )}
     </>

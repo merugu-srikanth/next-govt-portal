@@ -65,7 +65,7 @@ export default function JobCardRow({ job }: JobCardRowProps) {
       <div className="hidden md:flex items-center gap-4 lg:gap-6 shrink-0 text-center">
         <div className="w-16">
           <span className="block font-black text-slate-900 text-xs sm:text-sm leading-tight">
-            {job.totalVacancies.toLocaleString()}
+            {job.totalVacancies ? job.totalVacancies.toLocaleString('en-IN') : '—'}
           </span>
           <span className="block text-[10px] text-slate-400 font-medium mt-0.5 leading-none">
             Vacancies

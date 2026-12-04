@@ -99,3 +99,8 @@ export function parseSalaryRange(salaryText: string, salaryNum?: number): { min:
   }
   return null;
 }
+
+/** Today's calendar date in India, YYYY-MM-DD. */
+export function todayIST(): string {
+  return new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+}

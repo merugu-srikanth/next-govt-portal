@@ -15,10 +15,12 @@ import Link from 'next/link';
 import { Briefcase, ArrowRight, SearchX, ChevronDown } from 'lucide-react';
 import { toIsoDate } from '@/lib/site-config';
 import { useTodayEpochMs } from '@/lib/use-today';
+import { useSiteSettings } from './SiteSettingsProvider';
 
 interface PortalClientProps {
   initialJobs: JobNotification[];
   editorialGuide: EditorialGuideData;
+  totalStatesCount?: number;
   taxonomies?: {
     departments: Array<{ name: string; slug: string; count: number }>;
     qualifications: Array<{ name: string; slug: string; count: number }>;
@@ -31,8 +33,11 @@ interface PortalClientProps {
 export default function PortalClient({
   initialJobs,
   editorialGuide,
+  totalStatesCount = 36,
   taxonomies
 }: PortalClientProps) {
+  const { settings } = useSiteSettings();
+  const { theme } = settings;
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeTab, setActiveTab] = useState<string>('latest');
   const [selectedState, setSelectedState] = useState<string>('');
@@ -105,7 +110,10 @@ export default function PortalClient({
   }, [filteredJobs, activeTab, searchQuery, showAllJobs]);
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-[#f4f7fb] text-slate-900">
+    <div
+      className="min-h-screen w-full flex flex-col"
+      style={{ backgroundColor: theme.pageBg || '#f4f7fb', color: theme.textPrimary || '#0f172a' }}
+    >
       <div className="sticky top-0 z-40 w-full bg-white shadow-2xs">
         <Header
           searchQuery={searchQuery}
@@ -114,8 +122,15 @@ export default function PortalClient({
         />
       </div>
 
-      {/* Live Alerts Ticker with Real Clickable Links */}
-      <div className="bg-gradient-to-r from-[#0b2545] via-[#1d4ed8] to-[#0b2545] text-white text-xs py-1.5 px-4 shadow-2xs shrink-0 border-b border-blue-900/40">
+      {/* Live Alerts Ticker with Dynamic Theme Colors */}
+      <div
+        className="text-white text-xs py-1.5 px-4 shadow-2xs shrink-0 border-b border-blue-900/40"
+        style={{
+          background: `linear-gradient(90deg, ${theme.tickerBgStart || '#0b2545'}, ${
+            theme.tickerBgEnd || '#1d4ed8'
+          }, ${theme.tickerBgStart || '#0b2545'})`
+        }}
+      >
         <div className="max-w-[1440px] mx-auto flex items-center gap-3 overflow-x-auto no-scrollbar">
           <div className="flex items-center gap-1.5 bg-rose-600 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0 shadow-xs">
             <span className="w-1.5 h-1.5 rounded-full bg-white" />
@@ -130,7 +145,7 @@ export default function PortalClient({
               >
                 <span className="text-amber-300 font-bold">•</span>
                 <span>
-                  {job.title} ({job.totalVacancies.toLocaleString()} Posts)
+                  {job.title} ({job.totalVacancies.toLocaleString('en-IN')} Posts)
                 </span>
               </Link>
             ))}
@@ -144,8 +159,12 @@ export default function PortalClient({
           <LeftSidebar />
         </aside>
 
-        <main className="flex-1 min-w-0 space-y-4">
-          <DashboardHero totalJobs={initialJobs.length} totalVacancies={totalVacancies} />
+        <main className="w-full flex-1 min-w-0 space-y-4">
+          <DashboardHero
+            totalJobs={initialJobs.length}
+            totalVacancies={totalVacancies}
+            totalStates={totalStatesCount}
+          />
 
           <BrowseByState
             selectedState={selectedState}

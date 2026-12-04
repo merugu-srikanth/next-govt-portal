@@ -1,72 +1,37 @@
 import React from 'react';
-import { Users, Calendar, GraduationCap, Clock, IndianRupee, BookOpen } from 'lucide-react';
+import { Users, CalendarDays, GraduationCap, Clock, IndianRupee, Wallet, BookOpen, MapPin } from 'lucide-react';
 import { JobNotification } from '@/types/job';
+import { formatDate } from '@/lib/job-format';
 
-interface JobFactsProps {
-  job: JobNotification;
-}
-
-export default function JobFacts({ job }: JobFactsProps) {
+/** Only facts the notification actually has are listed. */
+export default function JobFacts({ job }: { job: JobNotification }) {
   const facts = [
-    {
-      label: 'Total Vacancies',
-      value: `${job.totalVacancies.toLocaleString()} Posts`,
-      icon: Users,
-      color: 'text-blue-600 bg-blue-50'
-    },
-    {
-      label: 'Last Date to Apply',
-      value: job.lastDateToApply,
-      icon: Calendar,
-      color: 'text-rose-600 bg-rose-50'
-    },
-    {
-      label: 'Essential Qualification',
-      value: job.qualifications.join(', '),
-      icon: GraduationCap,
-      color: 'text-indigo-600 bg-indigo-50'
-    },
-    {
-      label: 'Prescribed Age Limit',
-      value: job.ageLimit,
-      icon: Clock,
-      color: 'text-amber-600 bg-amber-50'
-    },
-    {
-      label: 'Application Fee',
-      value: job.applicationFee,
-      icon: IndianRupee,
-      color: 'text-emerald-600 bg-emerald-50'
-    },
-    {
-      label: 'Examination Date',
-      value: job.examDate || 'To be announced soon',
-      icon: BookOpen,
-      color: 'text-purple-600 bg-purple-50'
-    }
-  ];
+    { label: 'Vacancies', value: job.totalVacancies ? job.totalVacancies.toLocaleString('en-IN') : '', icon: Users },
+    { label: 'Last date', value: formatDate(job.lastDateToApply), icon: CalendarDays },
+    { label: 'Qualification', value: job.qualifications.join(', '), icon: GraduationCap },
+    { label: 'Age limit', value: job.ageLimit, icon: Clock },
+    { label: 'Pay', value: job.salary, icon: Wallet },
+    { label: 'Application fee', value: job.applicationFee, icon: IndianRupee },
+    { label: 'Exam date', value: formatDate(job.examDate), icon: BookOpen },
+    { label: 'Location', value: job.jobLocation || job.state.join(', '), icon: MapPin }
+  ].filter((f) => Boolean(f.value));
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 my-6">
-      {facts.map((item, idx) => {
-        const Icon = item.icon;
-        return (
-          <div
-            key={idx}
-            className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-2 hover:border-slate-300 transition"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-500 font-medium">{item.label}</span>
-              <div className={`p-2 rounded-xl ${item.color}`}>
-                <Icon className="w-4 h-4" />
-              </div>
-            </div>
-            <p className="font-bold text-slate-900 text-sm sm:text-base leading-tight">
-              {item.value}
-            </p>
+    <dl className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200">
+      {facts.map(({ label, value, icon: Icon }, i) => (
+        <div
+          key={label}
+          className={`flex items-start gap-3 bg-white p-4 ${facts.length % 2 && i === facts.length - 1 ? 'min-[420px]:col-span-2' : ''}`}
+        >
+          <span className="rounded-xl bg-blue-50 p-2 text-blue-700">
+            <Icon className="h-4 w-4" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <dt className="text-xs font-medium text-slate-500">{label}</dt>
+            <dd className="break-words text-[15px] font-semibold leading-snug text-slate-900">{value}</dd>
           </div>
-        );
-      })}
-    </div>
+        </div>
+      ))}
+    </dl>
   );
 }

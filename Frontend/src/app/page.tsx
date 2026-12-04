@@ -1,56 +1,87 @@
 import React from 'react';
 import { Metadata } from 'next';
-import { getAllJobs, getAllTaxonomies } from '@/lib/jobs-service';
+import {
+  buildAbsoluteUrl,
+  computeTaxonomies,
+  fetchPublicJobs,
+  fetchPublicPageBySlug,
+  fetchPublicSettings,
+  fetchPublicStates
+} from '@/lib/api-client';
 import PortalClient from '@/components/PortalClient';
 import SiteStructuredData from '@/components/SiteStructuredData';
-import { SITE_CONFIG, buildCanonicalUrl } from '@/lib/site-config';
 import { getHomeEditorialGuide } from '@/lib/editorial-content';
+import { EditorialGuideData } from '@/components/EditorialGuideSection';
 
-export const metadata: Metadata = {
-  title: `${SITE_CONFIG.brandName} – Latest Government Jobs 2026 | Exam Guides & Official Links`,
-  description:
-    'Search verified Central and State Government job notifications across SSC, UPSC, Railways, Banking, Police, and State PSCs with clear eligibility, salary tables, syllabus tips, and direct official links.',
-  alternates: {
-    canonical: buildCanonicalUrl('/')
-  },
-  openGraph: {
-    title: `${SITE_CONFIG.brandName} – National Government Jobs & Career Guide 2026`,
-    description:
-      'Discover latest Central and State Government recruitment notifications with humanized exam roadmaps, eligibility checklists, and official apply links.',
-    url: buildCanonicalUrl('/'),
-    siteName: SITE_CONFIG.brandName,
-    locale: 'en_IN',
-    type: 'website',
-    images: [
-      {
-        url: SITE_CONFIG.defaultOgImage,
-        width: 1200,
-        height: 630,
-        alt: `${SITE_CONFIG.brandName} – Government Jobs Portal`
-      }
-    ]
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: `${SITE_CONFIG.brandName} – Latest Government Jobs 2026`,
-    description:
-      'Verified Central & State Government job notifications, eligibility checklists, and career guides across India.',
-    images: [SITE_CONFIG.defaultOgImage]
-  }
-};
+export const dynamic = 'force-dynamic';
 
-export default function HomePage() {
-  const jobs = getAllJobs();
-  const taxonomies = getAllTaxonomies();
+export async function generateMetadata(): Promise<Metadata> {
+  const [settings, homePage] = await Promise.all([
+    fetchPublicSettings(),
+    fetchPublicPageBySlug('home')
+  ]);
+  const canonical = buildAbsoluteUrl(settings.seo.siteUrl, '/');
+  const title = homePage?.seo?.metaTitle || settings.seo.defaultTitle;
+  const description = homePage?.seo?.metaDescription || settings.seo.defaultDescription;
+  const keywords = homePage?.seo?.keywords || settings.seo.defaultKeywords;
+  const ogImg = homePage?.seo?.ogImage || settings.branding.ogImageUrl || '/opengraph-image';
+
+  return {
+    title,
+    description,
+    keywords,
+    alternates: { canonical },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: settings.branding.brandName,
+      locale: 'en_IN',
+      type: 'website',
+      images: [{ url: ogImg, width: 1200, height: 630, alt: settings.branding.brandName }]
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [ogImg]
+    }
+  };
+}
+
+export default async function HomePage() {
+  const [jobs, states, homePage, settings] = await Promise.all([
+    fetchPublicJobs({ limit: 250 }),
+    fetchPublicStates(),
+    fetchPublicPageBySlug('home'),
+    fetchPublicSettings()
+  ]);
+
+  const taxonomies = computeTaxonomies(jobs);
   const totalVacancies = jobs.reduce((sum, j) => sum + (j.totalVacancies || 0), 0);
-  const editorialGuide = getHomeEditorialGuide(jobs.length, totalVacancies);
+  const fallbackGuide = getHomeEditorialGuide(jobs.length, totalVacancies);
+
+  const editorialGuide: EditorialGuideData = homePage
+    ? {
+        eyebrow: homePage.eyebrow || fallbackGuide.eyebrow,
+        mainHeading: homePage.mainHeading || fallbackGuide.mainHeading,
+        quickAnswerTitle: homePage.quickAnswerTitle || fallbackGuide.quickAnswerTitle,
+        quickAnswer: homePage.quickAnswer || fallbackGuide.quickAnswer,
+        lastReviewed: homePage.lastReviewed || fallbackGuide.lastReviewed,
+        keywords: homePage.keywords?.length ? homePage.keywords : fallbackGuide.keywords,
+        sections: homePage.sections?.length ? homePage.sections : fallbackGuide.sections,
+        checklistTitle: homePage.checklistTitle || fallbackGuide.checklistTitle,
+        checklist: homePage.checklist?.length ? homePage.checklist : fallbackGuide.checklist,
+        faqs: homePage.faqs?.length ? homePage.faqs : fallbackGuide.faqs
+      }
+    : fallbackGuide;
 
   return (
     <>
       <SiteStructuredData
         includeWebsiteSchema
-        pageTitle={`${SITE_CONFIG.brandName} – Latest Government Jobs 2026`}
-        pageDescription="Verified Central and State Government job notifications, eligibility guides, and direct official links across India."
+        pageTitle={homePage?.seo?.metaTitle || settings.seo.defaultTitle}
+        pageDescription={homePage?.seo?.metaDescription || settings.seo.defaultDescription}
         pagePath="/"
         faqs={editorialGuide.faqs}
         itemList={jobs.slice(0, 12).map((j) => ({
@@ -62,6 +93,7 @@ export default function HomePage() {
         initialJobs={jobs}
         taxonomies={taxonomies}
         editorialGuide={editorialGuide}
+        totalStatesCount={states.length}
       />
     </>
   );

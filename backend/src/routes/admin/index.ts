@@ -2,47 +2,107 @@ import { Router } from 'express';
 import { AuthController } from '../../controllers/auth.controller';
 import { AdminDashboardController } from '../../controllers/admin-dashboard.controller';
 import { JobController } from '../../controllers/job.controller';
+import { StateController } from '../../controllers/state.controller';
+import { CmsPageController } from '../../controllers/cms-page.controller';
+import { SiteSettingsController } from '../../controllers/site-settings.controller';
+import { ApprovalsController } from '../../controllers/approvals.controller';
 import { ContactController } from '../../controllers/contact.controller';
 import { SubscriptionController } from '../../controllers/subscription.controller';
-import { requireAdminAuth } from '../../middlewares/auth.middleware';
+import { IntegrationController } from '../../controllers/integration.controller';
+import { requireAdminAuth, requireRole } from '../../middlewares/auth.middleware';
+import { loginRateLimit } from '../../middlewares/rate-limit.middleware';
 
 const adminRouter = Router();
+const superOnly = requireRole('superadmin');
+const reviewers = requireRole('superadmin', 'admin');
 
 // ==========================================
 // 1. Authentication (Login is public)
 // ==========================================
-adminRouter.post('/login', AuthController.login);
+adminRouter.post('/login', loginRateLimit, AuthController.login);
 
 // All subsequent routes require JWT Bearer Authentication
 adminRouter.use(requireAdminAuth);
 
 adminRouter.post('/logout', AuthController.logout);
 adminRouter.get('/me', AuthController.getProfile);
-adminRouter.get('/users', AuthController.listUsers);
+adminRouter.get('/users', superOnly, AuthController.listUsers);
 
 // ==========================================
-// 2. Admin Dashboard Metrics
+// 2. Admin Dashboard & Unified Approvals Queue
 // ==========================================
 adminRouter.get('/dashboard', AdminDashboardController.getDashboardStats);
+adminRouter.get('/approvals', ApprovalsController.getApprovalsQueue);
+adminRouter.post('/approvals/approve-all', superOnly, ApprovalsController.approveAllPending);
 
 // ==========================================
-// 3. Job Notifications Management (CRUD)
+// 3. Job Notifications Management (Single, Bulk, Approval)
 // ==========================================
+adminRouter.get('/jobs/taxonomies', JobController.getTaxonomies);
 adminRouter.get('/jobs', JobController.getAllJobs);
 adminRouter.get('/jobs/:slugOrId', JobController.getJobBySlugOrId);
+adminRouter.post('/jobs/bulk', JobController.bulkCreateJobs);
+adminRouter.post('/jobs/bulk-approval', reviewers, JobController.bulkUpdateApproval);
 adminRouter.post('/jobs', JobController.createJob);
+adminRouter.post('/jobs/:id/submit', JobController.submitJob);
+adminRouter.post('/jobs/:id/incoming', reviewers, JobController.resolveIncoming);
 adminRouter.put('/jobs/:id', JobController.updateJob);
-adminRouter.delete('/jobs/:id', JobController.deleteJob);
+adminRouter.patch('/jobs/:id/approval', reviewers, JobController.updateJobApproval);
+adminRouter.delete('/jobs/:id', superOnly, JobController.deleteJob);
 
 // ==========================================
-// 4. Candidate Feedback & Inquiries
+// 4. States & UTs Directory Management (Single, Bulk, Approval)
+// ==========================================
+adminRouter.get('/states', StateController.getAllStates);
+adminRouter.get('/states/:slug', StateController.getStateBySlug);
+adminRouter.post('/states/bulk', StateController.bulkCreateStates);
+adminRouter.post('/states/bulk-approval', reviewers, StateController.bulkUpdateApproval);
+adminRouter.post('/states', StateController.createState);
+adminRouter.put('/states/:slug', StateController.updateState);
+adminRouter.patch('/states/:slug/approval', reviewers, StateController.updateStateApproval);
+adminRouter.delete('/states/:slug', superOnly, StateController.deleteState);
+
+// ==========================================
+// 5. CMS Pages, Editorial Guides & Page SEO
+// ==========================================
+adminRouter.get('/pages', CmsPageController.getAllPages);
+adminRouter.get('/pages/:slug', CmsPageController.getPageBySlug);
+adminRouter.post('/pages/bulk', CmsPageController.bulkCreatePages);
+adminRouter.post('/pages/bulk-approval', reviewers, CmsPageController.bulkUpdateApproval);
+adminRouter.put('/pages/:slug', CmsPageController.upsertPageDraft);
+adminRouter.patch('/pages/:idOrSlug/approval', reviewers, CmsPageController.updatePageApproval);
+adminRouter.delete('/pages/:idOrSlug', superOnly, CmsPageController.deletePage);
+
+// ==========================================
+// 6. Website Branding, Theme Colors, Logo, Favicon, Navigation & Global SEO
+// ==========================================
+adminRouter.get('/settings', SiteSettingsController.getAdminSettings);
+adminRouter.put('/settings/draft', superOnly, SiteSettingsController.saveDraft);
+adminRouter.post('/settings/approve', superOnly, SiteSettingsController.approvePending);
+adminRouter.post('/settings/reject', superOnly, SiteSettingsController.rejectPending);
+adminRouter.post('/settings/discard', superOnly, SiteSettingsController.discardDraft);
+adminRouter.post('/upload', superOnly, SiteSettingsController.uploadAsset);
+
+// ==========================================
+// 7. Candidate Feedback & Inquiries
 // ==========================================
 adminRouter.get('/contact', ContactController.getInquiries);
 adminRouter.patch('/contact/:id/resolve', ContactController.resolveInquiry);
 
 // ==========================================
-// 5. Job Alert Subscribers
+// 8. Job Alert Subscribers
 // ==========================================
-adminRouter.get('/subscriptions', SubscriptionController.getSubscribers);
+adminRouter.get('/subscriptions', superOnly, SubscriptionController.getSubscribers);
+
+// ==========================================
+// 9. AI Source Automation, Marketing & Categories
+// ==========================================
+adminRouter.get('/automation', superOnly, IntegrationController.getAutomation);
+adminRouter.post('/automation/keys', superOnly, IntegrationController.createKey);
+adminRouter.delete('/automation/keys/:id', superOnly, IntegrationController.revokeKey);
+adminRouter.get('/marketing', IntegrationController.getMarketing);
+adminRouter.put('/marketing', superOnly, IntegrationController.saveMarketing);
+adminRouter.get('/masters', IntegrationController.getMasters);
+adminRouter.put('/masters', superOnly, IntegrationController.saveMasters);
 
 export default adminRouter;

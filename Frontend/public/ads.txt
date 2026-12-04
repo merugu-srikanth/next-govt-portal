@@ -1,3 +1,0 @@
-# Google AdSense Publisher Account Verification File
-# Replace the placeholder below with your actual publisher record once AdSense account is approved:
-# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

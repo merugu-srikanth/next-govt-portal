@@ -1,5 +1,8 @@
+'use client';
+
 import React from 'react';
-import { SITE_CONFIG, buildCanonicalUrl } from '@/lib/site-config';
+import { buildAbsoluteUrl } from '@/lib/api-client';
+import { useSiteSettings } from './SiteSettingsProvider';
 
 interface FaqEntry {
   question: string;
@@ -23,22 +26,25 @@ export default function SiteStructuredData({
   includeWebsiteSchema = false,
   itemList
 }: SiteStructuredDataProps) {
-  const canonicalUrl = buildCanonicalUrl(pagePath);
+  const { settings } = useSiteSettings();
+  const { branding, seo } = settings;
+  const siteUrl = seo.siteUrl || 'https://bharatrojgar-portal.in';
+  const canonicalUrl = buildAbsoluteUrl(siteUrl, pagePath);
 
   const websiteSchema = includeWebsiteSchema
     ? {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
-        name: SITE_CONFIG.brandName,
-        alternateName: ['Sarkari Job Hub Portal', 'Sarkari Job Hub India'],
-        url: SITE_CONFIG.siteUrl,
-        description: SITE_CONFIG.tagline,
+        name: branding.brandName,
+        alternateName: [branding.brandName, `${branding.brandName} India`],
+        url: siteUrl,
+        description: branding.tagline,
         inLanguage: 'en-IN',
         potentialAction: {
           '@type': 'SearchAction',
           target: {
             '@type': 'EntryPoint',
-            urlTemplate: `${SITE_CONFIG.siteUrl}/govt-jobs?q={search_term_string}`
+            urlTemplate: `${siteUrl.replace(/\/+$/, '')}/govt-jobs?q={search_term_string}`
           },
           'query-input': 'required name=search_term_string'
         }
@@ -49,14 +55,13 @@ export default function SiteStructuredData({
     ? {
         '@context': 'https://schema.org',
         '@type': 'Organization',
-        name: SITE_CONFIG.brandName,
-        url: SITE_CONFIG.siteUrl,
-        logo: `${SITE_CONFIG.siteUrl}/opengraph-image`,
-        description:
-          'Independent Indian government recruitment and exam career guidance platform helping aspirants understand official UPSC, SSC, Railway, Banking, and State PSC notifications.',
+        name: branding.brandName,
+        url: siteUrl,
+        logo: branding.logoUrl || buildAbsoluteUrl(siteUrl, branding.ogImageUrl || '/opengraph-image'),
+        description: seo.defaultDescription,
         contactPoint: {
           '@type': 'ContactPoint',
-          email: SITE_CONFIG.editorialEmail,
+          email: branding.editorialEmail,
           contactType: 'editorial support',
           areaServed: 'IN',
           availableLanguage: ['English']
@@ -100,11 +105,11 @@ export default function SiteStructuredData({
       ? {
           '@context': 'https://schema.org',
           '@type': 'ItemList',
-          itemListElement: itemList.slice(0, 20).map((entry, idx) => ({
+          itemListElement: itemList.slice(0, 20).map((item, idx) => ({
             '@type': 'ListItem',
             position: idx + 1,
-            name: entry.name,
-            url: entry.url.startsWith('http') ? entry.url : buildCanonicalUrl(entry.url)
+            name: item.name,
+            url: buildAbsoluteUrl(siteUrl, item.url)
           }))
         }
       : null;

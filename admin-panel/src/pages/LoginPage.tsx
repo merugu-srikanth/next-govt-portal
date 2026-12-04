@@ -31,17 +31,6 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleQuickFill = (type: 'superadmin' | 'editor') => {
-    if (type === 'superadmin') {
-      setEmail('admin@bharatrojgar.in');
-      setPassword('Admin@12345');
-    } else {
-      setEmail('editor@bharatrojgar.in');
-      setPassword('Editor@12345');
-    }
-    setError(null);
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#061528] via-[#0b2545] to-[#081d37] flex items-center justify-center p-4 relative overflow-hidden">
       {/* Background Soft Glows */}
@@ -138,28 +127,6 @@ export const LoginPage: React.FC = () => {
             </button>
           </form>
 
-          {/* Quick Demo Fill Buttons */}
-          <div className="pt-4 border-t border-slate-100 space-y-2">
-            <p className="text-[11px] font-bold text-slate-500 text-center">
-              Quick Fill Demo Credentials:
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => handleQuickFill('superadmin')}
-                className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold border border-blue-200 transition cursor-pointer text-center"
-              >
-                Super Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickFill('editor')}
-                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold border border-slate-200 transition cursor-pointer text-center"
-              >
-                Editor Admin
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* Security Notice */}

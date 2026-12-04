@@ -1,11 +1,13 @@
 import { api } from './api';
-import { JobNotification, ApiResponse } from '../types';
+import { JobNotification, ApiResponse, ApprovalStatus } from '../types';
 
 export interface JobFilterParams {
   query?: string;
   department?: string;
   qualification?: string;
   status?: string;
+  approvalStatus?: ApprovalStatus | 'all';
+  origin?: string;
   page?: number;
   limit?: number;
   sortBy?: string;
@@ -18,6 +20,8 @@ export const jobService = {
     if (params.department) searchParams.append('department', params.department);
     if (params.qualification) searchParams.append('qualification', params.qualification);
     if (params.status) searchParams.append('status', params.status);
+    if (params.approvalStatus) searchParams.append('approvalStatus', params.approvalStatus);
+    if (params.origin) searchParams.append('origin', params.origin);
     if (params.page) searchParams.append('page', params.page.toString());
     if (params.limit) searchParams.append('limit', params.limit.toString());
     if (params.sortBy) searchParams.append('sortBy', params.sortBy);
@@ -35,8 +39,52 @@ export const jobService = {
     return api.post<JobNotification>('/admin/jobs', jobData);
   },
 
+  async bulkCreateJobs(
+    jobs: Array<Partial<JobNotification>>
+  ): Promise<ApiResponse<{ count: number; jobs: JobNotification[] }>> {
+    return api.post<{ count: number; jobs: JobNotification[] }>('/admin/jobs/bulk', { jobs });
+  },
+
   async updateJob(id: string, updates: Partial<JobNotification>): Promise<ApiResponse<JobNotification>> {
     return api.put<JobNotification>(`/admin/jobs/${id}`, updates);
+  },
+
+  async updateApproval(
+    id: string,
+    approvalStatus: ApprovalStatus,
+    rejectionReason?: string
+  ): Promise<ApiResponse<JobNotification>> {
+    const send = (confirmDuplicate: boolean) =>
+      api.patch<JobNotification>(`/admin/jobs/${id}/approval`, { approvalStatus, rejectionReason, confirmDuplicate });
+    try {
+      return await send(false);
+    } catch (error) {
+      const { code, message } = error as Error & { code?: string };
+      if (code !== 'POSSIBLE_DUPLICATE') throw error;
+      if (!window.confirm(`${message}\n\nPublish anyway as a separate job?`)) {
+        throw new Error('Not published: possible duplicate');
+      }
+      return send(true);
+    }
+  },
+
+  async bulkUpdateApproval(
+    ids: string[],
+    approvalStatus: ApprovalStatus,
+    rejectionReason?: string
+  ): Promise<ApiResponse<{ updatedCount: number; approvalStatus: ApprovalStatus }>> {
+    return api.post<{ updatedCount: number; approvalStatus: ApprovalStatus }>(
+      '/admin/jobs/bulk-approval',
+      { ids, approvalStatus, rejectionReason }
+    );
+  },
+
+  async submit(id: string): Promise<ApiResponse<JobNotification>> {
+    return api.post<JobNotification>(`/admin/jobs/${id}/submit`);
+  },
+
+  async resolveIncoming(id: string, apply: boolean): Promise<ApiResponse<JobNotification>> {
+    return api.post<JobNotification>(`/admin/jobs/${id}/incoming`, { apply });
   },
 
   async deleteJob(id: string): Promise<ApiResponse<{ id: string; deleted: boolean }>> {

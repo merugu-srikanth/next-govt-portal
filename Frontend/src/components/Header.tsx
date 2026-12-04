@@ -21,9 +21,21 @@ import {
   FileText
 } from 'lucide-react';
 import Emblem from './Emblem';
-import { ALL_JOBS } from '@/lib/jobs-data';
-import { slugify } from '@/lib/jobs-service';
-import { SITE_CONFIG, normalizePath } from '@/lib/site-config';
+import { useSiteSettings } from './SiteSettingsProvider';
+import { slugify } from '@/lib/api-client';
+import { normalizePath } from '@/lib/site-config';
+
+const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  Home,
+  Briefcase,
+  Building,
+  Building2,
+  MapPin,
+  Train,
+  Landmark,
+  ShieldCheck,
+  FileText
+};
 
 interface HeaderProps {
   searchQuery?: string;
@@ -38,6 +50,8 @@ export default function Header({
 }: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname() || '/';
+  const { settings, latestJobs } = useSiteSettings();
+  const { branding, theme, hero, headerNav } = settings;
 
   const [prevSearchQuery, setPrevSearchQuery] = useState(searchQuery);
   const [internalQuery, setInternalQuery] = useState(searchQuery);
@@ -56,10 +70,8 @@ export default function Header({
   }
 
   const effectiveQuery = internalQuery;
+  const latestAlerts = useMemo(() => latestJobs.slice(0, 5), [latestJobs]);
 
-  const latestAlerts = useMemo(() => ALL_JOBS.slice(0, 5), []);
-
-  // Close popovers on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
@@ -83,45 +95,42 @@ export default function Header({
     const q = effectiveQuery.trim().toLowerCase();
     if (!q) return [];
 
-    return ALL_JOBS.filter((job) => {
-      return (
-        job.title.toLowerCase().includes(q) ||
-        job.organization.toLowerCase().includes(q) ||
-        (job.orgAbbreviation && job.orgAbbreviation.toLowerCase().includes(q)) ||
-        job.department.toLowerCase().includes(q) ||
-        job.postNames.some((p) => p.toLowerCase().includes(q)) ||
-        job.state.some((s) => s.toLowerCase().includes(q)) ||
-        job.qualifications.some((qual) => qual.toLowerCase().includes(q)) ||
-        (job.cadreTag && job.cadreTag.toLowerCase().includes(q))
-      );
-    })
-      .sort((a, b) => {
-        const aTitleStarts =
-          a.title.toLowerCase().startsWith(q) ||
-          (a.orgAbbreviation && a.orgAbbreviation.toLowerCase().startsWith(q));
-        const bTitleStarts =
-          b.title.toLowerCase().startsWith(q) ||
-          (b.orgAbbreviation && b.orgAbbreviation.toLowerCase().startsWith(q));
-        if (aTitleStarts && !bTitleStarts) return -1;
-        if (!aTitleStarts && bTitleStarts) return 1;
-        return 0;
+    return latestJobs
+      .filter((job) => {
+        return (
+          job.title.toLowerCase().includes(q) ||
+          job.organization.toLowerCase().includes(q) ||
+          (job.orgAbbreviation && job.orgAbbreviation.toLowerCase().includes(q)) ||
+          job.department.toLowerCase().includes(q) ||
+          job.postNames.some((p) => p.toLowerCase().includes(q)) ||
+          job.state.some((s) => s.toLowerCase().includes(q)) ||
+          job.qualifications.some((qual) => qual.toLowerCase().includes(q)) ||
+          (job.cadreTag && job.cadreTag.toLowerCase().includes(q))
+        );
       })
       .slice(0, 6);
-  }, [effectiveQuery]);
+  }, [effectiveQuery, latestJobs]);
 
   const matchedDepartments = useMemo(() => {
     const q = effectiveQuery.trim().toLowerCase();
     if (!q || q.length < 2) return [];
     const depts = new Set<string>();
-    ALL_JOBS.forEach((j) => {
+    latestJobs.forEach((j) => {
       if (j.department.toLowerCase().includes(q)) {
         depts.add(j.department);
       }
     });
     return Array.from(depts).slice(0, 3);
-  }, [effectiveQuery]);
+  }, [effectiveQuery, latestJobs]);
 
-  const popularKeywords = ['TS Police', 'SSC CGL', 'RRB', 'UPSC', 'SBI PO', '10th Pass'];
+  const popularKeywords = hero.popularSearchKeywords || [
+    'TS Police',
+    'SSC CGL',
+    'RRB',
+    'UPSC',
+    'SBI PO',
+    '10th Pass'
+  ];
 
   const handleInputChange = (val: string) => {
     setInternalQuery(val);
@@ -165,13 +174,10 @@ export default function Header({
     }
   };
 
-  const navItems = [
-    { label: 'Home', href: '/', icon: Home },
-    { label: 'All Jobs', href: '/govt-jobs', icon: Briefcase },
-    { label: 'State Jobs', href: '/jobs-by-state', icon: Building },
-    { label: 'Central Jobs', href: '/jobs-by-department', icon: Building2 },
-    { label: 'Walk-in Jobs', href: '/walk-in-jobs', icon: Briefcase }
-  ];
+  const navItems = headerNav.map((item) => ({
+    ...item,
+    iconComp: (item.icon && ICON_MAP[item.icon]) || Briefcase
+  }));
 
   const drawerQuickLinks = [
     { label: 'Railway Jobs (RRB)', href: '/jobs-by-department/railway', icon: Train },
@@ -182,11 +188,26 @@ export default function Header({
     { label: 'All 28 States & 8 UTs', href: '/jobs-by-state', icon: MapPin }
   ];
 
+  const renderBrandLogo = (size = 40) => {
+    if (branding.logoUrl) {
+      return (
+        <img
+          src={branding.logoUrl}
+          alt={branding.brandName}
+          style={{ width: size, height: size }}
+          className="object-contain rounded-lg"
+        />
+      );
+    }
+    return <Emblem type="brand" size={size} />;
+  };
+
   return (
-    <header className="sticky top-0 z-40 w-full bg-white border-b border-slate-200/90 shadow-2xs no-print">
-      {/* Top Main Branding & Search Header Bar */}
+    <header
+      className="sticky top-0 z-40 w-full border-b border-slate-200/90 shadow-2xs no-print"
+      style={{ backgroundColor: theme.headerBg || '#ffffff' }}
+    >
       <div className="max-w-[1440px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3 sm:gap-4">
-        {/* Left: Mobile Drawer Button + Brand Emblem + Title */}
         <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
@@ -199,20 +220,20 @@ export default function Header({
 
           <Link href="/" className="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
             <div className="shrink-0 drop-shadow-xs group-hover:scale-105 transition-transform">
-              <Emblem type="brand" size={40} />
+              {renderBrandLogo(40)}
             </div>
             <div className="leading-tight">
               <span className="block font-extrabold text-lg sm:text-2xl tracking-tight text-slate-900">
-                {SITE_CONFIG.brandName}
+                {branding.brandName}
               </span>
               <p className="text-[11px] text-slate-500 font-medium hidden sm:block">
-                Verified Govt Jobs • Exam Guides • Official Links
+                {branding.tagline}
               </p>
             </div>
           </Link>
         </div>
 
-        {/* Center: Search Bar with Live Auto-Suggestions Dropdown */}
+        {/* Desktop Search */}
         <div ref={desktopSearchRef} className="flex-1 max-w-xl mx-2 hidden md:block relative">
           <div className="relative flex items-center bg-slate-50 border border-slate-300 rounded-lg p-1 focus-within:ring-2 focus-within:ring-blue-500 focus-within:bg-white focus-within:border-blue-500 transition-all shadow-2xs">
             <div className="pl-3 pr-2 text-slate-400">
@@ -237,7 +258,6 @@ export default function Header({
                 onClick={() => handleInputChange('')}
                 className="p-1 text-slate-400 hover:text-slate-600 transition mr-1 cursor-pointer"
                 aria-label="Clear search query"
-                title="Clear input"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -245,19 +265,19 @@ export default function Header({
             <button
               type="button"
               onClick={executeSearchSubmit}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-md shadow-xs transition-colors cursor-pointer shrink-0"
+              style={{ backgroundColor: theme.primaryBlue }}
+              className="text-white font-bold text-xs px-5 py-2 rounded-md shadow-xs hover:opacity-90 transition-opacity cursor-pointer shrink-0"
             >
               Search
             </button>
           </div>
 
-          {/* Auto Suggestions Dropdown Panel */}
           {isDropdownOpen && effectiveQuery.trim().length >= 1 && (
             <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl border border-slate-200/95 shadow-2xl z-50 overflow-hidden">
               <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5 font-bold text-slate-800">
                   <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Matching Jobs &amp; Notifications ({suggestions.length})</span>
+                  <span>Matching Approved Jobs ({suggestions.length})</span>
                 </div>
                 <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">
                   ↑ ↓ Navigate • Enter Select • Esc Close
@@ -281,7 +301,7 @@ export default function Header({
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           <div className="shrink-0">
-                            <Emblem type={job.orgAbbreviation || job.logoText} size={36} />
+                            <Emblem type={job.orgAbbreviation || job.logoText || job.department} size={36} />
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
@@ -299,7 +319,7 @@ export default function Header({
                             </p>
                             <div className="flex items-center gap-2 mt-1">
                               <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200/60">
-                                {job.totalVacancies.toLocaleString()} Posts
+                                {job.totalVacancies.toLocaleString('en-IN')} Posts
                               </span>
                               <span className="text-[10px] text-slate-500 font-medium">
                                 Last Date: {job.lastDateToApply}
@@ -315,7 +335,7 @@ export default function Header({
               ) : (
                 <div className="p-5 text-center space-y-3">
                   <p className="text-xs font-bold text-slate-800">
-                    No jobs found matching &ldquo;{effectiveQuery}&rdquo;
+                    No approved jobs found matching &ldquo;{effectiveQuery}&rdquo;
                   </p>
                   <div className="pt-1 flex flex-wrap items-center justify-center gap-1.5">
                     <span className="text-[10px] font-bold text-slate-400">Popular:</span>
@@ -367,9 +387,8 @@ export default function Header({
           )}
         </div>
 
-        {/* Right Tools: Working Alerts Bell + Editorial Quick Links */}
+        {/* Right Tools */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {/* Interactive Notification Bell Popover */}
           <div ref={bellRef} className="relative">
             <button
               type="button"
@@ -411,7 +430,7 @@ export default function Header({
                         {job.title}
                       </p>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        {job.totalVacancies.toLocaleString()} Posts • Last Date: {job.lastDateToApply}
+                        {job.totalVacancies.toLocaleString('en-IN')} Posts • Last Date: {job.lastDateToApply}
                       </p>
                     </Link>
                   ))}
@@ -420,15 +439,14 @@ export default function Header({
             )}
           </div>
 
-          <div className="hidden xl:block text-right text-xs font-medium text-slate-600 italic border-l border-slate-200 pl-3 leading-snug">
-            &ldquo;Small Steps Today,
-            <br />
-            <span className="font-bold text-slate-800 not-italic">Big Success Tomorrow&rdquo;</span>
+          <div className="hidden xl:block text-right text-xs font-medium text-slate-600 italic border-l border-slate-200 pl-3 leading-snug max-w-[180px]">
+            &ldquo;{branding.headerQuote}&rdquo;
           </div>
 
           <Link
             href="/govt-jobs"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-colors shrink-0"
+            style={{ backgroundColor: theme.primaryBlue }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-white text-xs font-bold shadow-xs hover:opacity-90 transition-opacity shrink-0"
           >
             <Briefcase className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Browse Jobs</span>
@@ -437,7 +455,7 @@ export default function Header({
         </div>
       </div>
 
-      {/* Mobile Search Bar */}
+      {/* Mobile Search */}
       <div ref={mobileSearchRef} className="md:hidden px-4 pb-2.5 relative">
         <div className="relative flex items-center bg-slate-50 border border-slate-300 rounded-lg p-1">
           <div className="pl-3 pr-2 text-slate-400">
@@ -461,7 +479,6 @@ export default function Header({
               type="button"
               onClick={() => handleInputChange('')}
               className="p-1 text-slate-400 hover:text-slate-600 mr-1"
-              aria-label="Clear mobile search"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -469,59 +486,41 @@ export default function Header({
           <button
             type="button"
             onClick={executeSearchSubmit}
-            className="bg-blue-600 text-white font-bold text-xs px-3.5 py-1.5 rounded-md"
+            style={{ backgroundColor: theme.primaryBlue }}
+            className="text-white font-bold text-xs px-3.5 py-1.5 rounded-md"
           >
             Go
           </button>
         </div>
-
-        {isDropdownOpen && effectiveQuery.trim().length >= 1 && (
-          <div className="absolute top-full left-4 right-4 mt-1 bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 overflow-hidden max-h-[320px] overflow-y-auto custom-scrollbar divide-y divide-slate-100">
-            <div className="p-2 bg-slate-50 text-[11px] font-bold text-slate-600">
-              Matching Jobs ({suggestions.length})
-            </div>
-            {suggestions.length > 0 ? (
-              suggestions.map((job) => (
-                <Link
-                  key={job.id}
-                  href={`/jobs/${job.slug}`}
-                  onClick={() => setIsDropdownOpen(false)}
-                  className="p-2.5 flex items-center gap-2 hover:bg-slate-50 text-xs"
-                >
-                  <Emblem type={job.orgAbbreviation || job.logoText} size={28} />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold text-slate-900 truncate">{job.title}</p>
-                    <p className="text-[10px] text-slate-500 truncate">{job.organization}</p>
-                  </div>
-                </Link>
-              ))
-            ) : (
-              <div className="p-4 text-center text-xs text-slate-500">
-                No jobs found for &ldquo;{effectiveQuery}&rdquo;
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
-      {/* Horizontal Nav Bar */}
-      <nav aria-label="Primary navigation" className="border-t border-slate-200 bg-white overflow-x-auto no-scrollbar">
+      {/* Horizontal Nav */}
+      <nav
+        aria-label="Primary navigation"
+        className="border-t border-slate-200 overflow-x-auto no-scrollbar"
+        style={{ backgroundColor: theme.headerBg || '#ffffff' }}
+      >
         <div className="max-w-[1440px] mx-auto px-4 flex items-center justify-between gap-2 min-w-max">
           <div className="flex items-center gap-1">
             {navItems.map((item) => {
-              const Icon = item.icon;
+              const Icon = item.iconComp;
               const isActive = normalizePath(pathname) === normalizePath(item.href);
               return (
                 <Link
                   key={item.label}
                   href={item.href}
+                  style={
+                    isActive
+                      ? { color: theme.primaryBlue, borderBottomColor: theme.primaryBlue }
+                      : undefined
+                  }
                   className={`flex items-center gap-1.5 py-2 px-3 text-xs font-medium transition-colors ${
                     isActive
-                      ? 'text-blue-600 font-bold bg-blue-50/70 border-b-2 border-blue-600'
+                      ? 'font-bold bg-blue-50/70 border-b-2'
                       : 'text-slate-700 hover:text-blue-600 hover:bg-slate-50 border-b-2 border-transparent'
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-blue-600' : 'text-slate-500'}`} />
+                  <Icon className="w-3.5 h-3.5" />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -542,7 +541,7 @@ export default function Header({
         </div>
       </nav>
 
-      {/* Mobile Navigation Drawer */}
+      {/* Mobile Drawer */}
       {isMobileMenuOpen && (
         <div className="fixed inset-0 z-50 xl:hidden flex">
           <div
@@ -552,16 +551,15 @@ export default function Header({
           <div className="relative w-80 max-w-[85vw] bg-white h-full shadow-2xl flex flex-col overflow-y-auto p-5 space-y-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <Emblem type="brand" size={32} />
+                {renderBrandLogo(32)}
                 <span className="font-extrabold text-base text-slate-900">
-                  {SITE_CONFIG.brandName}
+                  {branding.brandName}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
-                aria-label="Close navigation menu"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -572,7 +570,7 @@ export default function Header({
                 Explore Recruitments
               </p>
               {navItems.map((item) => {
-                const Icon = item.icon;
+                const Icon = item.iconComp;
                 return (
                   <Link
                     key={item.href}
@@ -605,30 +603,6 @@ export default function Header({
                   </Link>
                 );
               })}
-            </div>
-
-            <div className="space-y-1 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-600">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 pb-1">
-                Transparency &amp; Policies
-              </p>
-              <Link href="/about" onClick={() => setIsMobileMenuOpen(false)} className="block px-3 py-1.5 hover:text-blue-600">
-                About Us
-              </Link>
-              <Link href="/editorial-policy" onClick={() => setIsMobileMenuOpen(false)} className="block px-3 py-1.5 hover:text-blue-600">
-                Editorial &amp; Fact-Check Policy
-              </Link>
-              <Link href="/disclaimer" onClick={() => setIsMobileMenuOpen(false)} className="block px-3 py-1.5 hover:text-blue-600">
-                Non-Affiliation Disclaimer
-              </Link>
-              <Link href="/privacy-policy" onClick={() => setIsMobileMenuOpen(false)} className="block px-3 py-1.5 hover:text-blue-600">
-                Privacy Policy
-              </Link>
-              <Link href="/terms-and-conditions" onClick={() => setIsMobileMenuOpen(false)} className="block px-3 py-1.5 hover:text-blue-600">
-                Terms &amp; Conditions
-              </Link>
-              <Link href="/contact" onClick={() => setIsMobileMenuOpen(false)} className="block px-3 py-1.5 hover:text-blue-600">
-                Contact &amp; Corrections
-              </Link>
             </div>
           </div>
         </div>

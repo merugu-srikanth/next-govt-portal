@@ -59,14 +59,15 @@ admin-panel/
 
 ---
 
-## 3. Demo Admin Credentials
+## 3. Admin Accounts
 
-You can test the admin panel immediately with these pre-configured credentials (or use the one-click **Quick Fill** buttons on the Login page):
+Accounts are configured in `backend/.env` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`, optional `EDITOR_*` and `REVIEWER_*`).
 
-| Role | Email Address | Password | Permissions |
-| :--- | :--- | :--- | :--- |
-| **Super Administrator** | `admin@bharatrojgar.in` | `Admin@12345` | Full access (Create, Edit, Delete, Resolve, View Users) |
-| **Editorial Lead** | `editor@bharatrojgar.in` | `Editor@12345` | Publishing & Content Management |
+| Role | Permissions |
+| :--- | :--- |
+| `superadmin` | Everything, including delete, branding, team and subscribers |
+| `admin` (reviewer) | Create, edit, approve and reject content |
+| `editor` | Create and edit drafts |
 
 ---
 

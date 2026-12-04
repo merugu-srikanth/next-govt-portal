@@ -4,39 +4,63 @@ import { StateController } from '../../controllers/state.controller';
 import { ContactController } from '../../controllers/contact.controller';
 import { SubscriptionController } from '../../controllers/subscription.controller';
 import { HealthController } from '../../controllers/health.controller';
+import { SiteSettingsController } from '../../controllers/site-settings.controller';
+import { CmsPageController } from '../../controllers/cms-page.controller';
+
+import { IntegrationController, requireIngestKey } from '../../controllers/integration.controller';
+import { formRateLimit, ingestRateLimit } from '../../middlewares/rate-limit.middleware';
 
 const publicRouter = Router();
 
 // ==========================================
-// 1. Public Jobs & Search
+// 1. Public Jobs & Search (Strictly Approved Only)
 // ==========================================
-publicRouter.get('/jobs/taxonomies', JobController.getTaxonomies);
-publicRouter.get('/categories', JobController.getTaxonomies);
-publicRouter.get('/search', JobController.getAllJobs);
-publicRouter.get('/jobs', JobController.getAllJobs);
-publicRouter.get('/jobs/:slugOrId', JobController.getJobBySlugOrId);
+publicRouter.get('/jobs/taxonomies', JobController.getPublicTaxonomies);
+publicRouter.get('/categories', JobController.getPublicTaxonomies);
+publicRouter.get('/search', JobController.getPublicJobs);
+publicRouter.get('/jobs', JobController.getPublicJobs);
+publicRouter.get('/jobs/:slugOrId', JobController.getPublicJobBySlugOrId);
 
 // ==========================================
-// 2. States & UTs Directory
+// 2. States & UTs Directory (Strictly Approved Only)
 // ==========================================
 publicRouter.get('/states/statistics', StateController.getStatistics);
-publicRouter.get('/states', StateController.getAllStates);
-publicRouter.get('/states/:slug', StateController.getStateBySlug);
+publicRouter.get('/states', StateController.getPublicStates);
+publicRouter.get('/states/:slug', StateController.getPublicStateBySlug);
 
 // ==========================================
-// 3. Candidate Feedback / Inquiries
+// 3. Site Settings, Theme Colors, Logo, Favicon & Global SEO (Approved/Published Only)
 // ==========================================
-publicRouter.post('/contact', ContactController.submitInquiry);
+publicRouter.get('/settings', SiteSettingsController.getPublicSettings);
 
 // ==========================================
-// 4. Daily Job Alert Subscriptions
+// 4. Dynamic CMS Pages & Editorial Guides (Approved/Published Only)
 // ==========================================
-publicRouter.post('/subscriptions', SubscriptionController.subscribe);
-publicRouter.post('/subscriptions/unsubscribe', SubscriptionController.unsubscribe);
+publicRouter.get('/pages', CmsPageController.getPublicPages);
+publicRouter.get('/pages/:slug', CmsPageController.getPublicPageBySlug);
 
 // ==========================================
-// 5. System Health
+// 5. Candidate Feedback / Inquiries
+// ==========================================
+publicRouter.post('/contact', formRateLimit, ContactController.submitInquiry);
+
+// ==========================================
+// 6. Daily Job Alert Subscriptions
+// ==========================================
+publicRouter.post('/subscriptions', formRateLimit, SubscriptionController.subscribe);
+publicRouter.post('/subscriptions/unsubscribe', formRateLimit, SubscriptionController.unsubscribe);
+
+// ==========================================
+// 7. System Health
 // ==========================================
 publicRouter.get('/health', HealthController.getHealth);
+
+// ==========================================
+// 8. Marketing, Categories & Data Ingestion (API key)
+// ==========================================
+publicRouter.get('/marketing', IntegrationController.getMarketing);
+publicRouter.get('/masters', IntegrationController.getMasters);
+publicRouter.get('/ingest/schema', IntegrationController.ingestSchema);
+publicRouter.post('/ingest/jobs', ingestRateLimit, requireIngestKey, IntegrationController.ingestJobs);
 
 export default publicRouter;

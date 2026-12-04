@@ -1,41 +1,42 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
-import { getAllJobs, getJobsByQualification, slugify } from '@/lib/jobs-service';
+import {
+  buildAbsoluteUrl,
+  fetchPublicJobs,
+  fetchPublicSettings,
+  filterByQualification
+} from '@/lib/api-client';
 import ArchiveLayout from '@/components/ArchiveLayout';
 import SiteStructuredData from '@/components/SiteStructuredData';
-import { SITE_CONFIG, buildCanonicalUrl } from '@/lib/site-config';
 import { getQualificationEditorialGuide } from '@/lib/editorial-content';
+
+export const dynamic = 'force-dynamic';
 
 interface QualificationPageProps {
   params: Promise<{ qual: string }>;
 }
 
-export async function generateStaticParams() {
-  const jobs = getAllJobs();
-  const quals = new Set<string>();
-  jobs.forEach((job) => {
-    job.qualifications.forEach((q) => quals.add(slugify(q)));
-  });
-  return Array.from(quals).map((qual) => ({ qual }));
-}
-
 export async function generateMetadata({ params }: QualificationPageProps): Promise<Metadata> {
   const { qual } = await params;
-  const { name } = getJobsByQualification(qual);
+  const [settings, allJobs] = await Promise.all([
+    fetchPublicSettings(),
+    fetchPublicJobs({ limit: 250 })
+  ]);
+  const { name } = filterByQualification(allJobs, qual);
   const title = `Govt Jobs for ${name} 2026 – Eligible Vacancies, Salary & Apply Links`;
   const description = `Discover verified Central & State Government jobs open for ${name} candidates in 2026. Check age limits, salary structure, exam pattern, and official links.`;
-  const canonicalUrl = buildCanonicalUrl(`/jobs-by-qualification/${qual}`);
+  const canonicalUrl = buildAbsoluteUrl(settings.seo.siteUrl, `/jobs-by-qualification/${qual}`);
 
   return {
     title,
     description,
     alternates: { canonical: canonicalUrl },
     openGraph: {
-      title: `Govt Jobs for ${name} 2026 | ${SITE_CONFIG.brandName}`,
+      title: `Govt Jobs for ${name} 2026 | ${settings.branding.brandName}`,
       description,
       url: canonicalUrl,
-      siteName: SITE_CONFIG.brandName,
+      siteName: settings.branding.brandName,
       type: 'website'
     }
   };
@@ -43,13 +44,17 @@ export async function generateMetadata({ params }: QualificationPageProps): Prom
 
 export default async function QualificationPage({ params }: QualificationPageProps) {
   const { qual } = await params;
-  const { name, jobs } = getJobsByQualification(qual);
+  const [settings, allJobs] = await Promise.all([
+    fetchPublicSettings(),
+    fetchPublicJobs({ limit: 250 })
+  ]);
+  const { name, jobs } = filterByQualification(allJobs, qual);
 
   if (!jobs || jobs.length === 0) {
     notFound();
   }
 
-  const canonicalUrl = buildCanonicalUrl(`/jobs-by-qualification/${qual}`);
+  const canonicalUrl = buildAbsoluteUrl(settings.seo.siteUrl, `/jobs-by-qualification/${qual}`);
   const guide = getQualificationEditorialGuide(name, jobs.length);
 
   return (

@@ -39,8 +39,14 @@ class ApiClient {
 
       const data = await response.json();
 
+      if (response.status === 403) {
+        window.alert(data?.error?.message || 'You do not have permission for this action.');
+      }
+
       if (!response.ok) {
-        throw new Error(data?.error?.message || data?.message || `HTTP Error ${response.status}`);
+        throw Object.assign(new Error(data?.error?.message || data?.message || `HTTP Error ${response.status}`), {
+          code: data?.error?.code as string | undefined
+        });
       }
 
       return data as ApiResponse<T>;

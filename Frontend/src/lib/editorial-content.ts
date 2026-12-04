@@ -7,9 +7,9 @@ export function getHomeEditorialGuide(totalJobs: number, totalVacancies: number)
   return {
     eyebrow: '2026 Career & Sarkari Naukri Roadmap',
     mainHeading:
-      'Your Complete Human-Verified Guide to Cracking Central & State Government Jobs in 2026',
+      'A Practical Guide to Applying for Central & State Government Jobs in 2026',
     quickAnswerTitle: 'Quick Summary for Aspirants (At a Glance)',
-    quickAnswer: `Right now, Sarkari Job Hub tracks ${totalJobs} verified recruitment drives representing ${totalVacancies.toLocaleString()} public sector openings across Central Ministries, Railways, Banking, SSC, UPSC, Defence, and State PSCs. Every listing links straight to the official recruitment authority and notification PDF so you can verify eligibility, age cutoffs, exam dates, and application fees in seconds without falling for fake links or pop-up clutter.`,
+    quickAnswer: `Right now, Sarkari Job Hub tracks ${totalJobs} verified recruitment drives representing ${totalVacancies.toLocaleString('en-IN')} public sector openings across Central Ministries, Railways, Banking, SSC, UPSC, Defence, and State PSCs. Every listing links straight to the official recruitment authority and notification PDF so you can verify eligibility, age cutoffs, exam dates, and application fees in seconds without falling for fake links or pop-up clutter.`,
     lastReviewed: REVIEW_DATE,
     keywords: [
       'Latest Govt Jobs 2026',
@@ -25,7 +25,7 @@ export function getHomeEditorialGuide(totalJobs: number, totalVacancies: number)
         heading: 'Why Students Struggle with Official Notifications — And How We Fix It',
         paragraphs: [
           'If you have ever downloaded a 65-page government recruitment PDF at midnight just to figure out whether your degree qualifies or whether your birth date falls inside the cutoff window, you already know how frustrating the job hunt can feel. Important details like category-wise vacancies, age relaxation rules, physical standards, and fee exemptions are often buried inside dense appendices written in legalistic language.',
-          'At Sarkari Job Hub, real human editors read each original employment gazette, departmental circular, and public service commission notice line by line. Instead of copying vague snippets or pushing misleading clickbait headlines, we organize every active notification into clear tables: exact post names, pay scale level, minimum qualification, application start and closing dates, and unshortened links to the official registration portal.',
+          'We organize each published notification into clear tables: exact post names, pay scale level, minimum qualification, application start and closing dates, and unshortened links to the official registration portal.',
           'Our goal is straightforward: save your study hours for actual exam preparation while making sure you never miss an important form deadline, admit card window, or walk-in interview opportunity.'
         ],
         tip: 'Bookmark the official commission website after checking our summary, and always download a PDF copy of your submitted application form and fee receipt immediately after paying online.'

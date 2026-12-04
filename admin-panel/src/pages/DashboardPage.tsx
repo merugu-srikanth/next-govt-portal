@@ -93,7 +93,7 @@ export const DashboardPage: React.FC = () => {
 
         <div className="flex items-center gap-2.5 shrink-0">
           <Link
-            to="/jobs?action=new"
+            to="/jobs/new"
             className="px-4 py-2.5 rounded-xl bg-white text-blue-900 hover:bg-blue-50 font-bold text-xs shadow-md transition flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4 text-blue-600" />
@@ -110,14 +110,28 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          { label: 'AI jobs to review', value: summary?.aiPending, to: '/ai-inbox' },
+          { label: 'Source updates waiting', value: summary?.incomingUpdates, to: '/ai-inbox' },
+          { label: 'All drafts', value: summary?.draftJobs, to: '/jobs' },
+          { label: 'Expired jobs still listed', value: summary?.expiredLive, to: '/jobs' }
+        ].map((c) => (
+          <Link key={c.label} to={c.to} className="bg-white border border-slate-200 rounded-2xl p-4 hover:border-blue-400">
+            <p className="text-2xl font-black text-slate-900">{c.value ?? 0}</p>
+            <p className="text-[11px] font-semibold text-slate-500">{c.label}</p>
+          </Link>
+        ))}
+      </div>
+
       {/* KPI Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Active Recruitments"
           value={summary?.totalJobs || 0}
-          subtitle={`${summary?.openJobs || 0} Open • ${summary?.upcomingJobs || 0} Upcoming`}
+          subtitle={`${summary?.approvedJobs ?? summary?.openJobs ?? 0} Approved • ${summary?.totalPendingApprovals ?? summary?.pendingJobs ?? 0} Pending`}
           icon={Briefcase}
-          color="blue"
+          color={summary?.totalPendingApprovals ? 'amber' : 'blue'}
         />
         <StatCard
           title="Total Vacancies"
