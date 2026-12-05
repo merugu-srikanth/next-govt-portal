@@ -13,6 +13,8 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
   "vars": {
+    // "false" = empty sitemap while the site is in development; set "true" at go-live.
+    "SITEMAP_ENABLED": "false",
     "INTERNAL_API_URL": "https://api.govtcareeralerts.com"
   }
 }

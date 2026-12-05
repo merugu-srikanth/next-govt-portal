@@ -13,6 +13,10 @@ import { toIsoDate } from '@/lib/site-config';
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // While the site is still being built the sitemap lists no pages. At go-live set
+  // SITEMAP_ENABLED to "true" in wrangler.jsonc (vars) and redeploy.
+  if (process.env.SITEMAP_ENABLED !== 'true') return [];
+
   const [settings, jobs, states, pages] = await Promise.all([
     fetchPublicSettings(),
     fetchPublicJobs({ limit: 500 }),
