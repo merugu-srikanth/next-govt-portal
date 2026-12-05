@@ -35,3 +35,7 @@ backend/uploads/
 
 # Local backups made during development (contain .env and data)
 _backups/
+
+# Cloudflare Workers
+backend/.dev.vars
+.wrangler/

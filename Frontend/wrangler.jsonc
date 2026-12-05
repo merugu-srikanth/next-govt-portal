@@ -1,0 +1,14 @@
+// Cloudflare Workers deploy of the public website (Next.js via OpenNext).
+// Build + deploy: npm run cf:deploy   Public URLs used at build time live in .env.production.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "govt-portal-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  "vars": {
+    "INTERNAL_API_URL": "https://api.govtcareeralerts.com"
+  }
+}

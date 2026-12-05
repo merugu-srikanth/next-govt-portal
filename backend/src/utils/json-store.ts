@@ -104,6 +104,21 @@ export class JsonStore {
     await this.client?.close();
   }
 
+  /** Resolves once every save started so far has reached MongoDB (or failed and been logged). */
+  public static flush(): Promise<void> {
+    return this.queue;
+  }
+
+  /**
+   * Where uploaded images go when there is no writable disk (Cloudflare Workers: an R2 bucket).
+   * Without it, uploads are written to the local uploads/ folder.
+   */
+  private static assetStore: ((name: string, bytes: Uint8Array, contentType: string) => Promise<void>) | null = null;
+
+  public static setAssetStore(store: (name: string, bytes: Uint8Array, contentType: string) => Promise<void>): void {
+    this.assetStore = store;
+  }
+
   private static ensureDir(dirPath: string): void {
     if (!fs.existsSync(dirPath)) {
       fs.mkdirSync(dirPath, { recursive: true });
@@ -111,7 +126,12 @@ export class JsonStore {
   }
 
   public static getUploadsDir(): string {
-    this.ensureDir(UPLOADS_DIR);
+    try {
+      this.ensureDir(UPLOADS_DIR);
+    } catch (e) {
+      // No writable disk (Cloudflare Workers): uploads are served from the asset store instead.
+      if (!this.assetStore) throw e;
+    }
     return UPLOADS_DIR;
   }
 
@@ -220,8 +240,6 @@ export class JsonStore {
   }
 
   public static saveBase64Asset(fileName: string, base64Input: string): string {
-    this.ensureDir(UPLOADS_DIR);
-
     let mimeExt = '';
     let cleanBase64 = base64Input.trim();
 
@@ -248,10 +266,23 @@ export class JsonStore {
     const finalExt = allowedExts.includes(ext.toLowerCase()) ? ext.toLowerCase() : '.png';
 
     const finalName = `${Date.now()}-${safeBase}${finalExt}`;
-    const targetPath = path.join(UPLOADS_DIR, finalName);
     const buffer = Buffer.from(cleanBase64, 'base64');
-    fs.writeFileSync(targetPath, buffer);
 
+    const store = this.assetStore;
+    if (store) {
+      const types: Record<string, string> = {
+        '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+        '.webp': 'image/webp', '.ico': 'image/x-icon', '.gif': 'image/gif'
+      };
+      // Saved in the same queue as data writes, so flush() also waits for it.
+      this.queue = this.queue
+        .then(() => store(finalName, new Uint8Array(buffer), types[finalExt] || 'application/octet-stream'))
+        .catch((e) => console.error(`[store] upload of ${finalName} failed:`, e));
+      return `/uploads/${finalName}`;
+    }
+
+    this.ensureDir(UPLOADS_DIR);
+    fs.writeFileSync(path.join(UPLOADS_DIR, finalName), buffer);
     return `/uploads/${finalName}`;
   }
 }

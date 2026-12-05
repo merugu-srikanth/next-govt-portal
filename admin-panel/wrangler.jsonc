@@ -1,0 +1,11 @@
+// Cloudflare Workers deploy of the admin panel (static files only).
+// Build: npm run build   Deploy: npx wrangler deploy   API/site addresses live in .env.production.
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "govt-portal-admin",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

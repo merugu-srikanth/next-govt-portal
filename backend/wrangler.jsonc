@@ -1,0 +1,29 @@
+// Cloudflare Workers deploy of the portal API.  Deploy: npm run cf:deploy   Local test: npm run cf:dev
+// Secrets (set once with `npx wrangler secret put <NAME>`): MONGODB_PASSWORD, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD,
+// INGEST_API_KEY (and EDITOR_PASSWORD / REVIEWER_PASSWORD if those accounts are used).
+// For `npm run cf:dev`, the same names go in backend/.dev.vars (gitignored).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "govt-portal-api",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  "durable_objects": {
+    "bindings": [{ "name": "PORTAL_API", "class_name": "PortalApi" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PortalApi"] }],
+
+  "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "govt-portal-uploads" }],
+
+  "vars": {
+    "NODE_ENV": "production",
+    "TRUST_PROXY": "true",
+    "API_PREFIX": "/api/v1",
+    "JWT_EXPIRES_IN": "24h",
+    "CORS_ORIGIN": "https://govtcareeralerts.com,https://www.govtcareeralerts.com",
+    "ADMIN_CORS_ORIGIN": "https://admin.govtcareeralerts.com",
+    "MONGODB_URI": "mongodb+srv://coderzapofficial_db_user:PASSWORD@cluster0.iyimjaz.mongodb.net/govt_portal?retryWrites=true&w=majority&appName=Cluster0"
+  }
+}
