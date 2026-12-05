@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Check, Copy, ExternalLink, History, Lightbulb, Loader2, RotateCcw, ScanSearch, Sparkles, Wand2, X } from 'lucide-react';
 import { aiService, AiAction, AiAssistResult, AiKind, AiRevision, AiStatus } from '../services/ai.service';
-import { CLEVER_MAX_WORDS, CLEVER_MIN_WORDS, cleverEmbedUrl, missingFacts, prepareForWidget, wordCount } from './cleverWidget';
+import { CLEVER_LIMITS, cleverEmbedUrl, missingFacts, prepareForWidget, wordCount } from './cleverWidget';
 
 /** AI settings are loaded once per page. */
 let statusPromise: Promise<AiStatus | null> | null = null;
@@ -434,6 +434,7 @@ export const AiTools: React.FC<AiFieldProps & { label: string }> = ({ field, val
         >
           {(() => {
             const words = wordCount(widget.text);
+            const { min: CLEVER_MIN_WORDS, max: CLEVER_MAX_WORDS } = CLEVER_LIMITS[mode];
             const widgetId = mode === 'clever' ? st?.cleverHumanizerWidget : st?.cleverDetectorWidget;
             return (
               <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-4">

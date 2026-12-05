@@ -1,8 +1,7 @@
 import { AiKind } from '../services/ai.service';
 
-/** Clever widgets need 30 to 1,500 words. */
-export const CLEVER_MIN_WORDS = 30;
-export const CLEVER_MAX_WORDS = 1500;
+/** Word limits of the Clever widgets. */
+export const CLEVER_LIMITS = { clever: { min: 30, max: 1500 }, detect: { min: 80, max: 3000 } } as const;
 
 export const cleverEmbedUrl = (widgetId: string) =>
   `https://widgets.cleverhumanizer.ai/embed/${encodeURIComponent(widgetId)}?theme=light`;
