@@ -1,12 +1,109 @@
+import dns from 'dns';
 import fs from 'fs';
 import path from 'path';
+import { MongoClient, Db, AnyBulkWriteOperation } from 'mongodb';
 
 const DATA_DIR = process.env.DATA_DIR
   ? path.resolve(process.env.DATA_DIR)
   : path.resolve(__dirname, '../../data-store');
 const UPLOADS_DIR = path.resolve(__dirname, '../../uploads');
 
+/** Collection for whole-file values (settings objects, lists without unique ids). */
+const KV = 'store_kv';
+/** Collection holding the item order of each list stored item-by-item. */
+const ORDER = 'store_order';
+
+type Item = { id: string };
+
+/** A list whose items all have a unique string id is stored one document per item, so it can grow past 16 MB. */
+function isItemList(data: unknown): data is Item[] {
+  if (!Array.isArray(data) || data.length === 0) return false;
+  const ids = new Set<string>();
+  for (const x of data) {
+    if (!x || typeof x !== 'object' || typeof (x as Item).id !== 'string' || !(x as Item).id) return false;
+    ids.add((x as Item).id);
+  }
+  return ids.size === data.length;
+}
+
+const collectionFor = (fileName: string) => 'store_' + fileName.replace(/\.json$/, '').replace(/[^a-z0-9]+/gi, '_');
+
+/**
+ * Keeps the app's data. Without MONGODB_URI it reads and writes JSON files in data-store/ (local development).
+ * With MONGODB_URI, all data is loaded from MongoDB at startup (init) into memory; reads stay synchronous and
+ * every write is saved to MongoDB in the background, in order, and also to the local JSON file as a backup.
+ * On first start against an empty database, the existing JSON files are uploaded to MongoDB.
+ */
 export class JsonStore {
+  private static db: Db | null = null;
+  private static client: MongoClient | null = null;
+  private static cache = new Map<string, string>();
+  /** What MongoDB holds per file: item json by id (item lists) or the whole json (kv), plus the id order. */
+  private static synced = new Map<string, { items?: Map<string, string>; order?: string; whole?: string }>();
+  private static queue: Promise<void> = Promise.resolve();
+
+  public static usingMongo(): boolean {
+    return this.db !== null;
+  }
+
+  /** Connects to MongoDB when MONGODB_URI is set and loads every stored data set into memory. */
+  public static async init(): Promise<void> {
+    let uri = (process.env.MONGODB_URI || '').trim();
+    if (!uri) {
+      console.log('[store] MONGODB_URI not set: using JSON files in', DATA_DIR);
+      return;
+    }
+    const pw = (process.env.MONGODB_PASSWORD || '').trim();
+    if (pw) uri = uri.replace(/:(PASSWORD|<password>|<db_password>)@/, `:${encodeURIComponent(pw)}@`);
+
+    this.client = new MongoClient(uri, { serverSelectionTimeoutMS: 20000 });
+    try {
+      await this.client.connect();
+    } catch (err) {
+      // Some home routers refuse the SRV lookup that mongodb+srv:// needs; retry through public DNS.
+      if (!/querySrv/i.test(String((err as Error).message))) throw err;
+      console.warn('[store] MongoDB SRV lookup failed on the local DNS; retrying with public DNS');
+      dns.setServers(['8.8.8.8', '1.1.1.1']);
+      this.client = new MongoClient(uri, { serverSelectionTimeoutMS: 20000 });
+      await this.client.connect();
+    }
+    this.db = this.client.db(process.env.MONGODB_DB || undefined);
+
+    for (const kv of await this.db.collection<{ _id: string; data: unknown }>(KV).find().toArray()) {
+      const json = JSON.stringify(kv.data);
+      this.cache.set(kv._id, json);
+      this.synced.set(kv._id, { whole: json });
+    }
+    for (const ord of await this.db.collection<{ _id: string; ids: string[] }>(ORDER).find().toArray()) {
+      const docs = await this.db.collection<{ _id: string; doc: Item }>(collectionFor(ord._id)).find().toArray();
+      const byId = new Map(docs.map((d) => [d._id, d.doc]));
+      const list = ord.ids.map((id) => byId.get(id)).filter(Boolean) as Item[];
+      this.cache.set(ord._id, JSON.stringify(list));
+      this.synced.set(ord._id, {
+        items: new Map(list.map((x) => [x.id, JSON.stringify(x)])),
+        order: JSON.stringify(ord.ids)
+      });
+    }
+
+    // First run against this database: upload the existing JSON files.
+    if (fs.existsSync(DATA_DIR)) {
+      for (const f of fs.readdirSync(DATA_DIR)) {
+        if (!f.endsWith('.json') || this.cache.has(f)) continue;
+        const data = JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf-8'));
+        this.cache.set(f, JSON.stringify(data));
+        await this.persist(f, data);
+        console.log(`[store] uploaded ${f} to MongoDB`);
+      }
+    }
+    console.log(`[store] MongoDB connected (${this.db.databaseName}), ${this.cache.size} data sets loaded`);
+  }
+
+  /** Waits for pending MongoDB writes, then closes the connection. */
+  public static async close(): Promise<void> {
+    await this.queue;
+    await this.client?.close();
+  }
+
   private static ensureDir(dirPath: string): void {
     if (!fs.existsSync(dirPath)) {
       fs.mkdirSync(dirPath, { recursive: true });
@@ -19,6 +116,16 @@ export class JsonStore {
   }
 
   public static read<T>(fileName: string, initializer: () => T): T {
+    if (this.db) {
+      const json = this.cache.get(fileName);
+      if (json === undefined) {
+        const initial = initializer();
+        this.write(fileName, initial);
+        return JSON.parse(JSON.stringify(initial)) as T;
+      }
+      return JSON.parse(json) as T;
+    }
+
     this.ensureDir(DATA_DIR);
     const filePath = path.join(DATA_DIR, fileName);
 
@@ -50,12 +157,66 @@ export class JsonStore {
   }
 
   public static write<T>(fileName: string, data: T): void {
-    this.ensureDir(DATA_DIR);
-    const filePath = path.join(DATA_DIR, fileName);
-    this.keepDailyCopy(filePath, fileName);
-    const tempPath = `${filePath}.tmp`;
-    fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf-8');
-    fs.renameSync(tempPath, filePath);
+    if (this.db) {
+      this.cache.set(fileName, JSON.stringify(data));
+      const snapshot = JSON.parse(JSON.stringify(data));
+      this.queue = this.queue
+        .then(() => this.persist(fileName, snapshot))
+        .catch((e) => console.error(`[store] MongoDB save of ${fileName} failed (retried on next save):`, e));
+    }
+
+    try {
+      this.ensureDir(DATA_DIR);
+      const filePath = path.join(DATA_DIR, fileName);
+      this.keepDailyCopy(filePath, fileName);
+      const tempPath = `${filePath}.tmp`;
+      fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf-8');
+      fs.renameSync(tempPath, filePath);
+    } catch (e) {
+      // With MongoDB the local file is only a backup copy.
+      if (!this.db) throw e;
+    }
+  }
+
+  /** Saves only what changed since the last successful save. */
+  private static async persist(fileName: string, data: unknown): Promise<void> {
+    const db = this.db!;
+    const prev = this.synced.get(fileName) ?? {};
+
+    if (!isItemList(data)) {
+      const whole = JSON.stringify(data);
+      if (prev.whole === whole) return;
+      await db
+        .collection<{ _id: string; data: unknown }>(KV)
+        .replaceOne({ _id: fileName }, { data }, { upsert: true });
+      if (prev.items) {
+        await db.collection<{ _id: string }>(ORDER).deleteOne({ _id: fileName });
+        await db.collection(collectionFor(fileName)).drop().catch(() => undefined);
+      }
+      this.synced.set(fileName, { whole });
+      return;
+    }
+
+    const col = db.collection<{ _id: string; doc: Item }>(collectionFor(fileName));
+    const before = prev.items ?? new Map<string, string>();
+    const after = new Map(data.map((x) => [x.id, JSON.stringify(x)]));
+    const ops: AnyBulkWriteOperation<{ _id: string; doc: Item }>[] = [];
+    for (const x of data) {
+      if (before.get(x.id) !== after.get(x.id)) {
+        ops.push({ replaceOne: { filter: { _id: x.id }, replacement: { doc: x }, upsert: true } });
+      }
+    }
+    for (const id of before.keys()) if (!after.has(id)) ops.push({ deleteOne: { filter: { _id: id } } });
+    if (ops.length) await col.bulkWrite(ops, { ordered: true });
+
+    const order = JSON.stringify(data.map((x) => x.id));
+    if (prev.order !== order) {
+      await db
+        .collection<{ _id: string; ids: string[] }>(ORDER)
+        .replaceOne({ _id: fileName }, { ids: JSON.parse(order) }, { upsert: true });
+    }
+    if (prev.whole !== undefined) await db.collection<{ _id: string }>(KV).deleteOne({ _id: fileName });
+    this.synced.set(fileName, { items: after, order });
   }
 
   public static saveBase64Asset(fileName: string, base64Input: string): string {
