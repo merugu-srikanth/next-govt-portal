@@ -87,12 +87,10 @@ export const Sidebar: React.FC = () => {
     <aside className="w-64 bg-[#0b2545] text-white flex flex-col shrink-0 h-screen sticky top-0 border-r border-blue-900/40 select-none shadow-xl z-30">
       {/* Brand Header */}
       <div className="h-16 px-5 flex items-center gap-3 border-b border-white/10 bg-[#081d37]">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-md font-black text-white text-base">
-          🇮🇳
-        </div>
+        <img src="/brand/icon-192.png" alt="" className="w-9 h-9 rounded-xl shadow-md" />
         <div>
           <h1 className="font-extrabold text-sm tracking-tight text-white flex items-center gap-1.5">
-            <span>BharatRojgar</span>
+            <span>Govt Career Alerts</span>
             <span className="text-[10px] bg-blue-500/20 text-blue-300 font-bold px-1.5 py-0.5 rounded border border-blue-400/30">
               Admin
             </span>

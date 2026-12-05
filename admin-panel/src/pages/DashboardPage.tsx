@@ -16,6 +16,7 @@ import { dashboardService } from '../services/dashboard.service';
 import { contactService } from '../services/contact.service';
 import { DashboardStats } from '../types';
 import { StatCard } from '../components/StatCard';
+import { SITE_URL } from '../config';
 
 export const DashboardPage: React.FC = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -195,7 +196,7 @@ export const DashboardPage: React.FC = () => {
                       {job.department}
                     </span>
                     <a
-                      href={`http://localhost:3000/jobs/${job.slug}/`}
+                      href={`${SITE_URL}/jobs/${job.slug}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="p-1 text-slate-400 hover:text-blue-600"
