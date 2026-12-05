@@ -1,5 +1,6 @@
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { AiFieldProps, AiTools } from './AiTools';
 
 export const inputClass =
   'w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:outline-hidden';
@@ -11,27 +12,41 @@ export const buttonClass = {
   danger: 'px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer'
 };
 
-export const Card: React.FC<{ title?: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => (
+export const Card: React.FC<{ title?: string; hint?: string; ai?: AiFieldProps; children: React.ReactNode }> = ({ title, hint, ai, children }) => (
   <section className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
     {title && (
-      <div>
-        <h3 className="text-sm font-bold text-slate-900">{title}</h3>
-        {hint && <p className="text-[11px] text-slate-500">{hint}</p>}
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900">{title}</h3>
+          {hint && <p className="text-[11px] text-slate-500">{hint}</p>}
+        </div>
+        {ai && <AiTools {...ai} label={title} />}
       </div>
     )}
     {children}
   </section>
 );
 
-export const Field: React.FC<{ label: string; hint?: string; wide?: boolean; children: React.ReactNode }> = ({
-  label, hint, wide, children
-}) => (
+export const Field: React.FC<{ label: string; hint?: string; wide?: boolean; ai?: AiFieldProps; children: React.ReactNode }> = ({
+  label, hint, wide, ai, children
+}) =>
+  ai ? (
+    // A div, not a label: the AI buttons must not become the label's control.
+    <div className={`block space-y-1 ${wide ? 'md:col-span-2' : ''}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="block text-xs font-bold text-slate-700">{label}</span>
+        <AiTools {...ai} label={label.replace(/\s*\*$/, '').replace(/\s*\(\d+\/\d+\)$/, '')} />
+      </div>
+      {children}
+      {hint && <span className="block text-[10px] text-slate-400">{hint}</span>}
+    </div>
+  ) : (
   <label className={`block space-y-1 ${wide ? 'md:col-span-2' : ''}`}>
     <span className="block text-xs font-bold text-slate-700">{label}</span>
     {children}
     {hint && <span className="block text-[10px] text-slate-400">{hint}</span>}
   </label>
-);
+  );
 
 export const Grid: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{children}</div>

@@ -9,6 +9,8 @@ import { Card, Field, Grid, LinesInput, RowsEditor, buttonClass, inputClass } fr
 import { RichTextEditor } from '../components/RichTextEditor';
 import { DuplicateWarning } from '../components/DuplicateWarning';
 import { SITE_URL } from '../config';
+import { AiJobContext, AiFieldProps } from '../components/AiTools';
+import { AiKind } from '../services/ai.service';
 
 type Draft = Partial<JobNotification>;
 
@@ -58,6 +60,9 @@ export const JobEditorPage: React.FC = () => {
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // AI history of a job that is not saved yet is kept under this temporary id
+  const [draftId] = useState(() => `new-${Date.now()}`);
+
   const fail = (e: unknown) => setMessage({ ok: false, text: e instanceof Error ? e.message : 'Request failed' });
 
   const load = async (jobId: string) => {
@@ -95,6 +100,13 @@ export const JobEditorPage: React.FC = () => {
   const setMarketing = (key: string, value: string) => set('marketing', { ...job.marketing, [key]: value });
   const setEligibility = (key: string, value: string) =>
     set('eligibilityCriteria', { education: '', nationality: '', ...job.eligibilityCriteria, [key]: value });
+
+  const ai = (field: string, value: string | undefined, onApply: (v: string) => void, kind: AiKind = 'text'): AiFieldProps => ({
+    field, value: value || '', kind, onApply
+  });
+  const aiKey = (key: keyof JobNotification) => ai(key, String(job[key] ?? ''), (v) => set(key, v as never));
+  const aiLines = (key: 'postNames' | 'selectionProcess' | 'howToApply') =>
+    ai(key, (job[key] || []).join('\n'), (v) => set(key, v.split('\n')), 'lines');
 
   const text = (key: keyof JobNotification, type = 'text', placeholder = '') => (
     <input
@@ -165,6 +177,7 @@ export const JobEditorPage: React.FC = () => {
   const metaDescription = job.seo?.metaDescription || job.overview || '';
 
   return (
+    <AiJobContext.Provider value={job.id || draftId}>
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -243,8 +256,8 @@ export const JobEditorPage: React.FC = () => {
           {tab === 'Basics' && (
             <Card title="Basics">
               <Grid>
-                <Field label="Title *" wide>{text('title')}</Field>
-                <Field label="Organization *">{text('organization')}</Field>
+                <Field label="Title *" wide ai={aiKey('title')}>{text('title')}</Field>
+                <Field label="Organization *" ai={aiKey('organization')}>{text('organization')}</Field>
                 <Field label="Abbreviation">{text('orgAbbreviation')}</Field>
                 <Field label="Department">
                   <select className={inputClass} value={job.department} onChange={(e) => set('department', e.target.value)}>
@@ -258,13 +271,13 @@ export const JobEditorPage: React.FC = () => {
                 </Field>
                 <Field label="States" hint="Comma separated"><CommaInput value={job.state || []} onChange={(v) => set('state', v)} /></Field>
                 <Field label="District">{text('district')}</Field>
-                <Field label="Job location">{text('jobLocation')}</Field>
+                <Field label="Job location" ai={aiKey('jobLocation')}>{text('jobLocation')}</Field>
                 <Field label="Status" hint="Becomes Closed automatically after the last date">
                   <select className={inputClass} value={job.status} onChange={(e) => set('status', e.target.value as JobNotification['status'])}>
                     <option>Open</option><option>Upcoming</option><option>Closed</option>
                   </select>
                 </Field>
-                <Field label="Post names" hint="One per line" wide><LinesInput value={job.postNames || []} onChange={(v) => set('postNames', v)} rows={3} /></Field>
+                <Field label="Post names" hint="One per line" wide ai={aiLines('postNames')}><LinesInput value={job.postNames || []} onChange={(v) => set('postNames', v)} rows={3} /></Field>
               </Grid>
               <div>
                 <p className="text-xs font-bold text-slate-700 mb-2">Qualifications</p>
@@ -287,7 +300,7 @@ export const JobEditorPage: React.FC = () => {
               {job.isWalkIn && (
                 <Grid>
                   <Field label="Walk-in interview date">{text('walkInInterviewDate', 'date')}</Field>
-                  <Field label="Walk-in venue">{text('walkInVenue')}</Field>
+                  <Field label="Walk-in venue" ai={aiKey('walkInVenue')}>{text('walkInVenue')}</Field>
                 </Grid>
               )}
             </Card>
@@ -314,7 +327,7 @@ export const JobEditorPage: React.FC = () => {
               <Card title="Vacancies and pay">
                 <Grid>
                   <Field label="Total vacancies" hint="0 = not stated">{text('totalVacancies', 'number')}</Field>
-                  <Field label="Salary / pay scale">{text('salary')}</Field>
+                  <Field label="Salary / pay scale" ai={aiKey('salary')}>{text('salary')}</Field>
                 </Grid>
               </Card>
               <Card title="Post-wise vacancies">
@@ -329,10 +342,10 @@ export const JobEditorPage: React.FC = () => {
             <>
               <Card title="Eligibility">
                 <Grid>
-                  <Field label="Education" wide><textarea className={inputClass} rows={3} value={job.eligibilityCriteria?.education || ''} onChange={(e) => setEligibility('education', e.target.value)} /></Field>
-                  <Field label="Nationality / domicile"><input className={inputClass} value={job.eligibilityCriteria?.nationality || ''} onChange={(e) => setEligibility('nationality', e.target.value)} /></Field>
-                  <Field label="Experience"><input className={inputClass} value={job.eligibilityCriteria?.experience || ''} onChange={(e) => setEligibility('experience', e.target.value)} /></Field>
-                  <Field label="Physical standards" wide><input className={inputClass} value={job.eligibilityCriteria?.physicalStandards || ''} onChange={(e) => setEligibility('physicalStandards', e.target.value)} /></Field>
+                  <Field label="Education" wide ai={ai('eligibilityCriteria.education', job.eligibilityCriteria?.education, (v) => setEligibility('education', v))}><textarea className={inputClass} rows={3} value={job.eligibilityCriteria?.education || ''} onChange={(e) => setEligibility('education', e.target.value)} /></Field>
+                  <Field label="Nationality / domicile" ai={ai('eligibilityCriteria.nationality', job.eligibilityCriteria?.nationality, (v) => setEligibility('nationality', v))}><input className={inputClass} value={job.eligibilityCriteria?.nationality || ''} onChange={(e) => setEligibility('nationality', e.target.value)} /></Field>
+                  <Field label="Experience" ai={ai('eligibilityCriteria.experience', job.eligibilityCriteria?.experience, (v) => setEligibility('experience', v))}><input className={inputClass} value={job.eligibilityCriteria?.experience || ''} onChange={(e) => setEligibility('experience', e.target.value)} /></Field>
+                  <Field label="Physical standards" wide ai={ai('eligibilityCriteria.physicalStandards', job.eligibilityCriteria?.physicalStandards, (v) => setEligibility('physicalStandards', v))}><input className={inputClass} value={job.eligibilityCriteria?.physicalStandards || ''} onChange={(e) => setEligibility('physicalStandards', e.target.value)} /></Field>
                   <Field label="Minimum age">{text('minAge', 'number')}</Field>
                   <Field label="Maximum age">{text('maxAge', 'number')}</Field>
                 </Grid>
@@ -346,13 +359,13 @@ export const JobEditorPage: React.FC = () => {
           {tab === 'Fee & Selection' && (
             <>
               <Card title="Application fee">
-                <Field label="Summary">{text('applicationFee')}</Field>
+                <Field label="Summary" ai={aiKey('applicationFee')}>{text('applicationFee')}</Field>
                 <RowsEditor rows={job.feeDetails || []} blank={{ category: '', fee: '' }} columns={[{ key: 'category', label: 'Category' }, { key: 'fee', label: 'Fee', grow: true }]} onChange={(v) => set('feeDetails', v)} />
               </Card>
               <Card title="Selection and application">
                 <Grid>
-                  <Field label="Selection stages" hint="One per line"><LinesInput value={job.selectionProcess || []} onChange={(v) => set('selectionProcess', v)} rows={6} /></Field>
-                  <Field label="How to apply steps" hint="One per line"><LinesInput value={job.howToApply || []} onChange={(v) => set('howToApply', v)} rows={6} /></Field>
+                  <Field label="Selection stages" hint="One per line" ai={aiLines('selectionProcess')}><LinesInput value={job.selectionProcess || []} onChange={(v) => set('selectionProcess', v)} rows={6} /></Field>
+                  <Field label="How to apply steps" hint="One per line" ai={aiLines('howToApply')}><LinesInput value={job.howToApply || []} onChange={(v) => set('howToApply', v)} rows={6} /></Field>
                 </Grid>
               </Card>
             </>
@@ -369,15 +382,15 @@ export const JobEditorPage: React.FC = () => {
 
           {tab === 'Content' && (
             <>
-              <Card title="Short summary"><textarea aria-label="Short summary" className={inputClass} rows={3} value={job.overview || ''} onChange={(e) => set('overview', e.target.value)} /></Card>
-              <Card title="Full description" hint="Your own explanation of this notification. It appears first on the job page and makes the page unique.">
+              <Card title="Short summary" ai={aiKey('overview')}><textarea aria-label="Short summary" className={inputClass} rows={3} value={job.overview || ''} onChange={(e) => set('overview', e.target.value)} /></Card>
+              <Card title="Full description" ai={ai('descriptionHtml', job.descriptionHtml, (v) => set('descriptionHtml', v), 'html')} hint="Your own explanation of this notification. It appears first on the job page and makes the page unique.">
                 <RichTextEditor label="Full description" value={job.descriptionHtml || ''} onChange={(v) => set('descriptionHtml', v)} />
                 {(() => {
                   const words = (job.descriptionHtml || '').replace(/<[^>]*>|&nbsp;/g, ' ').split(/\s+/).filter(Boolean).length;
                   return <p className={`text-[11px] font-semibold ${words >= 300 ? 'text-emerald-700' : 'text-amber-700'}`}>{words} words of your own writing (aim for 300 or more)</p>;
                 })()}
               </Card>
-              <Card title="Important note for candidates"><RichTextEditor label="Important note" value={job.noteHtml || ''} onChange={(v) => set('noteHtml', v)} /></Card>
+              <Card title="Important note for candidates" ai={ai('noteHtml', job.noteHtml, (v) => set('noteHtml', v), 'html')}><RichTextEditor label="Important note" value={job.noteHtml || ''} onChange={(v) => set('noteHtml', v)} /></Card>
               <Card title="FAQs">
                 <RowsEditor rows={job.faqs || []} blank={{ question: '', answer: '' }} columns={[{ key: 'question', label: 'Question' }, { key: 'answer', label: 'Answer', grow: true }]} onChange={(v) => set('faqs', v)} />
               </Card>
@@ -386,17 +399,17 @@ export const JobEditorPage: React.FC = () => {
 
           {tab === 'SEO' && (
             <Card title="Search engine settings" hint="Empty fields are generated from the job details.">
-              <Field label={`Meta title (${(job.seo?.metaTitle || '').length}/65)`}><input className={inputClass} value={job.seo?.metaTitle || ''} onChange={(e) => setSeo('metaTitle', e.target.value)} /></Field>
-              <Field label={`Meta description (${(job.seo?.metaDescription || '').length}/165)`}><textarea className={inputClass} rows={3} value={job.seo?.metaDescription || ''} onChange={(e) => setSeo('metaDescription', e.target.value)} /></Field>
+              <Field label={`Meta title (${(job.seo?.metaTitle || '').length}/65)`} ai={ai('seo.metaTitle', job.seo?.metaTitle, (v) => setSeo('metaTitle', v))}><input className={inputClass} value={job.seo?.metaTitle || ''} onChange={(e) => setSeo('metaTitle', e.target.value)} /></Field>
+              <Field label={`Meta description (${(job.seo?.metaDescription || '').length}/165)`} ai={ai('seo.metaDescription', job.seo?.metaDescription, (v) => setSeo('metaDescription', v))}><textarea className={inputClass} rows={3} value={job.seo?.metaDescription || ''} onChange={(e) => setSeo('metaDescription', e.target.value)} /></Field>
               <Grid>
-                <Field label="Focus keyword"><input className={inputClass} value={job.marketing?.focusKeyword || ''} onChange={(e) => setMarketing('focusKeyword', e.target.value)} /></Field>
+                <Field label="Focus keyword" ai={ai('marketing.focusKeyword', job.marketing?.focusKeyword, (v) => setMarketing('focusKeyword', v))}><input className={inputClass} value={job.marketing?.focusKeyword || ''} onChange={(e) => setMarketing('focusKeyword', e.target.value)} /></Field>
                 <Field label="Keywords" hint="Comma separated"><CommaInput value={job.seo?.keywords || []} onChange={(v) => setSeo('keywords', v)} /></Field>
                 <Field label="URL slug">{text('slug')}</Field>
                 <Field label="Canonical path or URL"><input className={inputClass} value={job.seo?.canonicalUrl || ''} onChange={(e) => setSeo('canonicalUrl', e.target.value)} /></Field>
-                <Field label="Social title"><input className={inputClass} value={job.seo?.ogTitle || ''} onChange={(e) => setSeo('ogTitle', e.target.value)} /></Field>
+                <Field label="Social title" ai={ai('seo.ogTitle', job.seo?.ogTitle, (v) => setSeo('ogTitle', v))}><input className={inputClass} value={job.seo?.ogTitle || ''} onChange={(e) => setSeo('ogTitle', e.target.value)} /></Field>
                 <Field label="Social image URL"><input className={inputClass} value={job.seo?.ogImage || ''} onChange={(e) => setSeo('ogImage', e.target.value)} /></Field>
               </Grid>
-              <Field label="Social description"><textarea className={inputClass} rows={2} value={job.seo?.ogDescription || ''} onChange={(e) => setSeo('ogDescription', e.target.value)} /></Field>
+              <Field label="Social description" ai={ai('seo.ogDescription', job.seo?.ogDescription, (v) => setSeo('ogDescription', v))}><textarea className={inputClass} rows={2} value={job.seo?.ogDescription || ''} onChange={(e) => setSeo('ogDescription', e.target.value)} /></Field>
               <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={Boolean(job.seo?.noIndex)} onChange={(e) => setSeo('noIndex', e.target.checked)} /> Hide from search engines (noindex)</label>
               {job.marketing?.focusKeyword && (
                 <p className="text-[11px] text-slate-500">
@@ -415,7 +428,7 @@ export const JobEditorPage: React.FC = () => {
 
           {tab === 'Marketing' && (
             <Card title="Sharing" hint="Used by the share buttons on the job page.">
-              <Field label="Share message" hint="Leave empty to use the global template. {title} and {lastDate} are replaced.">
+              <Field label="Share message" ai={ai('marketing.shareMessage', job.marketing?.shareMessage, (v) => setMarketing('shareMessage', v))} hint="Leave empty to use the global template. {title} and {lastDate} are replaced.">
                 <textarea className={inputClass} rows={3} value={job.marketing?.shareMessage || ''} onChange={(e) => setMarketing('shareMessage', e.target.value)} />
               </Field>
               <Field label="UTM campaign" hint="Leave empty to use the global campaign name">
@@ -468,5 +481,6 @@ export const JobEditorPage: React.FC = () => {
         </aside>
       </div>
     </div>
+    </AiJobContext.Provider>
   );
 };

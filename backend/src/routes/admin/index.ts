@@ -10,7 +10,8 @@ import { ContactController } from '../../controllers/contact.controller';
 import { SubscriptionController } from '../../controllers/subscription.controller';
 import { IntegrationController } from '../../controllers/integration.controller';
 import { requireAdminAuth, requireRole } from '../../middlewares/auth.middleware';
-import { loginRateLimit } from '../../middlewares/rate-limit.middleware';
+import { aiAssistRateLimit, loginRateLimit } from '../../middlewares/rate-limit.middleware';
+import { AiAssistController } from '../../controllers/ai-assist.controller';
 
 const adminRouter = Router();
 const superOnly = requireRole('superadmin');
@@ -49,6 +50,13 @@ adminRouter.post('/jobs/:id/incoming', reviewers, JobController.resolveIncoming)
 adminRouter.put('/jobs/:id', JobController.updateJob);
 adminRouter.patch('/jobs/:id/approval', reviewers, JobController.updateJobApproval);
 adminRouter.delete('/jobs/:id', superOnly, JobController.deleteJob);
+
+// AI writing assistant for editor fields (suggestions only; the job changes when the admin saves)
+adminRouter.get('/ai/status', AiAssistController.status);
+adminRouter.post('/ai/assist', aiAssistRateLimit, AiAssistController.assist);
+adminRouter.get('/ai/revisions', AiAssistController.list);
+adminRouter.patch('/ai/revisions/:id', AiAssistController.setStatus);
+adminRouter.post('/ai/revisions/:id/restore', AiAssistController.restore);
 
 // ==========================================
 // 4. States & UTs Directory Management (Single, Bulk, Approval)
