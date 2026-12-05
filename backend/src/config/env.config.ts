@@ -33,7 +33,7 @@ export const config = {
   adminCorsOrigin: process.env.ADMIN_CORS_ORIGIN || 'http://localhost:5173',
   jwtSecret: requireSecret('JWT_SECRET', 32),
   superAdmin: {
-    email: process.env.ADMIN_EMAIL?.trim() || 'admin@bharatrojgar.in',
+    email: process.env.ADMIN_EMAIL?.trim() || 'info@govtcareeralerts.com',
     password: requireSecret('ADMIN_PASSWORD', 10)
   },
   reviewer: optionalAccount('REVIEWER'),
