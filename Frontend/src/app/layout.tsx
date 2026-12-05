@@ -24,9 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
   let metadataBase: URL | undefined;
   try {
-    metadataBase = new URL(seo.siteUrl || 'https://bharatrojgar-portal.in');
+    metadataBase = new URL(seo.siteUrl || 'https://govtcareeralerts.com');
   } catch {
-    metadataBase = new URL('https://bharatrojgar-portal.in');
+    metadataBase = new URL('https://govtcareeralerts.com');
   }
 
   return {

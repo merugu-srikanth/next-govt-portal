@@ -28,7 +28,7 @@ export default function SiteStructuredData({
 }: SiteStructuredDataProps) {
   const { settings } = useSiteSettings();
   const { branding, seo } = settings;
-  const siteUrl = seo.siteUrl || 'https://bharatrojgar-portal.in';
+  const siteUrl = seo.siteUrl || 'https://govtcareeralerts.com';
   const canonicalUrl = buildAbsoluteUrl(siteUrl, pagePath);
 
   const websiteSchema = includeWebsiteSchema

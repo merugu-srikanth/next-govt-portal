@@ -20,7 +20,7 @@ export default function Emblem({ type, className = '', size = 48 }: EmblemProps)
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           className={className}
-          aria-label="Sarkari Job Hub Emblem"
+          aria-label="Govt Career Alerts Emblem"
         >
           {/* Independent Education & Career Discovery Portal Emblem */}
           <defs>

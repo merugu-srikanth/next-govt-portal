@@ -278,7 +278,7 @@ export default function ContactClient() {
             <h3 className="text-lg font-bold text-slate-900">Frequently Asked Support Questions</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-700">
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-                <p className="font-bold text-slate-900">Can Sarkari Job Hub fix a mistake in my submitted exam form?</p>
+                <p className="font-bold text-slate-900">Can Govt Career Alerts fix a mistake in my submitted exam form?</p>
                 <p className="leading-relaxed">
                   No. Because we are an independent information portal, we have zero access to official government databases. To edit submitted forms, use the official commission’s candidate login correction window or contact their official helpdesk directly.
                 </p>

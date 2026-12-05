@@ -9,7 +9,7 @@ export function getHomeEditorialGuide(totalJobs: number, totalVacancies: number)
     mainHeading:
       'A Practical Guide to Applying for Central & State Government Jobs in 2026',
     quickAnswerTitle: 'Quick Summary for Aspirants (At a Glance)',
-    quickAnswer: `Right now, Sarkari Job Hub tracks ${totalJobs} verified recruitment drives representing ${totalVacancies.toLocaleString('en-IN')} public sector openings across Central Ministries, Railways, Banking, SSC, UPSC, Defence, and State PSCs. Every listing links straight to the official recruitment authority and notification PDF so you can verify eligibility, age cutoffs, exam dates, and application fees in seconds without falling for fake links or pop-up clutter.`,
+    quickAnswer: `Right now, Govt Career Alerts tracks ${totalJobs} verified recruitment drives representing ${totalVacancies.toLocaleString('en-IN')} public sector openings across Central Ministries, Railways, Banking, SSC, UPSC, Defence, and State PSCs. Every listing links straight to the official recruitment authority and notification PDF so you can verify eligibility, age cutoffs, exam dates, and application fees in seconds without falling for fake links or pop-up clutter.`,
     lastReviewed: REVIEW_DATE,
     keywords: [
       'Latest Govt Jobs 2026',
@@ -77,9 +77,9 @@ export function getHomeEditorialGuide(totalJobs: number, totalVacancies: number)
     ],
     faqs: [
       {
-        question: 'Is Sarkari Job Hub an official government website?',
+        question: 'Is Govt Career Alerts an official government website?',
         answer:
-          'No. Sarkari Job Hub is an independent educational and career guidance portal. We simplify publicly released Central and State government recruitment notices and link directly to official .gov.in, .nic.in, and PSU portals so candidates can apply safely.'
+          'No. Govt Career Alerts is an independent educational and career guidance portal. We simplify publicly released Central and State government recruitment notices and link directly to official .gov.in, .nic.in, and PSU portals so candidates can apply safely.'
       },
       {
         question: 'Do I have to pay any fee to browse notifications or download guides here?',
@@ -438,7 +438,7 @@ export function getDepartmentsDirectoryEditorialGuide(totalDepts: number): Edito
     mainHeading:
       'Government Jobs by Department & Ministry 2026: Choosing the Best Public Sector Career Path',
     quickAnswerTitle: 'Direct Answer: Exploring Sector-Wise Govt Careers',
-    quickAnswer: `Sarkari Job Hub organizes active notifications across ${totalDepts} major public hiring sectors—including Indian Railways (RRB), Public Sector Banks (IBPS/SBI/RBI), SSC, UPSC, Defence & Police, PSUs, State PSCs, Teaching, and Medical cadres—so you can focus on departments aligned with your qualification, lifestyle, and promotion goals.`,
+    quickAnswer: `Govt Career Alerts organizes active notifications across ${totalDepts} major public hiring sectors—including Indian Railways (RRB), Public Sector Banks (IBPS/SBI/RBI), SSC, UPSC, Defence & Police, PSUs, State PSCs, Teaching, and Medical cadres—so you can focus on departments aligned with your qualification, lifestyle, and promotion goals.`,
     lastReviewed: REVIEW_DATE,
     keywords: [
       'Central Govt Jobs by Department',
@@ -574,7 +574,7 @@ export function getQualificationEditorialGuide(qualName: string, jobsCount: numb
     eyebrow: `${qualName} Eligibility Career Hub`,
     mainHeading: `Govt Jobs for ${qualName} Candidates (2026): Best Exams, Salary Range & Selection Guide`,
     quickAnswerTitle: `Direct Answer: Career Options After ${qualName}`,
-    quickAnswer: `With a ${qualName} qualification, you currently qualify for ${jobsCount} active recruitment listing(s) on Sarkari Job Hub across Central and State agencies. Depending on the board, ${qualName} holders can target clerical, uniformed, technical, or executive officer posts with starting pay ranging from Pay Level 1–3 (for school/trade levels) up to Pay Level 6–10 (for graduate, engineering, medical, and post-graduate tracks).`,
+    quickAnswer: `With a ${qualName} qualification, you currently qualify for ${jobsCount} active recruitment listing(s) on Govt Career Alerts across Central and State agencies. Depending on the board, ${qualName} holders can target clerical, uniformed, technical, or executive officer posts with starting pay ranging from Pay Level 1–3 (for school/trade levels) up to Pay Level 6–10 (for graduate, engineering, medical, and post-graduate tracks).`,
     lastReviewed: REVIEW_DATE,
     keywords: [
       `${qualName} Govt Jobs 2026`,

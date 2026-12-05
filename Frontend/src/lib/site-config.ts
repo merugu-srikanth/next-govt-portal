@@ -1,14 +1,14 @@
 export const SITE_CONFIG = {
-  brandName: 'Sarkari Job Hub',
+  brandName: 'Govt Career Alerts',
   shortBrand: 'SJH',
   tagline: 'Verified Government Jobs, Exam Guides & Official Career Updates',
-  siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || 'https://bharatrojgar-portal.in').replace(/\/+$/, ''),
+  siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || 'https://govtcareeralerts.com').replace(/\/+$/, ''),
   apiUrl: (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, ''),
   adminUrl: (process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:5173').replace(/\/+$/, ''),
-  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@sarkarijobhub.local',
-  editorialEmail: process.env.NEXT_PUBLIC_EDITORIAL_EMAIL || 'editorial@sarkarijobhub.local',
-  privacyEmail: process.env.NEXT_PUBLIC_PRIVACY_EMAIL || 'privacy@sarkarijobhub.local',
-  editorialTeamName: 'Sarkari Job Hub Editorial Desk',
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@govtcareeralerts.com',
+  editorialEmail: process.env.NEXT_PUBLIC_EDITORIAL_EMAIL || 'editorial@govtcareeralerts.com',
+  privacyEmail: process.env.NEXT_PUBLIC_PRIVACY_EMAIL || 'privacy@govtcareeralerts.com',
+  editorialTeamName: 'Govt Career Alerts Editorial Desk',
   defaultOgImage: '/opengraph-image'
 };
 
