@@ -3,6 +3,7 @@
 {
   "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
   "name": "govt-portal-admin",
+  "routes": [{ "pattern": "admin.govtcareeralerts.com", "custom_domain": true }],
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",

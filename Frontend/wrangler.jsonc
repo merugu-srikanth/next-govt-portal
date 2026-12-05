@@ -4,6 +4,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "govt-portal-web",
   "main": ".open-next/worker.js",
+  "routes": [{ "pattern": "govtcareeralerts.com", "custom_domain": true }],
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },

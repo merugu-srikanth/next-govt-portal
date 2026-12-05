@@ -6,9 +6,12 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "govt-portal-api",
   "main": "worker/index.ts",
+  "routes": [{ "pattern": "api.govtcareeralerts.com", "custom_domain": true }],
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // The Node code builds file paths from __dirname, which Workers do not have (there is no disk anyway).
+  "define": { "__dirname": "\"/worker/src/utils\"" },
 
   "durable_objects": {
     "bindings": [{ "name": "PORTAL_API", "class_name": "PortalApi" }]
