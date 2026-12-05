@@ -5,9 +5,9 @@ export const SITE_CONFIG = {
   siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || 'https://govtcareeralerts.com').replace(/\/+$/, ''),
   apiUrl: (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, ''),
   adminUrl: (process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:5173').replace(/\/+$/, ''),
-  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@govtcareeralerts.com',
-  editorialEmail: process.env.NEXT_PUBLIC_EDITORIAL_EMAIL || 'editorial@govtcareeralerts.com',
-  privacyEmail: process.env.NEXT_PUBLIC_PRIVACY_EMAIL || 'privacy@govtcareeralerts.com',
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'info@govtcareeralerts.com',
+  editorialEmail: process.env.NEXT_PUBLIC_EDITORIAL_EMAIL || 'info@govtcareeralerts.com',
+  privacyEmail: process.env.NEXT_PUBLIC_PRIVACY_EMAIL || 'info@govtcareeralerts.com',
   editorialTeamName: 'Govt Career Alerts Editorial Desk',
   defaultOgImage: '/opengraph-image'
 };
