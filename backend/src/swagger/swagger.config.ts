@@ -1,19 +1,17 @@
 export const swaggerDocument = {
   openapi: '3.0.3',
   info: {
-    title: 'BharatRojgar Portal — Official REST API Documentation',
+    title: 'Govt Career Alerts — REST API Documentation',
     version: '1.0.0',
     description: `
 ### 🚀 Overview
-Welcome to the interactive Swagger / OpenAPI specification for the **BharatRojgar Government Job Portal**.
+Welcome to the interactive Swagger / OpenAPI specification for the **Govt Career Alerts** government job portal.
 
 ---
 
 ### 🛡️ Authentication Guide for Admin APIs
 1. Navigate to the **Admin API Routes** section below.
-2. Call **\`POST /admin/login\`** with demo admin credentials:
-   - **Email:** \`admin@bharatrojgar.in\`
-   - **Password:** set via ADMIN_PASSWORD in backend/.env
+2. Call **\`POST /admin/login\`** with your admin email and password.
 3. Copy the returned \`token\` value.
 4. Click the green **Authorize 🔓** button at the top right of this page.
 5. Paste the token into the value box and click **Authorize**.
@@ -25,9 +23,9 @@ Welcome to the interactive Swagger / OpenAPI specification for the **BharatRojga
 All endpoints under **\`/public/*\`** are completely open, unauthenticated, and designed for end-user web applications, mobile apps, and search crawlers.
     `,
     contact: {
-      name: 'BharatRojgar Technical Architecture Team',
-      url: 'https://bharatrojgar-portal.in/about',
-      email: 'tech@bharatrojgar.in'
+      name: 'Govt Career Alerts',
+      url: 'https://govtcareeralerts.com/about',
+      email: 'info@govtcareeralerts.com'
     }
   },
   servers: [
@@ -62,11 +60,11 @@ All endpoints under **\`/public/*\`** are completely open, unauthenticated, and 
         properties: {
           email: {
             type: 'string',
-            example: 'admin@bharatrojgar.in'
+            example: 'you@example.com'
           },
           password: {
             type: 'string',
-            example: 'your-password'
+            example: '••••••••'
           }
         }
       },
@@ -177,7 +175,7 @@ All endpoints under **\`/public/*\`** are completely open, unauthenticated, and 
                     user: {
                       id: 'admin-1',
                       name: 'Chief Portal Administrator',
-                      email: 'admin@bharatrojgar.in',
+                      email: 'you@example.com',
                       role: 'superadmin'
                     },
                     expiresIn: '24h'

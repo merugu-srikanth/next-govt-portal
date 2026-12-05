@@ -74,7 +74,7 @@ const swaggerOptions = {
     .swagger-ui .opblock.opblock-post { border-color: #3b82f6; }
     .swagger-ui .opblock.opblock-get { border-color: #10b981; }
   `,
-  customSiteTitle: 'BharatRojgar API Documentation | Swagger UI'
+  customSiteTitle: 'Govt Career Alerts API Documentation | Swagger UI'
 };
 
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, swaggerOptions));
