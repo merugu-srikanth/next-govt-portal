@@ -66,6 +66,31 @@ export class AiAssistController {
     }
   }
 
+  /** Saves a result the admin brought back from the Clever widget, so it is reviewed and kept like any other. */
+  public static record(req: AuthenticatedRequest, res: Response): void {
+    const { field, kind, original, revised } = req.body || {};
+    if (typeof field !== 'string' || !FIELD.test(field) || !KINDS.includes(kind) || typeof original !== 'string' || typeof revised !== 'string') {
+      ApiResponseView.badRequest(res, 'field, kind, original and revised are required.');
+      return;
+    }
+    const clean = (v: string) => (kind === 'html' ? cleanHtml(v) : v.slice(0, MAX_CONTENT));
+    if (!clean(revised).replace(/<[^>]*>/g, '').trim()) {
+      ApiResponseView.badRequest(res, 'The humanized text is empty.');
+      return;
+    }
+    const entry = AiRevisionModel.create({
+      jobId: jobIdOf(req.body.jobId),
+      field,
+      action: 'humanize',
+      engine: 'clever-widget',
+      original: clean(original),
+      revised: clean(revised),
+      status: 'proposed',
+      by: req.user?.email || 'unknown'
+    });
+    ApiResponseView.success(res, entry);
+  }
+
   public static list(req: AuthenticatedRequest, res: Response): void {
     const field = typeof req.query.field === 'string' && FIELD.test(req.query.field) ? req.query.field : undefined;
     ApiResponseView.success(res, AiRevisionModel.list(jobIdOf(req.query.jobId), field));

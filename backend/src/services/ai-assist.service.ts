@@ -165,7 +165,10 @@ export class AiAssistService {
       configured: Boolean(p),
       provider: p?.name || null,
       model: p?.model || null,
-      humanizer: clever() ? 'clever' : p ? 'ai' : 'none'
+      humanizer: clever() ? 'clever' : p ? 'ai' : 'none',
+      // Clever widgets (cleverhumanizer.ai/api) shown inside the editor; their ids are public
+      cleverHumanizerWidget: env('CLEVER_HUMANIZER_WIDGET_ID') || null,
+      cleverDetectorWidget: env('CLEVER_DETECTOR_WIDGET_ID') || null
     };
   }
 

@@ -1,7 +1,12 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Check, Copy, History, Lightbulb, Loader2, RotateCcw, Sparkles, Wand2, X } from 'lucide-react';
-import { aiService, AiAction, AiAssistResult, AiKind, AiRevision } from '../services/ai.service';
+import { AlertTriangle, Check, Copy, ExternalLink, History, Lightbulb, Loader2, RotateCcw, ScanSearch, Sparkles, Wand2, X } from 'lucide-react';
+import { aiService, AiAction, AiAssistResult, AiKind, AiRevision, AiStatus } from '../services/ai.service';
+import { CLEVER_MAX_WORDS, CLEVER_MIN_WORDS, cleverEmbedUrl, missingFacts, prepareForWidget, wordCount } from './cleverWidget';
+
+/** AI settings are loaded once per page. */
+let statusPromise: Promise<AiStatus | null> | null = null;
+const loadStatus = () => (statusPromise ??= aiService.status().then((r) => r.data).catch(() => null));
 
 /** The job being edited, so AI history is kept per job. Unsaved jobs get a temporary id. */
 export const AiJobContext = createContext<string>('new');
@@ -122,7 +127,18 @@ const btnRed = `${btn} bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-10
 
 export const AiTools: React.FC<AiFieldProps & { label: string }> = ({ field, value, kind = 'text', onApply, label }) => {
   const jobId = useContext(AiJobContext);
-  const [mode, setMode] = useState<null | AiAction | 'history'>(null);
+  const [mode, setMode] = useState<null | AiAction | 'history' | 'clever' | 'detect'>(null);
+  const [st, setSt] = useState<AiStatus | null>(null);
+  const [widget, setWidget] = useState<{ text: string; rebuild: (out: string) => string } | null>(null);
+  const [pasted, setPasted] = useState('');
+
+  useEffect(() => {
+    let live = true;
+    loadStatus().then((s) => live && setSt(s));
+    return () => {
+      live = false;
+    };
+  }, []);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AiAssistResult | null>(null);
   const [error, setError] = useState<{ text: string; unavailable: boolean } | null>(null);
@@ -164,6 +180,8 @@ export const AiTools: React.FC<AiFieldProps & { label: string }> = ({ field, val
       setResult(null);
       setError(null);
       setOpen(null);
+      setWidget(null);
+      setPasted('');
     }
   };
 
@@ -172,6 +190,54 @@ export const AiTools: React.FC<AiFieldProps & { label: string }> = ({ field, val
     if (status === 'applied' && applied !== undefined) onApply(applied);
     if (result.revisionId) await aiService.setStatus(result.revisionId, status).catch(() => undefined);
     close();
+  };
+
+/** Opens a Clever widget inside the editor with this field already copied to the clipboard. */
+  const openWidget = async (which: 'clever' | 'detect') => {
+    if (empty) return;
+    const prepared = prepareForWidget(value, kind);
+    setWidget(prepared);
+    setPasted('');
+    setError(null);
+    setResult(null);
+    setMode(which);
+    try {
+      await navigator.clipboard.writeText(prepared.text);
+      flash('widget');
+    } catch {
+      /* the admin can use the Copy button */
+    }
+  };
+
+  const reviewWidgetResult = async () => {
+    if (!widget || !pasted.trim()) return;
+    setError(null);
+    let revised: string;
+    try {
+      revised = widget.rebuild(pasted);
+    } catch (e) {
+      setError({ text: (e as Error).message, unavailable: false });
+      return;
+    }
+    setBusy(true);
+    try {
+      const saved = (await aiService.record({ jobId, field, kind, original: value, revised })).data;
+      const missing = missingFacts(saved.original, saved.revised);
+      setResult({
+        engine: 'Clever AI Humanizer',
+        original: saved.original,
+        revised: saved.revised,
+        revisionId: saved.id,
+        warnings: missing.length ? [`Check these facts, they are missing or changed in the result: ${missing.slice(0, 12).join(', ')}`] : []
+      });
+      setPicked(blocksOf(saved.revised).map(() => true));
+      setView('side');
+      setMode('humanize');
+    } catch (e) {
+      setError({ text: (e as Error).message, unavailable: false });
+    } finally {
+      setBusy(false);
+    }
   };
 
   const loadHistory = async () => {
@@ -226,14 +292,15 @@ export const AiTools: React.FC<AiFieldProps & { label: string }> = ({ field, val
   return (
     <>
       <span className="inline-flex items-center gap-0.5 shrink-0" role="toolbar" aria-label={`AI tools for ${label}`}>
-        {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600 mx-1" aria-label="AI is working" /> : tool('Humanize', Sparkles, () => run('humanize'), { green: true, disabled: empty })}
+        {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600 mx-1" aria-label="AI is working" /> : tool(st?.cleverHumanizerWidget ? 'Humanize with Clever' : 'Humanize', Sparkles, () => (st?.cleverHumanizerWidget ? openWidget('clever') : run('humanize')), { green: true, disabled: empty })}
+        {st?.cleverDetectorWidget && tool('AI detector (Clever)', ScanSearch, () => openWidget('detect'), { disabled: empty || busy })}
         {tool('Improve writing', Wand2, () => run('improve'), { disabled: empty || busy })}
         {tool('Explain', Lightbulb, () => run('explain'), { disabled: empty || busy })}
         {copied === 'field' ? <Check className="w-3.5 h-3.5 text-emerald-600 mx-1" aria-label="Copied" /> : tool('Copy', Copy, () => copy(value, 'field'), { disabled: empty })}
         {tool('History', History, loadHistory)}
       </span>
 
-      {mode && mode !== 'history' && (
+      {mode && mode !== 'history' && mode !== 'clever' && mode !== 'detect' && (
         <Modal
           title={`${ACTION_LABEL[mode]} — ${label}`}
           subtitle={result ? `Engine: ${result.engine}` : 'AI assistant'}
@@ -252,7 +319,7 @@ export const AiTools: React.FC<AiFieldProps & { label: string }> = ({ field, val
                     <button type="button" className={btnRed} onClick={() => decide('rejected')}>Reject</button>
                   </>
                 )}
-                <button type="button" className={btnPlain} disabled={busy} onClick={() => run(mode)}><RotateCcw className="w-3.5 h-3.5" /> Try again</button>
+                <button type="button" className={btnPlain} disabled={busy} onClick={() => (result?.engine === 'Clever AI Humanizer' && result.revisionId ? (aiService.setStatus(result.revisionId, 'rejected').catch(() => undefined), openWidget('clever')) : run(mode))}><RotateCcw className="w-3.5 h-3.5" /> Try again</button>
                 {result?.revised !== undefined &&
                   (view === 'paragraphs' && paragraphsOk ? (
                     <button type="button" className={btnGreen} disabled={!picked.some(Boolean)} onClick={() => decide('applied', selectedHtml())}>Apply selected changes</button>
@@ -345,6 +412,83 @@ export const AiTools: React.FC<AiFieldProps & { label: string }> = ({ field, val
               <p className="text-[11px] text-slate-400">Only this field changes when you apply. Save draft or publish as usual afterwards.</p>
             </>
           )}
+        </Modal>
+      )}
+
+      {(mode === 'clever' || mode === 'detect') && widget && (
+        <Modal
+          title={`${mode === 'clever' ? 'Humanize with Clever' : 'AI detector'} — ${label}`}
+          subtitle="Clever AI Humanizer widget"
+          status={busy ? 'Processing' : 'Ready'}
+          onClose={close}
+          footer={
+            mode === 'clever' ? (
+              <>
+                <button type="button" className={btnPlain} onClick={close}>Cancel</button>
+                <button type="button" className={btnGreen} disabled={!pasted.trim() || busy} onClick={reviewWidgetResult}>Review result</button>
+              </>
+            ) : (
+              <button type="button" className={btnPlain} onClick={close}>Close</button>
+            )
+          }
+        >
+          {(() => {
+            const words = wordCount(widget.text);
+            const widgetId = mode === 'clever' ? st?.cleverHumanizerWidget : st?.cleverDetectorWidget;
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-4">
+                <div className="space-y-3 text-xs">
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                    <strong>1.</strong> {copied === 'widget' ? 'Copied this field.' : 'Copy this field.'} Click the Clever box on the right and press <kbd className="px-1 rounded bg-white border">Ctrl</kbd>+<kbd className="px-1 rounded bg-white border">V</kbd>.
+                    <br /><strong>2.</strong> Click {mode === 'clever' ? 'Humanize' : 'Detect'} in Clever{mode === 'clever' ? ', then copy its result.' : ' to see how AI-like the text reads.'}
+                    {mode === 'clever' && <><br /><strong>3.</strong> Paste the result below and click Review result.</>}
+                  </div>
+                  {(words < CLEVER_MIN_WORDS || words > CLEVER_MAX_WORDS) && (
+                    <p className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
+                      Clever accepts {CLEVER_MIN_WORDS} to {CLEVER_MAX_WORDS.toLocaleString()} words; this field has {words}.
+                      {words < CLEVER_MIN_WORDS && st?.configured && mode === 'clever' && (
+                        <button type="button" className="ml-1 underline font-bold cursor-pointer" onClick={() => run('humanize')}>Humanize with the AI provider instead</button>
+                      )}
+                    </p>
+                  )}
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-bold text-slate-700">Text to paste in Clever ({words} words)</span>
+                      <button type="button" className={btnPlain} onClick={() => navigator.clipboard.writeText(widget.text).then(() => flash('widget'))}>
+                        {copied === 'widget' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} Copy
+                      </button>
+                    </div>
+                    <textarea readOnly aria-label="Text to paste in Clever" className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50" rows={mode === 'clever' ? 7 : 14} value={widget.text} />
+                    {kind === 'html' && <p className="text-[10px] text-slate-400 mt-1">Headings and lists keep their place. Paragraphs with links or tables are not sent and stay as they are.</p>}
+                  </div>
+                  {mode === 'clever' && (
+                    <div>
+                      <span className="font-bold text-slate-700">Humanized result from Clever</span>
+                      <textarea aria-label="Humanized result from Clever" className="w-full mt-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden" rows={8} placeholder="Paste Clever's humanized text here" value={pasted} onChange={(e) => setPasted(e.target.value)} />
+                    </div>
+                  )}
+                  {error && <div className="p-3 rounded-xl border bg-rose-50 border-rose-200 text-rose-700">{error.text}</div>}
+                </div>
+                <div className="rounded-xl border border-slate-200 overflow-hidden min-h-[520px] flex flex-col">
+                  {widgetId ? (
+                    <iframe
+                      title="Clever AI"
+                      src={cleverEmbedUrl(widgetId)}
+                      className="w-full flex-1 min-h-[750px] border-0"
+                      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                      allow="clipboard-write"
+                      referrerPolicy="origin"
+                    />
+                  ) : (
+                    <p className="p-4 text-xs text-slate-500">No Clever widget is set up.</p>
+                  )}
+                  <a className="text-[10px] text-slate-400 p-1.5 inline-flex items-center gap-1 justify-end" href="https://cleverhumanizer.ai" target="_blank" rel="noreferrer">
+                    Open Clever in a new tab <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+            );
+          })()}
         </Modal>
       )}
 

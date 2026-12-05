@@ -55,6 +55,7 @@ adminRouter.delete('/jobs/:id', superOnly, JobController.deleteJob);
 adminRouter.get('/ai/status', AiAssistController.status);
 adminRouter.post('/ai/assist', aiAssistRateLimit, AiAssistController.assist);
 adminRouter.get('/ai/revisions', AiAssistController.list);
+adminRouter.post('/ai/revisions', AiAssistController.record);
 adminRouter.patch('/ai/revisions/:id', AiAssistController.setStatus);
 adminRouter.post('/ai/revisions/:id/restore', AiAssistController.restore);
 
