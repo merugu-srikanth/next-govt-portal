@@ -21,6 +21,8 @@
   "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "govt-portal-uploads" }],
 
   "vars": {
+    // Changing this starts a fresh API instance that reloads everything from MongoDB (use after editing data in Atlas directly).
+    "STORE_INSTANCE": "main-2",
     "NODE_ENV": "production",
     "TRUST_PROXY": "true",
     "API_PREFIX": "/api/v1",

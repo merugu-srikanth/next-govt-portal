@@ -13,6 +13,8 @@ import { JsonStore } from '../src/utils/json-store';
 interface Env {
   PORTAL_API: DurableObjectNamespace<PortalApi>;
   UPLOADS: R2Bucket;
+  /** Name of the API instance. Change it (wrangler vars) to start a fresh one that reloads all data from MongoDB. */
+  STORE_INSTANCE?: string;
   [name: string]: unknown;
 }
 
@@ -68,7 +70,7 @@ export default {
     headers.set('x-forwarded-for', request.headers.get('cf-connecting-ip') || '0.0.0.0');
     headers.set('x-forwarded-proto', url.protocol.replace(':', ''));
 
-    const stub = env.PORTAL_API.get(env.PORTAL_API.idFromName('main'), { locationHint: 'apac' });
+    const stub = env.PORTAL_API.get(env.PORTAL_API.idFromName(env.STORE_INSTANCE || 'main'), { locationHint: 'apac' });
     return stub.fetch(new Request(request, { headers }));
   }
 };
