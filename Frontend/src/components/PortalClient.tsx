@@ -131,24 +131,35 @@ export default function PortalClient({
           }, ${theme.tickerBgStart || '#0b2545'})`
         }}
       >
-        <div className="max-w-[1440px] mx-auto flex items-center gap-3 overflow-x-auto no-scrollbar">
-          <div className="flex items-center gap-1.5 bg-rose-600 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0 shadow-xs">
-            <span className="w-1.5 h-1.5 rounded-full bg-white" />
+        <div className="max-w-[1440px] mx-auto flex items-center gap-3">
+          {/* The label stays in place; the headlines scroll past it. */}
+          <div className="flex items-center gap-1.5 bg-rose-600 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0 shadow-xs relative z-10">
+            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
             <span>LATEST</span>
           </div>
-          <div className="flex items-center gap-4 text-[11px] sm:text-xs font-medium text-blue-50 whitespace-nowrap">
-            {tickerJobs.map((job) => (
-              <Link
-                key={job.id}
-                href={`/jobs/${job.slug}`}
-                className="hover:text-amber-300 transition flex items-center gap-1"
-              >
-                <span className="text-amber-300 font-bold">•</span>
-                <span>
-                  {job.title} ({job.totalVacancies.toLocaleString('en-IN')} Posts)
-                </span>
-              </Link>
-            ))}
+          <div className="ticker-viewport flex-1 min-w-0 overflow-hidden">
+            <div
+              className="ticker-track flex w-max items-center text-[11px] sm:text-xs font-medium text-blue-50 whitespace-nowrap"
+              style={{ animationDuration: `${Math.max(20, tickerJobs.length * 7)}s` }}
+            >
+              {[0, 1].map((copy) => (
+                <div key={copy} className="flex items-center gap-6 pr-6" aria-hidden={copy === 1 ? true : undefined}>
+                  {tickerJobs.map((job) => (
+                    <Link
+                      key={`${copy}-${job.id}`}
+                      href={`/jobs/${job.slug}`}
+                      tabIndex={copy === 1 ? -1 : undefined}
+                      className="hover:text-amber-300 transition flex items-center gap-1"
+                    >
+                      <span className="text-amber-300 font-bold">•</span>
+                      <span>
+                        {job.title} ({job.totalVacancies.toLocaleString('en-IN')} Posts)
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -164,6 +175,7 @@ export default function PortalClient({
             totalJobs={initialJobs.length}
             totalVacancies={totalVacancies}
             totalStates={totalStatesCount}
+            jobs={initialJobs}
           />
 
           <BrowseByState

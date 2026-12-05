@@ -3,13 +3,15 @@
 import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Building2, BookOpen, CheckCircle, Flame } from 'lucide-react';
-import IndiaMapGraphic from './IndiaMapGraphic';
+import IndiaStateMap from './IndiaStateMap';
+import { JobNotification } from '@/types/job';
 import { useSiteSettings } from './SiteSettingsProvider';
 
 interface DashboardHeroProps {
   totalJobs?: number;
   totalVacancies?: number;
   totalStates?: number;
+  jobs?: JobNotification[];
 }
 
 const TAG_THEMES: Record<string, { style: string; dot: string }> = {
@@ -24,13 +26,14 @@ const TAG_THEMES: Record<string, { style: string; dot: string }> = {
 export default function DashboardHero({
   totalJobs = 0,
   totalVacancies = 0,
-  totalStates = 0
+  totalStates = 0,
+  jobs = []
 }: DashboardHeroProps) {
   const { settings } = useSiteSettings();
   const { hero, theme } = settings;
 
   return (
-    <div className="relative overflow-hidden bg-gradient-to-br from-blue-50/95 via-sky-50/80 to-amber-50/50 rounded-2xl border border-blue-200/90 p-4 sm:p-6 shadow-xs">
+    <div className="relative overflow-hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-2xs">
       <div
         className="absolute top-0 left-0 right-0 h-1"
         style={{
@@ -55,16 +58,9 @@ export default function DashboardHero({
           </div>
 
           <div>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight leading-snug">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight leading-snug">
               {hero.titlePrefix} <br className="hidden sm:inline" />
-              <span
-                className="text-transparent bg-clip-text"
-                style={{
-                  backgroundImage: `linear-gradient(90deg, ${theme.primaryBlue}, #4f46e5, ${theme.accentGreen})`
-                }}
-              >
-                {hero.titleHighlight}
-              </span>
+              <span style={{ color: theme.primaryBlue }}>{hero.titleHighlight}</span>
             </h1>
             <p className="mt-1 text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
               {hero.subtitle}
@@ -142,7 +138,7 @@ export default function DashboardHero({
         </div>
 
         <div className="flex flex-col items-center justify-center lg:col-span-5 xl:col-span-4">
-          <IndiaMapGraphic />
+          <IndiaStateMap jobs={jobs} />
         </div>
       </div>
     </div>

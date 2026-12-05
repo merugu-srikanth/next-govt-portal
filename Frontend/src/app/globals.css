@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* The main blue used across the site follows the "Primary Blue" colour set in the admin panel (Site Settings → Theme). */
+@theme inline {
+  --color-blue-500: color-mix(in srgb, var(--primary-blue) 82%, white);
+  --color-blue-600: var(--primary-blue);
+  --color-blue-700: color-mix(in srgb, var(--primary-blue) 85%, black);
+  --color-blue-800: color-mix(in srgb, var(--primary-blue) 70%, black);
+}
+
 :root {
   --primary-navy: #0b2545;
   --primary-blue: #1d4ed8;
@@ -250,3 +258,23 @@ body {
 .rich-text a { color: #1d4ed8; text-decoration: underline; }
 .rich-text table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; }
 .rich-text td, .rich-text th { border: 1px solid #e2e8f0; padding: 0.35rem 0.5rem; }
+
+/* Latest-jobs ticker: the list is rendered twice and slides left by one copy, so it loops without a gap. */
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.ticker-track {
+  animation: ticker-scroll 40s linear infinite;
+}
+
+.ticker-viewport:hover .ticker-track,
+.ticker-viewport:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none; }
+  .ticker-viewport { overflow-x: auto; }
+}

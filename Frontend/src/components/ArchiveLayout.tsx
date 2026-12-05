@@ -20,6 +20,7 @@ import JobCardRow from './JobCardRow';
 import EditorialGuideSection, { EditorialGuideData } from './EditorialGuideSection';
 import { JobNotification } from '@/types/job';
 import { normalizePath } from '@/lib/site-config';
+import { MAP_STATES, findMapState, jobInState } from '@/lib/india-states';
 
 interface ArchiveLayoutProps {
   title: string;
@@ -31,6 +32,9 @@ interface ArchiveLayoutProps {
   relatedTaxonomies?: Array<{ label: string; href: string }>;
   editorialGuide: EditorialGuideData;
   emptyStateMessage?: string;
+  /** Show a State / UT filter; initialState is a state slug (from ?state=). */
+  showStateFilter?: boolean;
+  initialState?: string;
 }
 
 export default function ArchiveLayout({
@@ -41,11 +45,44 @@ export default function ArchiveLayout({
   jobs,
   relatedTaxonomies,
   editorialGuide,
-  emptyStateMessage
+  emptyStateMessage,
+  showStateFilter = false,
+  initialState = ''
 }: ArchiveLayoutProps) {
   const [filterQuery, setFilterQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [stateFilter, setStateFilter] = useState(
+    MAP_STATES.some((m) => m.slug === initialState) ? initialState : ''
+  );
+
+  /** States named in these notifications, with how many name each. */
+  const stateOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const job of jobs) {
+      const seen = new Set<string>();
+      for (const name of job.state || []) {
+        const st = findMapState(name);
+        if (st && !seen.has(st.slug)) {
+          seen.add(st.slug);
+          counts.set(st.slug, (counts.get(st.slug) || 0) + 1);
+        }
+      }
+    }
+    return MAP_STATES.map((m) => ({ ...m, count: counts.get(m.slug) || 0 })).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
+  }, [jobs]);
+
+  const selectedStateName = MAP_STATES.find((m) => m.slug === stateFilter)?.name;
+
+  const changeState = (slug: string) => {
+    setStateFilter(slug);
+    const url = new URL(window.location.href);
+    if (slug) url.searchParams.set('state', slug);
+    else url.searchParams.delete('state');
+    window.history.replaceState(null, '', url.toString());
+  };
 
   const totalVacancies = useMemo(() => {
     return jobs.reduce((acc, job) => acc + (job.totalVacancies || 0), 0);
@@ -67,9 +104,11 @@ export default function ArchiveLayout({
         job.postNames.some((p) => p.toLowerCase().includes(q)) ||
         job.qualifications.some((qual) => qual.toLowerCase().includes(q));
 
-      return matchesStatus && matchesQuery;
+      const matchesState = !stateFilter || jobInState(job, stateFilter);
+
+      return matchesStatus && matchesQuery && matchesState;
     });
-  }, [jobs, filterQuery, statusFilter]);
+  }, [jobs, filterQuery, statusFilter, stateFilter]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900">
@@ -166,6 +205,24 @@ export default function ArchiveLayout({
             )}
           </div>
 
+          {showStateFilter && (
+            <div className="w-full sm:w-56">
+              <select
+                value={stateFilter}
+                onChange={(e) => changeState(e.target.value)}
+                aria-label="Filter by State or UT"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:bg-white transition cursor-pointer"
+              >
+                <option value="">All States &amp; UTs</option>
+                {stateOptions.map((st) => (
+                  <option key={st.slug} value={st.slug}>
+                    {st.name} ({st.count})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end overflow-x-auto">
             <div className="flex items-center gap-1">
               {['All', 'Open', 'Upcoming', 'Closed'].map((status) => {
@@ -222,7 +279,7 @@ export default function ArchiveLayout({
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-              Tracked Notifications ({filteredJobs.length})
+              {selectedStateName ? `${selectedStateName} Notifications` : 'Tracked Notifications'} ({filteredJobs.length})
             </h2>
             <Link
               href="/govt-jobs"
@@ -254,15 +311,18 @@ export default function ArchiveLayout({
               </div>
               <p className="font-bold text-slate-800 text-sm">
                 {emptyStateMessage ||
-                  `No notifications match your current filter "${filterQuery || statusFilter}"`}
+                  (selectedStateName
+                    ? `No ${statusFilter === 'All' ? '' : statusFilter.toLowerCase() + ' '}notifications for ${selectedStateName} right now`
+                    : `No notifications match your current filter "${filterQuery || statusFilter}"`)}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                {(filterQuery || statusFilter !== 'All') && (
+                {(filterQuery || statusFilter !== 'All' || stateFilter) && (
                   <button
                     type="button"
                     onClick={() => {
                       setFilterQuery('');
                       setStatusFilter('All');
+                      changeState('');
                     }}
                     className="px-4 py-2 bg-blue-600 text-white font-bold text-xs rounded-xl hover:bg-blue-700 transition cursor-pointer"
                   >

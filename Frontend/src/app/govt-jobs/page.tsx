@@ -41,9 +41,16 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function GovtJobsPage() {
+export default async function GovtJobsPage({
+  searchParams
+}: {
+  searchParams: Promise<{ state?: string | string[] }>;
+}) {
+  const { state } = await searchParams;
+  const initialState = typeof state === 'string' ? state.toLowerCase().trim() : '';
   const [jobs, cmsPage, settings] = await Promise.all([
-    fetchPublicJobs({ status: 'Open', limit: 250 }),
+    // A state picked on the map shows all of that state's notifications; the plain page lists open ones.
+    fetchPublicJobs(initialState ? { limit: 250 } : { status: 'Open', limit: 250 }),
     fetchPublicPageBySlug('govt-jobs'),
     fetchPublicSettings()
   ]);
@@ -86,6 +93,8 @@ export default async function GovtJobsPage() {
         jobs={jobs}
         canonicalUrl={canonical}
         editorialGuide={guide}
+        showStateFilter
+        initialState={initialState}
         relatedTaxonomies={[
           { label: 'Bank Jobs', href: '/jobs-by-department/bank' },
           { label: 'Railways (RRB)', href: '/jobs-by-department/railway' },
