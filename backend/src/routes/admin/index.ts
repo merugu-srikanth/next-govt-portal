@@ -51,6 +51,10 @@ adminRouter.put('/jobs/:id', JobController.updateJob);
 adminRouter.patch('/jobs/:id/approval', reviewers, JobController.updateJobApproval);
 adminRouter.delete('/jobs/:id', superOnly, JobController.deleteJob);
 
+// Admit cards, results... found by the AI scraper, waiting for review
+adminRouter.get('/exam-update-inbox', IntegrationController.listUpdateInbox);
+adminRouter.patch('/exam-update-inbox/:id', reviewers, IntegrationController.decideUpdate);
+
 // AI writing assistant for editor fields (suggestions only; the job changes when the admin saves)
 adminRouter.get('/ai/status', AiAssistController.status);
 adminRouter.post('/ai/assist', aiAssistRateLimit, AiAssistController.assist);

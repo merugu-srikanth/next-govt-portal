@@ -191,7 +191,7 @@ export async function fetchPublicJobs(params?: {
   state?: string;
   status?: string;
   isWalkIn?: boolean;
-  update?: 'admitCard' | 'answerKey' | 'result' | 'syllabus';
+  update?: 'admitCard' | 'answerKey' | 'result' | 'syllabus' | 'interview';
   limit?: number;
 }): Promise<PublicJobNotification[]> {
   const sp = new URLSearchParams();

@@ -130,5 +130,5 @@ export interface JobUpdate {
   date?: string;
   note?: string;
 }
-export type UpdateKind = 'admitCard' | 'answerKey' | 'result' | 'syllabus';
+export type UpdateKind = 'admitCard' | 'answerKey' | 'result' | 'syllabus' | 'interview';
 export type JobUpdates = Partial<Record<UpdateKind, JobUpdate>>;

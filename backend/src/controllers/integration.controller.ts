@@ -5,6 +5,7 @@ import { AutomationModel } from '../models/automation.model';
 import { MarketingModel } from '../models/marketing.model';
 import { MastersModel } from '../models/masters.model';
 import { cleanText } from '../utils/sanitize';
+import { ExamUpdateInboxModel } from '../models/exam-update-inbox.model';
 
 const MAX_BATCH = 100;
 
@@ -44,6 +45,43 @@ export class IntegrationController {
     } catch (error) {
       next(error);
     }
+  }
+
+  /** POST /public/ingest/updates: admit card, result... found by the scraper. Waits for an admin in the AI updates inbox. */
+  public static async ingestUpdates(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const updates = req.body?.updates;
+      if (!Array.isArray(updates) || updates.length === 0 || updates.length > MAX_BATCH) {
+        ApiResponseView.badRequest(res, `body.updates must be an array of 1-${MAX_BATCH} records.`);
+        return;
+      }
+      const source = cleanText(req.body.source, 60) || String(res.locals.ingestKeyName);
+      const results = [];
+      for (const u of updates) results.push(await ExamUpdateInboxModel.receive(source, u && typeof u === 'object' ? u : {}));
+      ApiResponseView.success(res, { results }, undefined, `Processed ${results.length} updates`);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  public static listUpdateInbox(req: Request, res: Response): void {
+    const status = ['pending', 'approved', 'rejected'].includes(String(req.query.status)) ? String(req.query.status) : undefined;
+    ApiResponseView.success(res, ExamUpdateInboxModel.list(status));
+  }
+
+  public static decideUpdate(req: Request, res: Response): void {
+    const status = req.body?.status;
+    if (status !== 'approved' && status !== 'rejected') {
+      ApiResponseView.badRequest(res, 'status must be approved or rejected');
+      return;
+    }
+    const by = (req as Request & { user?: { email?: string } }).user?.email || 'admin';
+    const item = ExamUpdateInboxModel.decide(req.params.id, status, by, req.body?.jobId);
+    if (!item) {
+      ApiResponseView.error(res, 'Suggestion not found', 'NOT_FOUND', 404);
+      return;
+    }
+    ApiResponseView.success(res, item, undefined, status === 'approved' ? 'Approved' : 'Rejected');
   }
 
   public static getAutomation(_req: Request, res: Response): void {

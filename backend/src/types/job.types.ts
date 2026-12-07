@@ -74,7 +74,7 @@ export interface JobUpdate {
   note?: string;
 }
 
-export const UPDATE_KINDS = ['admitCard', 'answerKey', 'result', 'syllabus'] as const;
+export const UPDATE_KINDS = ['admitCard', 'answerKey', 'result', 'syllabus', 'interview'] as const;
 export type UpdateKind = (typeof UPDATE_KINDS)[number];
 export type JobUpdates = Partial<Record<UpdateKind, JobUpdate>>;
 

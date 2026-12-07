@@ -407,11 +407,12 @@ export interface JobUpdate {
   date?: string;
   note?: string;
 }
-export type UpdateKind = 'admitCard' | 'answerKey' | 'result' | 'syllabus';
+export type UpdateKind = 'admitCard' | 'answerKey' | 'result' | 'syllabus' | 'interview';
 export type JobUpdates = Partial<Record<UpdateKind, JobUpdate>>;
 export const UPDATE_KINDS: { key: UpdateKind; label: string }[] = [
   { key: 'admitCard', label: 'Admit card / Hall ticket' },
   { key: 'answerKey', label: 'Answer key' },
   { key: 'result', label: 'Result' },
-  { key: 'syllabus', label: 'Syllabus / Exam pattern' }
+  { key: 'syllabus', label: 'Syllabus / Exam pattern' },
+  { key: 'interview', label: 'Interview / DV schedule' }
 ];

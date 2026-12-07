@@ -5,6 +5,7 @@ import { jobService } from '../services/job.service';
 import { useAuth } from '../context/AuthContext';
 import { JobNotification, JobUpdates, UPDATE_KINDS, UpdateKind } from '../types';
 import { UpdatesEditor, statusChip } from '../components/UpdatesEditor';
+import { AiUpdatesInbox } from '../components/AiUpdatesInbox';
 import { buttonClass, inputClass } from '../components/form';
 import { SITE_URL } from '../config';
 
@@ -76,7 +77,9 @@ export const UpdatesPage: React.FC = () => {
         <p className="text-xs text-slate-500">Admit cards, answer keys, results and syllabus links of published jobs. Released links appear on the job page and on the website&apos;s admit card, answer key, result and syllabus pages.</p>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      {jobs && <AiUpdatesInbox jobs={jobs} canPublish={canPublish} onChanged={load} />}
+
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {UPDATE_KINDS.map((k) => (
           <button key={k.key} type="button" onClick={() => setFilter(`${k.key}:released`)} className="text-left bg-white rounded-2xl border border-slate-200 p-3 hover:border-slate-300 cursor-pointer">
             <p className="text-[11px] font-bold text-slate-500">{k.label}</p>
@@ -116,7 +119,7 @@ export const UpdatesPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {shown.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-slate-400">No jobs match.</td></tr>}
+              {shown.length === 0 && <tr><td colSpan={UPDATE_KINDS.length + 3} className="p-6 text-center text-slate-400">No jobs match.</td></tr>}
               {shown.map((j) => (
                 <React.Fragment key={j.id}>
                   <tr className="border-t border-slate-100 align-top">
@@ -134,7 +137,7 @@ export const UpdatesPage: React.FC = () => {
                   </tr>
                   {openId === j.id && (
                     <tr className="bg-slate-50/60">
-                      <td colSpan={7} className="p-3 space-y-3">
+                      <td colSpan={UPDATE_KINDS.length + 3} className="p-3 space-y-3">
                         <UpdatesEditor value={draft} onChange={setDraft} />
                         <div className="flex gap-2 justify-end">
                           <button type="button" className={buttonClass.plain} onClick={() => setOpenId(null)}>Cancel</button>

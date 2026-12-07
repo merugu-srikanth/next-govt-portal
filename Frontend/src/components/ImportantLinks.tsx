@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, CalendarDays, ClipboardCheck, ExternalLink, FileDown, Globe, ShieldAlert, Ticket, Trophy } from 'lucide-react';
+import { BookOpen, CalendarDays, Users, ClipboardCheck, ExternalLink, FileDown, Globe, ShieldAlert, Ticket, Trophy } from 'lucide-react';
 import { JobNotification, JobUpdate, UpdateKind } from '@/types/job';
 import { formatDate, hostName } from '@/lib/job-format';
 
@@ -20,8 +20,12 @@ const UPDATE_ROWS: { kind: UpdateKind; title: string; icon: React.ElementType; a
   { kind: 'admitCard', title: 'Admit card / Hall ticket', icon: Ticket, action: 'Download', pending: 'Not released yet' },
   { kind: 'answerKey', title: 'Answer key', icon: ClipboardCheck, action: 'View', pending: 'Coming soon' },
   { kind: 'result', title: 'Result', icon: Trophy, action: 'Check result', pending: 'Not released yet' },
-  { kind: 'syllabus', title: 'Syllabus / Exam pattern', icon: BookOpen, action: 'View', pending: 'Not available yet' }
+  { kind: 'syllabus', title: 'Syllabus / Exam pattern', icon: BookOpen, action: 'View', pending: 'Not available yet' },
+  { kind: 'interview', title: 'Interview / Document verification', icon: Users, action: 'View schedule', pending: 'Not announced yet' }
 ];
+
+/** Not every recruitment has these, so they are shown only once the team adds them. */
+const ONLY_WHEN_SET = new Set<UpdateKind>(['interview']);
 
 function updateRow(u: JobUpdate | undefined, base: (typeof UPDATE_ROWS)[number]): Row {
   // Rows the team has not set yet still tell visitors where things stand
@@ -62,7 +66,7 @@ export default function ImportantLinks({ job }: { job: JobNotification }) {
       highlight: Boolean(job.examDate),
       detail: job.examDate ? 'As announced by the recruiting organisation; it can change.' : 'Will be updated here once the organisation announces it.'
     },
-    ...UPDATE_ROWS.filter((r) => job.updates?.[r.kind]?.status !== 'not_applicable').map((r) => updateRow(job.updates?.[r.kind], r))
+    ...UPDATE_ROWS.filter((r) => job.updates?.[r.kind]?.status !== 'not_applicable' && (job.updates?.[r.kind] || !ONLY_WHEN_SET.has(r.kind))).map((r) => updateRow(job.updates?.[r.kind], r))
   ];
 
   return (
