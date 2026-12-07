@@ -21,6 +21,8 @@ import { integrationService } from '../services/integration.service';
 import { SITE_URL } from '../config';
 import { DeleteConfirmModal } from '../components/DeleteConfirmModal';
 import { BulkUploadModal } from '../components/BulkUploadModal';
+import { ExcelButton } from '../components/ExcelButton';
+import { exportJobs } from '../lib/exports';
 
 export const JobsPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -230,6 +232,17 @@ export const JobsPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <ExcelButton
+            title="All jobs matching the filters above (every page), with every field"
+            onExport={() =>
+              exportJobs({
+                query: searchQuery.trim() || undefined,
+                department: department === 'All Departments' ? undefined : department,
+                status: status === 'All' ? undefined : status,
+                approvalStatus: approvalFilter
+              })
+            }
+          />
           <button
             type="button"
             onClick={() => setIsBulkOpen(true)}

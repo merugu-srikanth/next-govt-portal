@@ -6,6 +6,8 @@ import { DuplicateWarning } from '../components/DuplicateWarning';
 import { useAuth } from '../context/AuthContext';
 import { ApprovalStatus, JobNotification } from '../types';
 import { buttonClass, inputClass } from '../components/form';
+import { ExcelButton } from '../components/ExcelButton';
+import { exportJobs } from '../lib/exports';
 
 type View = 'pending' | 'duplicates' | 'updates' | 'draft' | 'approved' | 'rejected';
 const VIEWS: Array<[View, string]> = [
@@ -72,7 +74,10 @@ export const AiInboxPage: React.FC = () => {
             Jobs received from the AI scraping tool. Nothing here is public until an admin approves it.
           </p>
         </div>
-        <button type="button" className={`${buttonClass.plain} inline-flex items-center gap-1`} onClick={load}><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>
+        <div className="flex items-center gap-2">
+          <ExcelButton onExport={() => exportJobs({ origin: 'ai-scraper', approvalStatus: 'all' }, 'ai-inbox')} title="Every job received from the AI scraper, with every field" />
+          <button type="button" className={`${buttonClass.plain} inline-flex items-center gap-1`} onClick={load}><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>
+        </div>
       </div>
 
       {message && <div role="status" className="p-3 rounded-xl text-xs font-semibold border bg-blue-50 border-blue-200 text-blue-900">{message}</div>}

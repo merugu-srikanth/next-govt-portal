@@ -11,6 +11,8 @@ export interface JobFilterParams {
   page?: number;
   limit?: number;
   sortBy?: string;
+  /** Every field of each job (used by the Excel download). */
+  full?: boolean;
 }
 
 export const jobService = {
@@ -25,6 +27,7 @@ export const jobService = {
     if (params.page) searchParams.append('page', params.page.toString());
     if (params.limit) searchParams.append('limit', params.limit.toString());
     if (params.sortBy) searchParams.append('sortBy', params.sortBy);
+    if (params.full) searchParams.append('full', '1');
 
     const qs = searchParams.toString();
     const endpoint = `/admin/jobs${qs ? `?${qs}` : ''}`;

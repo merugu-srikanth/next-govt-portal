@@ -81,7 +81,11 @@ export class JobController {
     try {
       const filters = JobController.buildFilters(req, false);
       const { jobs, meta } = await JobService.getJobs(filters);
-      const renderedJobs = JobView.renderList(jobs);
+      // full=1: every field of each job (Excel download); otherwise the lighter list view
+      const renderedJobs =
+        req.query.full === '1'
+          ? jobs.map((j) => ({ ...JobView.renderDetail(j), structuredData: undefined }))
+          : JobView.renderList(jobs);
 
       ApiResponseView.success(
         res,

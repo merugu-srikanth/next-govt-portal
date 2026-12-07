@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { BellRing, Mail, CheckCircle2, ShieldAlert, RefreshCw } from 'lucide-react';
 import { subscriptionService } from '../services/subscription.service';
 import { JobAlertSubscription } from '../types';
+import { ExcelButton } from '../components/ExcelButton';
+import { exportSubscribers } from '../lib/exports';
 
 export const SubscribersPage: React.FC = () => {
   const [subscribers, setSubscribers] = useState<JobAlertSubscription[]>([]);
@@ -36,6 +38,8 @@ export const SubscribersPage: React.FC = () => {
             Aspirants registered to receive automated recruitment email notifications
           </p>
         </div>
+
+        <ExcelButton onExport={exportSubscribers} />
 
         <button
           type="button"

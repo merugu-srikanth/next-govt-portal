@@ -16,6 +16,8 @@ import {
 import { stateService } from '../services/state.service';
 import { ApprovalStatus, StateInfo } from '../types';
 import { BulkUploadModal } from '../components/BulkUploadModal';
+import { ExcelButton } from '../components/ExcelButton';
+import { exportStates } from '../lib/exports';
 
 const REGIONS: StateInfo['region'][] = ['South', 'North', 'West', 'East', 'Central', 'North-East', 'UT'];
 
@@ -106,6 +108,7 @@ export const StatesPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <ExcelButton onExport={exportStates} />
           <button
             type="button"
             onClick={() => setIsBulkOpen(true)}

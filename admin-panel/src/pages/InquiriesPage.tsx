@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { MessageSquare, CheckCircle, Clock, Mail, RefreshCw } from 'lucide-react';
 import { contactService } from '../services/contact.service';
 import { ContactMessage } from '../types';
+import { ExcelButton } from '../components/ExcelButton';
+import { exportInquiries } from '../lib/exports';
 
 export const InquiriesPage: React.FC = () => {
   const [inquiries, setInquiries] = useState<ContactMessage[]>([]);
@@ -54,6 +56,7 @@ export const InquiriesPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          <ExcelButton onExport={exportInquiries} />
           {/* Tab Filter Pills */}
           <div className="p-1 bg-slate-200/80 rounded-xl flex items-center gap-1 text-xs">
             <button
