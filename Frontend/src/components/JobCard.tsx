@@ -18,11 +18,14 @@ import { useTodayEpochMs } from '@/lib/use-today';
 interface JobCardProps {
   job: JobNotification;
   viewMode?: 'grid' | 'list';
+  /** Small card for 4-per-row grids. */
+  compact?: boolean;
 }
 
 export default function JobCard({
   job,
-  viewMode = 'grid'
+  viewMode = 'grid',
+  compact = false
 }: JobCardProps) {
   const nowMs = useTodayEpochMs();
 
@@ -54,6 +57,103 @@ export default function JobCard({
 
   const accents = ['#1d4ed8', '#0f766e', '#7c3aed', '#be123c', '#b45309', '#0369a1'];
   const accent = accents[[...job.department].reduce((sum, c) => sum + c.charCodeAt(0), 0) % accents.length];
+
+  if (compact) {
+    const age = job.ageLimit?.split('(')[0].trim();
+    const salary = job.salary?.includes('₹') ? job.salary.split('+')[0].split('(')[0].trim() : job.salary;
+    const quals = job.qualifications || [];
+    // Long labels (e.g. "Defence/Police") do not fit the badge: use initials instead
+    const mark = job.logoText && job.logoText.length <= 5
+      ? job.logoText
+      : (job.logoText || job.department || job.organization || '?').split(/[\s/&-]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 3).toUpperCase();
+    return (
+      <article
+        style={{ borderTopColor: accent }}
+        className="group relative flex h-full flex-col rounded-2xl border border-t-4 border-slate-200/90 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-lg hover:shadow-blue-900/5"
+      >
+        <div className="flex items-center gap-2.5">
+          <div
+            style={{ backgroundColor: accent }}
+            className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl text-[11px] font-black tracking-wider text-white"
+            title={job.logoText}
+          >
+            {mark}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-slate-500" title={job.organization}>{job.organization}</p>
+            <div className="mt-0.5 flex items-center gap-1">
+              <span className="rounded-md border border-pink-200/80 bg-pink-50 px-1.5 py-px text-[10px] font-bold text-pink-700">{job.department}</span>
+              <span className={`rounded-md border px-1.5 py-px text-[10px] font-semibold ${getStatusBadge()}`}>{job.status}</span>
+            </div>
+          </div>
+        </div>
+
+        <Link href={`/jobs/${job.slug}`} className="mt-3 block transition group-hover:text-blue-700">
+          <h3 className="line-clamp-3 min-h-[3.75rem] text-[15px] font-bold leading-5 text-slate-900" title={job.title}>{job.title}</h3>
+        </Link>
+
+        <ul className="mt-3 space-y-1.5 text-xs text-slate-600">
+          <li className="flex items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+            <span className="truncate">{job.state.join(', ') || 'See notice'}</span>
+          </li>
+          <li className="flex items-center gap-1.5" title={job.ageLimit}>
+            <Clock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+            <span className="truncate">Age: {age || 'See notice'}</span>
+          </li>
+          {job.examDate && (
+            <li className="flex items-center gap-1.5 font-medium text-blue-700">
+              <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span className="truncate">Exam: {formatDate(job.examDate)}</span>
+            </li>
+          )}
+        </ul>
+
+        <div className="mt-3 flex flex-wrap gap-1">
+          {quals.slice(0, 2).map((q) => (
+            <span key={q} className="max-w-full truncate rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">{q}</span>
+          ))}
+          {quals.length > 2 && <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">+{quals.length - 2}</span>}
+          {job.isWalkIn && <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">Walk-in</span>}
+        </div>
+
+        <div className="mt-auto pt-3">
+          <div className="border-t border-slate-100 pt-3">
+            {salary && <p className="truncate text-sm font-bold text-slate-900" title={job.salary}>{salary}</p>}
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1 text-xs font-medium text-slate-500">
+                <Users className="h-3 w-3 text-slate-400" aria-hidden />
+                {job.totalVacancies ? `${job.totalVacancies.toLocaleString('en-IN')} posts` : 'Posts: see notice'}
+              </span>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${deadline.isUrgent ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}`}>
+                {deadline.text}
+              </span>
+            </div>
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            <Link
+              href={`/jobs/${job.slug}`}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-blue-700"
+            >
+              View Details <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+            <a
+              href={job.officialApplyUrl || job.officialNotificationPdf}
+              data-track="apply_click"
+              data-label={job.title}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-xl border border-slate-200 p-2.5 text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+              title={`Official apply portal for ${job.organization}`}
+              aria-label={`Apply online on official ${job.organization} website`}
+            >
+              <ExternalLink className="h-4 w-4" />
+            </a>
+          </div>
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article
