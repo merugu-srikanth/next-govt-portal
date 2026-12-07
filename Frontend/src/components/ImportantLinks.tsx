@@ -36,6 +36,31 @@ function updateRow(u: JobUpdate | undefined, base: (typeof UPDATE_ROWS)[number])
   return { title: base.title, icon: base.icon, pending: base.pending, detail: [u.note, when && `Expected ${when}`].filter(Boolean).join(' • ') };
 }
 
+const OFFICIAL_HOST = /(\.gov\.in|\.nic\.in|\.gov|\.ac\.in|\.edu\.in|\.res\.in|\.mil\.in|\.govt\.in|\.org\.in)$/i;
+
+/** The organisation's home page: as given, or the official site the notification PDF is hosted on. */
+function officialHome(job: JobNotification): { url?: string; derived: boolean } {
+  if (job.officialWebsite) return { url: job.officialWebsite, derived: false };
+  for (const link of [job.officialNotificationPdf, job.officialApplyUrl]) {
+    try {
+      const u = new URL(link || '');
+      if (OFFICIAL_HOST.test(u.hostname)) return { url: `${u.protocol}//${u.hostname}/`, derived: true };
+    } catch {
+      // not a usable address
+    }
+  }
+  return { derived: false };
+}
+
+/** How to apply when there is no online form: by email, by post / offline, or walk-in. */
+function applyMode(job: JobNotification): { label: string; detail: string } {
+  const text = [...(job.howToApply || []), job.descriptionHtml || '', job.overview || ''].join(' ').replace(/<[^>]+>/g, ' ');
+  if (job.isWalkIn) return { label: 'Walk-in interview', detail: 'No online form: attend on the given date with your documents.' };
+  if (/e-?mail|\[at\]|@[a-z0-9-]+\.(gov|nic|ac|org|com|in)\b/i.test(text)) return { label: 'Apply by email', detail: 'No online form: send the application by email. See How to apply and the official notice.' };
+  if (/\b(speed post|registered post|by post|post to|offline|in person|by hand|send (it|the application) to)\b/i.test(text)) return { label: 'Apply offline / by post', detail: 'No online form: send the application to the address in the notice. See How to apply.' };
+  return { label: 'See the official notice', detail: 'No online form link: the official notice explains how to apply.' };
+}
+
 /**
  * Official links and exam updates in one place, with the destination shown so visitors know where a click goes.
  * Anything not published yet says so instead of being left out.
@@ -46,19 +71,22 @@ export default function ImportantLinks({ job }: { job: JobNotification }) {
     .filter(Boolean)
     .join(', ');
 
+  const home = officialHome(job);
+  const mode = job.officialApplyUrl ? null : applyMode(job);
+
   const rows: Row[] = [
     {
-      title: closed ? 'Application page (applications closed)' : 'Apply online',
+      title: closed ? 'Application page (applications closed)' : mode ? 'How to apply' : 'Apply online',
       icon: ExternalLink,
       url: job.officialApplyUrl,
       action: closed ? 'Visit page' : 'Apply',
       track: 'apply_click',
       primary: !closed,
-      pending: 'Link not given in the notification',
-      detail: applyWindow
+      pending: mode?.label ?? '',
+      detail: mode ? [applyWindow, mode.detail].filter(Boolean).join(' • ') : applyWindow
     },
     { title: 'Official notification (PDF)', icon: FileDown, url: job.officialNotificationPdf, action: 'Open notice', track: 'pdf_click', pending: 'Not available' },
-    { title: 'Official website', icon: Globe, url: job.officialWebsite, action: 'Visit', track: 'website_click', pending: 'Not given in the notification' },
+    { title: 'Official website', icon: Globe, url: home.url, action: 'Visit', track: 'website_click', pending: 'Not available', detail: home.derived ? 'Where the official notification is published' : undefined },
     {
       title: 'Exam date',
       icon: CalendarDays,
