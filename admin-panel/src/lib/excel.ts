@@ -60,7 +60,7 @@ function tabName(name: string, used: Set<string>): string {
   return base;
 }
 
-/** The sheets in write-excel-file's format: bold header row, frozen, sensible column widths. */
+/** The sheets in write-excel-file's format: bold header row and sensible column widths. (Its frozen-row option makes files Excel has to repair, so it is not used.) */
 export function buildWorkbook(sheets: SheetSpec[]) {
   const used = new Set<string>();
   return sheets.map(({ name, rows: given }) => {
@@ -80,8 +80,7 @@ export function buildWorkbook(sheets: SheetSpec[]) {
       columns: (rows.length ? cols : ['x']).map((c) => {
         const longest = Math.max(label(c).length, ...rows.slice(0, 200).map((r) => String(cellValue(r[c]) ?? '').length));
         return { width: Math.min(60, Math.max(10, longest + 2)) };
-      }),
-      stickyRowsCount: rows.length ? 1 : 0
+      })
     };
   });
 }
