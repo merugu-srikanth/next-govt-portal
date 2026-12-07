@@ -99,6 +99,7 @@ export const JobsPage: React.FC = () => {
 
   const handleBulkApproval = async (nextStatus: ApprovalStatus) => {
     if (selectedIds.length === 0) return;
+    if (selectedIds.length > jobs.length && !window.confirm(`${nextStatus === 'approved' ? 'Approve' : 'Reject'} all ${selectedIds.length} selected jobs, including those on other pages?`)) return;
     try {
       const res = await jobService.bulkUpdateApproval(selectedIds, nextStatus);
       showToast(res.message || 'Done');
@@ -133,8 +134,36 @@ export const JobsPage: React.FC = () => {
     }
   };
 
+  /** Every job matching the current tab, search and filters, across all pages. */
+  const [selectingAll, setSelectingAll] = useState(false);
+  const selectAllMatching = async () => {
+    setSelectingAll(true);
+    try {
+      // The API returns at most 500 per page
+      const ids: string[] = [];
+      for (let page = 1; page <= 20; page++) {
+        const res = await jobService.getJobs({
+          query: searchQuery.trim() || undefined,
+          department: department === 'All Departments' ? undefined : department,
+          status: status === 'All' ? undefined : status,
+          approvalStatus: approvalFilter,
+          page,
+          limit: 500
+        });
+        ids.push(...res.data.map((j) => j.id));
+        if (!res.meta || page >= res.meta.totalPages) break;
+      }
+      setSelectedIds(ids);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not select all jobs');
+    } finally {
+      setSelectingAll(false);
+    }
+  };
+  const onThisPageOnly = selectedIds.length === jobs.length && jobs.length > 0 && jobs.every((j) => selectedIds.includes(j.id)) && (meta?.totalItems ?? 0) > jobs.length;
+
   const toggleSelectAll = () => {
-    if (selectedIds.length === jobs.length) {
+    if (jobs.length > 0 && jobs.every((j) => selectedIds.includes(j.id))) {
       setSelectedIds([]);
     } else {
       setSelectedIds(jobs.map((j) => j.id));
@@ -245,6 +274,23 @@ export const JobsPage: React.FC = () => {
         {selectedIds.length > 0 && (
           <div className="flex items-center gap-2 bg-blue-50 border border-blue-200 px-3.5 py-2 rounded-2xl text-xs">
             <span className="font-bold text-blue-900">{selectedIds.length} selected</span>
+            {onThisPageOnly && (
+              <button
+                type="button"
+                disabled={selectingAll}
+                onClick={selectAllMatching}
+                className="px-2 py-1 rounded-lg text-blue-700 hover:bg-blue-100 font-bold underline cursor-pointer disabled:opacity-60"
+              >
+                {selectingAll ? 'Selecting…' : `Select all ${meta?.totalItems}`}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="px-2 py-1 rounded-lg text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer"
+            >
+              Clear
+            </button>
             <button
               type="button"
               onClick={() => handleBulkApproval('approved')}
@@ -321,7 +367,7 @@ export const JobsPage: React.FC = () => {
                 <th className="py-3.5 px-4 w-8">
                   <input
                     type="checkbox"
-                    checked={jobs.length > 0 && selectedIds.length === jobs.length}
+                    checked={jobs.length > 0 && jobs.every((j) => selectedIds.includes(j.id))}
                     onChange={toggleSelectAll}
                     className="rounded border-slate-300"
                   />
