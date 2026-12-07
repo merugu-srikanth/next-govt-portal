@@ -18,6 +18,7 @@ import { stateService } from '../services/state.service';
 import { settingsService } from '../services/settings.service';
 import { ApprovalsQueueData } from '../types';
 import { ExcelButton } from '../components/ExcelButton';
+import { ExcelImportButton } from '../components/ExcelImportButton';
 import { exportReviewQueue } from '../lib/exports';
 
 export const ApprovalsPage: React.FC = () => {
@@ -108,6 +109,7 @@ export const ApprovalsPage: React.FC = () => {
 
         <div className="flex items-center gap-2 shrink-0">
           <ExcelButton onExport={exportReviewQueue} title="Every pending and rejected job (all pages), states, pages and settings" />
+          <ExcelImportButton onDone={fetchQueue} />
           <button
             type="button"
             onClick={fetchQueue}

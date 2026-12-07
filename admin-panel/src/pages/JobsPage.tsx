@@ -22,6 +22,7 @@ import { SITE_URL } from '../config';
 import { DeleteConfirmModal } from '../components/DeleteConfirmModal';
 import { BulkUploadModal } from '../components/BulkUploadModal';
 import { ExcelButton } from '../components/ExcelButton';
+import { ExcelImportButton } from '../components/ExcelImportButton';
 import { exportJobs } from '../lib/exports';
 
 export const JobsPage: React.FC = () => {
@@ -243,6 +244,7 @@ export const JobsPage: React.FC = () => {
               })
             }
           />
+          <ExcelImportButton onDone={fetchJobs} />
           <button
             type="button"
             onClick={() => setIsBulkOpen(true)}

@@ -9,6 +9,7 @@ import { AiUpdatesInbox } from '../components/AiUpdatesInbox';
 import { buttonClass, inputClass } from '../components/form';
 import { SITE_URL } from '../config';
 import { ExcelButton } from '../components/ExcelButton';
+import { ExcelImportButton } from '../components/ExcelImportButton';
 import { exportExamUpdates } from '../lib/exports';
 
 type Filter = 'all' | 'missing' | `${UpdateKind}:${'released' | 'not_released'}`;
@@ -79,7 +80,10 @@ export const UpdatesPage: React.FC = () => {
         <h1 className="text-lg font-black text-slate-900">Exam updates</h1>
         <p className="text-xs text-slate-500">Admit cards, answer keys, results and syllabus links of published jobs. Released links appear on the job page and on the website&apos;s admit card, answer key, result and syllabus pages.</p>
       </div>
-        <ExcelButton onExport={exportExamUpdates} title="Every job's exam updates and all AI suggestions, with every field" />
+        <span className="flex flex-wrap items-center gap-2">
+          <ExcelButton onExport={exportExamUpdates} title="Every job's exam updates and all AI suggestions, with every field" />
+          <ExcelImportButton onDone={load} />
+        </span>
       </div>
 
       {jobs && <AiUpdatesInbox jobs={jobs} canPublish={canPublish} onChanged={load} />}

@@ -119,6 +119,22 @@ function childRows(jobs: Row[], key: string): Row[] {
   return rows;
 }
 
+/** First tab of every job download: how to edit the file and upload it back. */
+const howToUpdateSheet: SheetSpec = {
+  name: 'How to update',
+  rows: [
+    'Edit the cells you want to change, save the file, then click "Update from Excel" in the admin panel (Jobs, Review Queue, AI Inbox or Exam updates).',
+    'You see every job and field that changes before anything is saved. Untick any job you do not want.',
+    'Saved edits go to the Review Queue. A live job stays online in its approved form until the edit is approved (admins can choose to publish straight away).',
+    'Keep the Id / Job Id columns as they are: rows are matched by Id. Do not rename tabs or column headings.',
+    'Summary, SEO and Exam updates: one row per job. Lists such as Post Names: separate items with a comma and a space.',
+    'Vacancies, Important dates, Fees, Age relaxation, Selection process, How to apply, FAQs: one row per item. Add a row (same Job Id, next No) to add an item; edit or delete rows to change the list.',
+    'To empty a whole list, clear its cell on the "All columns" tab. Deleting all rows of a job in a detail tab is treated as "not edited".',
+    'All columns: one row per job, lists of items as JSON. If you edit the same field on a detail tab too, the detail tab wins.',
+    'Not read back: All fields (key-value), Possible duplicates, quality, views, approval and other system columns.'
+  ].map((step, i) => ({ step: i + 1, howTo: step }))
+};
+
 const UPDATE_KEYS = ['admitCard', 'answerKey', 'result', 'syllabus', 'interview'];
 
 /** The complete workbook for jobs: summary first, then one tab per detail table. */
@@ -170,6 +186,7 @@ export function jobSheets(jobs: Row[]): SheetSpec[] {
   const seo = jobs.map((j) => ({ jobId: j.id, jobTitle: j.title, slug: j.slug, ...((j.seo as Row) ?? {}) }));
   const duplicates = childRows(jobs, 'possibleDuplicates');
   return [
+    howToUpdateSheet,
     { name: 'Summary', rows: summary },
     { name: 'Vacancies', rows: childRows(jobs, 'vacancyDetails') },
     { name: 'Important dates', rows: childRows(jobs, 'importantDates') },
