@@ -174,7 +174,14 @@ export default function Header({
     }
   };
 
-  const navItems = headerNav.map((item) => ({
+  // Exam update pages are always in the menu, whatever the saved nav holds
+  const EXAM_NAV = [
+    { label: 'Admit Card', href: '/admit-cards', icon: 'FileText' },
+    { label: 'Answer Key', href: '/answer-keys', icon: 'FileText' },
+    { label: 'Result', href: '/results', icon: 'FileText' },
+    { label: 'Syllabus', href: '/syllabus', icon: 'FileText' }
+  ];
+  const navItems = [...headerNav, ...EXAM_NAV.filter((e) => !headerNav.some((h) => h.href === e.href))].map((item) => ({
     ...item,
     iconComp: (item.icon && ICON_MAP[item.icon]) || Briefcase
   }));

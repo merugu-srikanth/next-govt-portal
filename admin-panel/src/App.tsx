@@ -18,6 +18,7 @@ import { BrandingThemePage } from './pages/BrandingThemePage';
 import { InquiriesPage } from './pages/InquiriesPage';
 import { SubscribersPage } from './pages/SubscribersPage';
 import { UsersPage } from './pages/UsersPage';
+import { UpdatesPage } from './pages/UpdatesPage';
 
 export const App: React.FC = () => {
   return (
@@ -41,6 +42,7 @@ export const App: React.FC = () => {
             <Route path="jobs/new" element={<JobEditorPage />} />
             <Route path="jobs/:id/edit" element={<JobEditorPage />} />
             <Route path="ai-inbox" element={<AiInboxPage />} />
+            <Route path="updates" element={<UpdatesPage />} />
             <Route path="marketing" element={<SuperAdminRoute><MarketingPage /></SuperAdminRoute>} />
             <Route path="integrations" element={<SuperAdminRoute><IntegrationsPage /></SuperAdminRoute>} />
             <Route path="states" element={<StatesPage />} />

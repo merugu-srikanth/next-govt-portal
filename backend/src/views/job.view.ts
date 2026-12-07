@@ -32,6 +32,8 @@ export class JobView {
       applyStartDate: job.applyStartDate,
       lastDateToApply: job.lastDateToApply,
       examDate: job.examDate,
+      officialWebsite: job.officialWebsite,
+      updates: job.updates,
       status: job.status,
       isWalkIn: job.isWalkIn,
       isFeatured: job.isFeatured,

@@ -6,7 +6,9 @@ import { checkQuality } from '../services/job-quality.service';
 import { JobNotification } from '../types/job.types';
 import { ApiResponseView } from '../views/api-response.view';
 import { JobView } from '../views/job.view';
-import { JobQueryFilters, JobStatus } from '../types/job.types';
+import { JobQueryFilters, JobStatus, UPDATE_KINDS, UpdateKind } from '../types/job.types';
+
+const UPDATE_KIND_SET = new Set<string>(UPDATE_KINDS);
 import { ApprovalStatus } from '../types/common.types';
 
 export class JobController {
@@ -32,6 +34,7 @@ export class JobController {
       maxSalary: req.query.maxSalary
         ? parseInt(req.query.maxSalary as string, 10)
         : undefined,
+      update: UPDATE_KIND_SET.has(String(req.query.update)) ? (req.query.update as UpdateKind) : undefined,
       sortBy: req.query.sortBy as
         | 'latest'
         | 'closing-soon'

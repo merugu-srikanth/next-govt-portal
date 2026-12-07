@@ -60,6 +60,7 @@ export interface JobNotification {
   district?: string;
   jobLocation?: string;
   officialWebsite?: string;
+  updates?: JobUpdates;
   marketing?: { focusKeyword?: string; shareMessage?: string; utmCampaign?: string };
   id: string;
   slug: string;
@@ -121,3 +122,13 @@ export interface FilterState {
   feeFilter: 'all' | 'free' | 'under500';
   sortBy: 'closing-soon' | 'newest' | 'vacancies' | 'salary';
 }
+
+export type UpdateStatus = 'not_released' | 'released' | 'not_applicable';
+export interface JobUpdate {
+  status: UpdateStatus;
+  url?: string;
+  date?: string;
+  note?: string;
+}
+export type UpdateKind = 'admitCard' | 'answerKey' | 'result' | 'syllabus';
+export type JobUpdates = Partial<Record<UpdateKind, JobUpdate>>;

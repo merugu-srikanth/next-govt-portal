@@ -16,7 +16,8 @@ import {
   Palette,
   Bot,
   Megaphone,
-  Plug
+  Plug,
+  CalendarCheck
 } from 'lucide-react';
 import { API_URL, SITE_URL } from '../config';
 import { useAuth } from '../context/AuthContext';
@@ -56,6 +57,7 @@ export const Sidebar: React.FC = () => {
       items: [
         { to: '/jobs', label: 'Jobs', icon: Briefcase },
         { to: '/ai-inbox', label: 'AI Inbox', icon: Bot },
+        { to: '/updates', label: 'Exam Updates', icon: CalendarCheck },
         { to: '/states', label: 'States & PSCs', icon: MapPin },
         { to: '/pages', label: 'Pages & Page SEO', icon: FileText }
       ]

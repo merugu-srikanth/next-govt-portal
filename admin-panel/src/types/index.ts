@@ -84,6 +84,7 @@ export interface JobNotification {
   jobLocation?: string;
   imageUrl?: string;
   officialWebsite?: string;
+  updates?: JobUpdates;
   walkInVenue?: string;
   walkInInterviewDate?: string;
   importantDates?: Array<{ event: string; date: string }>;
@@ -398,3 +399,19 @@ export interface ApiResponse<T = unknown> {
   };
   timestamp: string;
 }
+
+export type UpdateStatus = 'not_released' | 'released' | 'not_applicable';
+export interface JobUpdate {
+  status: UpdateStatus;
+  url?: string;
+  date?: string;
+  note?: string;
+}
+export type UpdateKind = 'admitCard' | 'answerKey' | 'result' | 'syllabus';
+export type JobUpdates = Partial<Record<UpdateKind, JobUpdate>>;
+export const UPDATE_KINDS: { key: UpdateKind; label: string }[] = [
+  { key: 'admitCard', label: 'Admit card / Hall ticket' },
+  { key: 'answerKey', label: 'Answer key' },
+  { key: 'result', label: 'Result' },
+  { key: 'syllabus', label: 'Syllabus / Exam pattern' }
+];

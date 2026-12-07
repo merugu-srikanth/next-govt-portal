@@ -1,41 +1,104 @@
 import React from 'react';
-import { ExternalLink, FileDown, Globe, ShieldAlert } from 'lucide-react';
-import { JobNotification } from '@/types/job';
-import { hostName } from '@/lib/job-format';
+import { BookOpen, CalendarDays, ClipboardCheck, ExternalLink, FileDown, Globe, ShieldAlert, Ticket, Trophy } from 'lucide-react';
+import { JobNotification, JobUpdate, UpdateKind } from '@/types/job';
+import { formatDate, hostName } from '@/lib/job-format';
 
-/** Official links with the destination shown, so visitors know where a click will take them. */
+type Row = {
+  title: string;
+  icon: React.ElementType;
+  url?: string;
+  action?: string;
+  track?: string;
+  primary?: boolean;
+  /** Shown instead of a button when there is no link yet. */
+  pending?: string;
+  highlight?: boolean;
+  detail?: string;
+};
+
+const UPDATE_ROWS: { kind: UpdateKind; title: string; icon: React.ElementType; action: string; pending: string }[] = [
+  { kind: 'admitCard', title: 'Admit card / Hall ticket', icon: Ticket, action: 'Download', pending: 'Not released yet' },
+  { kind: 'answerKey', title: 'Answer key', icon: ClipboardCheck, action: 'View', pending: 'Coming soon' },
+  { kind: 'result', title: 'Result', icon: Trophy, action: 'Check result', pending: 'Not released yet' },
+  { kind: 'syllabus', title: 'Syllabus / Exam pattern', icon: BookOpen, action: 'View', pending: 'Not available yet' }
+];
+
+function updateRow(u: JobUpdate | undefined, base: (typeof UPDATE_ROWS)[number]): Row {
+  // Rows the team has not set yet still tell visitors where things stand
+  if (!u) return { title: base.title, icon: base.icon, pending: 'Coming soon', detail: 'Will be added here once the organisation releases it.' };
+  const when = u.date ? formatDate(u.date) : '';
+  if (u.status === 'released' && u.url)
+    return { title: base.title, icon: base.icon, url: u.url, action: base.action, track: `${base.kind}_click`, detail: [when && `Released ${when}`, u.note].filter(Boolean).join(' • ') };
+  return { title: base.title, icon: base.icon, pending: base.pending, detail: [u.note, when && `Expected ${when}`].filter(Boolean).join(' • ') };
+}
+
+/**
+ * Official links and exam updates in one place, with the destination shown so visitors know where a click goes.
+ * Anything not published yet says so instead of being left out.
+ */
 export default function ImportantLinks({ job }: { job: JobNotification }) {
   const closed = job.status === 'Closed';
-  const links = [
-    { title: closed ? 'Application page (applications closed)' : 'Apply on the official website', url: job.officialApplyUrl, action: closed ? 'Visit page' : 'Apply', icon: ExternalLink, track: 'apply_click', primary: !closed },
-    { title: 'Official notification', url: job.officialNotificationPdf, action: 'Open notice', icon: FileDown, track: 'pdf_click', primary: false },
-    { title: 'Organisation website', url: job.officialWebsite, action: 'Visit', icon: Globe, track: 'website_click', primary: false }
-  ].filter((l) => Boolean(l.url));
+  const applyWindow = [job.applyStartDate && `Starts ${formatDate(job.applyStartDate)}`, job.lastDateToApply && `last date ${formatDate(job.lastDateToApply)}`]
+    .filter(Boolean)
+    .join(', ');
 
-  if (!links.length) return null;
+  const rows: Row[] = [
+    {
+      title: closed ? 'Application page (applications closed)' : 'Apply online',
+      icon: ExternalLink,
+      url: job.officialApplyUrl,
+      action: closed ? 'Visit page' : 'Apply',
+      track: 'apply_click',
+      primary: !closed,
+      pending: 'Link not given in the notification',
+      detail: applyWindow
+    },
+    { title: 'Official notification (PDF)', icon: FileDown, url: job.officialNotificationPdf, action: 'Open notice', track: 'pdf_click', pending: 'Not available' },
+    { title: 'Official website', icon: Globe, url: job.officialWebsite, action: 'Visit', track: 'website_click', pending: 'Not given in the notification' },
+    {
+      title: 'Exam date',
+      icon: CalendarDays,
+      pending: job.examDate ? formatDate(job.examDate) : 'To be announced',
+      highlight: Boolean(job.examDate),
+      detail: job.examDate ? 'As announced by the recruiting organisation; it can change.' : 'Will be updated here once the organisation announces it.'
+    },
+    ...UPDATE_ROWS.filter((r) => job.updates?.[r.kind]?.status !== 'not_applicable').map((r) => updateRow(job.updates?.[r.kind], r))
+  ];
 
   return (
     <div className="space-y-3">
       <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        {links.map(({ title, url, action, icon: Icon, track, primary }) => (
+        {rows.map(({ title, icon: Icon, url, action, track, primary, pending, highlight, detail }) => (
           <li key={title} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-[15px] font-semibold text-slate-900">{title}</p>
-              <p className="truncate text-xs text-slate-500">Opens {hostName(url)} in a new tab</p>
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="mt-0.5 rounded-xl bg-blue-50 p-2 text-blue-700"><Icon className="h-4 w-4" aria-hidden /></span>
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-slate-900">{title}</p>
+                {url ? (
+                  <p className="truncate text-xs text-slate-500">Opens {hostName(url)} in a new tab{detail ? ` • ${detail}` : ''}</p>
+                ) : (
+                  detail && <p className="text-xs text-slate-500">{detail}</p>
+                )}
+              </div>
             </div>
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              data-track={track}
-              data-label={job.title}
-              className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold ${
-                primary ? 'bg-blue-700 text-white hover:bg-blue-800' : 'border border-slate-300 text-slate-800 hover:bg-slate-50'
-              }`}
-            >
-              <Icon className="h-4 w-4" aria-hidden />
-              {action}
-            </a>
+            {url ? (
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                data-track={track}
+                data-label={job.title}
+                className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold ${
+                  primary ? 'bg-blue-700 text-white hover:bg-blue-800' : 'border border-slate-300 text-slate-800 hover:bg-slate-50'
+                }`}
+              >
+                {action}
+              </a>
+            ) : (
+              <span className={`inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl px-4 text-sm font-semibold ${highlight ? 'bg-blue-50 text-blue-900' : 'bg-slate-100 text-slate-500'}`}>
+                {pending}
+              </span>
+            )}
           </li>
         ))}
       </ul>

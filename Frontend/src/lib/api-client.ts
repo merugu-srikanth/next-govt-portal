@@ -191,6 +191,7 @@ export async function fetchPublicJobs(params?: {
   state?: string;
   status?: string;
   isWalkIn?: boolean;
+  update?: 'admitCard' | 'answerKey' | 'result' | 'syllabus';
   limit?: number;
 }): Promise<PublicJobNotification[]> {
   const sp = new URLSearchParams();
@@ -200,6 +201,7 @@ export async function fetchPublicJobs(params?: {
   if (params?.state) sp.set('state', params.state);
   if (params?.status) sp.set('status', params.status);
   if (params?.isWalkIn !== undefined) sp.set('isWalkIn', String(params.isWalkIn));
+  if (params?.update) sp.set('update', params.update);
   sp.set('limit', String(params?.limit || 250));
 
   const data = await fetchJson<PublicJobNotification[]>(`/public/jobs?${sp.toString()}`);

@@ -125,7 +125,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
     { id: 'selection', label: 'Selection process', show: job.selectionProcess.length > 0 },
     { id: 'apply', label: 'How to apply', show: true },
     { id: 'prepare', label: 'Preparation and documents', show: true },
-    { id: 'links', label: 'Official links', show: Boolean(job.officialApplyUrl || job.officialNotificationPdf) },
+    { id: 'links', label: 'Official links & updates', show: true },
     { id: 'faqs', label: 'FAQs', show: job.faqs.length > 0 }
   ].filter((s) => s.show);
   const has = (id: string) => sections.some((s) => s.id === id);
@@ -236,7 +236,11 @@ export default async function JobDetailPage({ params }: JobPageProps) {
               <p>
                 {job.notificationDate && <>Notified {formatDate(job.notificationDate)}</>}
                 {job.lastUpdated && <> • Updated {formatDate(job.lastUpdated)}</>}
-                {' '}• By {settings.branding.brandName} team • {readMinutes} min read
+                {' '}• By{' '}
+                <Link href="/team" rel="author" className="font-semibold text-slate-700 hover:text-blue-700 hover:underline">
+                  Govt Career Alerts Team
+                </Link>{' '}
+                • {readMinutes} min read
               </p>
               <JobActionsBar title={job.title} />
             </div>
@@ -443,7 +447,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
 
               {has('links') && (
                 <section id="links" className={section}>
-                  {title('links', 'Official links')}
+                  {title('links', 'Official links and exam updates')}
                   <ImportantLinks job={job} />
                 </section>
               )}

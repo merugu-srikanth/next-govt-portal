@@ -62,6 +62,22 @@ export interface FAQItem {
   answer: string;
 }
 
+export type UpdateStatus = 'not_released' | 'released' | 'not_applicable';
+
+/** An admit card, answer key, result or syllabus published by the recruiting body. */
+export interface JobUpdate {
+  status: UpdateStatus;
+  /** Official download or announcement page. */
+  url?: string;
+  /** Release date (YYYY-MM-DD). */
+  date?: string;
+  note?: string;
+}
+
+export const UPDATE_KINDS = ['admitCard', 'answerKey', 'result', 'syllabus'] as const;
+export type UpdateKind = (typeof UPDATE_KINDS)[number];
+export type JobUpdates = Partial<Record<UpdateKind, JobUpdate>>;
+
 export interface JobMarketing {
   focusKeyword?: string;
   shareMessage?: string;
@@ -170,6 +186,8 @@ export interface JobNotification {
   notificationPdfUrl?: string;
   officialApplyUrl: string;
   officialWebsite?: string;
+  /** Admit card, answer key, result and syllabus, each with its own status. */
+  updates?: JobUpdates;
   faqs: FAQItem[];
   isWalkIn?: boolean;
   isFeatured?: boolean;
@@ -204,6 +222,8 @@ export interface JobQueryFilters {
   isWalkIn?: boolean;
   minSalary?: number;
   maxSalary?: number;
+  /** Only jobs whose admit card, answer key, result or syllabus is released or awaited. */
+  update?: UpdateKind;
   sortBy?: 'latest' | 'closing-soon' | 'vacancies-desc' | 'popular';
   page?: number;
   limit?: number;

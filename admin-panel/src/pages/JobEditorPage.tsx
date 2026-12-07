@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, CheckCircle2, ExternalLink, XCircle } from 'lucide-react';
 import { jobService } from '../services/job.service';
 import { integrationService } from '../services/integration.service';
@@ -8,13 +8,14 @@ import { JobNotification, Masters } from '../types';
 import { Card, Field, Grid, LinesInput, RowsEditor, buttonClass, inputClass } from '../components/form';
 import { RichTextEditor } from '../components/RichTextEditor';
 import { DuplicateWarning } from '../components/DuplicateWarning';
+import { UpdatesEditor } from '../components/UpdatesEditor';
 import { SITE_URL } from '../config';
 import { AiJobContext, AiFieldProps } from '../components/AiTools';
 import { AiKind } from '../services/ai.service';
 
 type Draft = Partial<JobNotification>;
 
-const TABS = ['Basics', 'Dates', 'Vacancy & Pay', 'Eligibility', 'Fee & Selection', 'Links', 'Content', 'SEO', 'Marketing'] as const;
+const TABS = ['Basics', 'Dates', 'Vacancy & Pay', 'Eligibility', 'Fee & Selection', 'Links', 'Updates', 'Content', 'SEO', 'Marketing'] as const;
 type Tab = (typeof TABS)[number];
 
 const EMPTY: Draft = {
@@ -54,7 +55,8 @@ export const JobEditorPage: React.FC = () => {
 
   const [job, setJob] = useState<Draft>(EMPTY);
   const [masters, setMasters] = useState<Masters>({ departments: [], qualifications: [], orgTypes: [] });
-  const [tab, setTab] = useState<Tab>('Basics');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<Tab>(() => (TABS as readonly string[]).includes(params.get('tab') || '') ? (params.get('tab') as Tab) : 'Basics');
   const [loading, setLoading] = useState(Boolean(id));
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -377,6 +379,12 @@ export const JobEditorPage: React.FC = () => {
               <Field label="Notification PDF">{text('officialNotificationPdf', 'url', 'https://')}</Field>
               <Field label="Official website">{text('officialWebsite', 'url', 'https://')}</Field>
               <Field label="Image URL">{text('imageUrl', 'url', 'https://')}</Field>
+            </Card>
+          )}
+
+          {tab === 'Updates' && (
+            <Card title="Exam updates" hint="Admit card, answer key, result and syllabus links shown on the job page and on the website's update pages.">
+              <UpdatesEditor value={job.updates || {}} onChange={(v) => set('updates', v)} />
             </Card>
           )}
 

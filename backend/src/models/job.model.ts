@@ -1,8 +1,8 @@
-import { IngestMeta, JobNotification, JobQueryFilters, PossibleDuplicate, SourceEvent } from '../types/job.types';
+import { IngestMeta, JobNotification, JobQueryFilters, JobUpdates, PossibleDuplicate, SourceEvent, UPDATE_KINDS, UpdateStatus } from '../types/job.types';
 import { compareJobs, duplicateKeys, findPossibleDuplicates } from '../services/duplicate.service';
 import { AutomationModel } from './automation.model';
-import { cleanHtml, cleanUrl } from '../utils/sanitize';
-import { isPastDate, todayIST } from '../utils/dates';
+import { cleanHtml, cleanText, cleanUrl } from '../utils/sanitize';
+import { isPastDate, toIsoDate, todayIST } from '../utils/dates';
 import { checkQuality } from '../services/job-quality.service';
 import { ApprovalStatus, PaginationMeta, SeoMetadata } from '../types/common.types';
 import { SEED_JOBS } from '../data/seed-jobs';
@@ -27,7 +27,29 @@ function cleanInput(input: Partial<JobNotification>): Partial<JobNotification> {
   for (const key of HTML_FIELDS) if (key in out) out[key] = cleanHtml(out[key]);
   for (const key of URL_FIELDS) if (key in out) out[key] = cleanUrl(out[key]);
   if (Array.isArray(out.state)) out.state = canonicalStates(out.state as string[]);
+  if ('updates' in out) out.updates = cleanUpdates(out.updates);
   return out as Partial<JobNotification>;
+}
+
+const UPDATE_STATUSES = ['not_released', 'released', 'not_applicable'];
+
+/** Keeps only known update kinds; a released update needs a link. */
+function cleanUpdates(value: unknown): JobUpdates {
+  const out: JobUpdates = {};
+  if (!value || typeof value !== 'object') return out;
+  for (const kind of UPDATE_KINDS) {
+    const u = (value as Record<string, Record<string, unknown>>)[kind];
+    if (!u || typeof u !== 'object' || !UPDATE_STATUSES.includes(String(u.status))) continue;
+    const url = cleanUrl(u.url);
+    const status = (u.status === 'released' && !url ? 'not_released' : u.status) as UpdateStatus;
+    out[kind] = {
+      status,
+      ...(url ? { url } : {}),
+      ...(toIsoDate(u.date) ? { date: toIsoDate(u.date) } : {}),
+      ...(cleanText(u.note, 200) ? { note: cleanText(u.note, 200) } : {})
+    };
+  }
+  return out;
 }
 
 /** Closed is derived from the last date, so expired jobs never show as open. */
@@ -331,6 +353,21 @@ export class JobModel {
       result = result.filter((j) => Boolean(j.isWalkIn) === filters.isWalkIn);
     }
 
+    if (filters.update) {
+      const kind = filters.update;
+      const state = (j: JobNotification) => j.updates?.[kind]?.status;
+      result = result.filter((j) => state(j) === 'released' || state(j) === 'not_released');
+      // Released first, newest release first; awaited ones after, by exam date
+      result.sort((a, b) => {
+        const ra = state(a) === 'released' ? 0 : 1;
+        const rb = state(b) === 'released' ? 0 : 1;
+        if (ra !== rb) return ra - rb;
+        const da = a.updates?.[kind]?.date || a.examDate || a.notificationDate || '';
+        const db = b.updates?.[kind]?.date || b.examDate || b.notificationDate || '';
+        return ra === 0 ? db.localeCompare(da) : da.localeCompare(db);
+      });
+    }
+
     if (filters.minSalary !== undefined) {
       result = result.filter((j) => (j.minSalary || j.salaryNum || 0) >= (filters.minSalary || 0));
     }
@@ -338,7 +375,9 @@ export class JobModel {
       result = result.filter((j) => (j.maxSalary || j.salaryNum || Infinity) <= (filters.maxSalary || Infinity));
     }
 
-    switch (filters.sortBy) {
+    switch (filters.update ? 'none' : filters.sortBy) {
+      case 'none':
+        break;
       case 'closing-soon':
         result.sort(
           (a, b) =>
