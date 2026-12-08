@@ -13,6 +13,8 @@ export interface JobFilterParams {
   sortBy?: string;
   /** Every field of each job (used by the Excel download). */
   full?: boolean;
+  /** Exact number of posts; 0 = not stated. */
+  vacancies?: number;
 }
 
 export const jobService = {
@@ -28,6 +30,7 @@ export const jobService = {
     if (params.limit) searchParams.append('limit', params.limit.toString());
     if (params.sortBy) searchParams.append('sortBy', params.sortBy);
     if (params.full) searchParams.append('full', '1');
+    if (params.vacancies !== undefined) searchParams.append('vacancies', String(params.vacancies));
 
     const qs = searchParams.toString();
     const endpoint = `/admin/jobs${qs ? `?${qs}` : ''}`;
@@ -88,6 +91,22 @@ export const jobService = {
 
   async resolveIncoming(id: string, apply: boolean): Promise<ApiResponse<JobNotification>> {
     return api.post<JobNotification>(`/admin/jobs/${id}/incoming`, { apply });
+  },
+
+  /** How many jobs have each number of posts, for the same filters (without the posts filter). */
+  async getVacancyCounts(params: JobFilterParams = {}): Promise<ApiResponse<Array<{ vacancies: number; jobs: number }>>> {
+    const sp = new URLSearchParams();
+    if (params.query) sp.append('query', params.query);
+    if (params.department) sp.append('department', params.department);
+    if (params.status) sp.append('status', params.status);
+    if (params.approvalStatus) sp.append('approvalStatus', params.approvalStatus);
+    if (params.origin) sp.append('origin', params.origin);
+    return api.get<Array<{ vacancies: number; jobs: number }>>(`/admin/jobs/vacancy-counts?${sp.toString()}`);
+  },
+
+  /** Superadmin only: permanently deletes the given jobs. */
+  async bulkDeleteJobs(ids: string[]): Promise<ApiResponse<{ count: number }>> {
+    return api.post<{ count: number }>('/admin/jobs/bulk-delete', { ids });
   },
 
   async deleteJob(id: string): Promise<ApiResponse<{ id: string; deleted: boolean }>> {

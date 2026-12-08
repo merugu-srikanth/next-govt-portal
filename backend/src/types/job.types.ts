@@ -224,6 +224,8 @@ export interface JobQueryFilters {
   maxSalary?: number;
   /** Only jobs whose admit card, answer key, result or syllabus is released or awaited. */
   update?: UpdateKind;
+  /** Exact number of posts; 0 = not stated. */
+  vacancies?: number;
   sortBy?: 'latest' | 'closing-soon' | 'vacancies-desc' | 'popular';
   page?: number;
   limit?: number;

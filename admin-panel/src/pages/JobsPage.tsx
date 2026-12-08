@@ -23,6 +23,7 @@ import { DeleteConfirmModal } from '../components/DeleteConfirmModal';
 import { BulkUploadModal } from '../components/BulkUploadModal';
 import { ExcelButton } from '../components/ExcelButton';
 import { ExcelImportButton } from '../components/ExcelImportButton';
+import { useAuth } from '../context/AuthContext';
 import { exportJobs } from '../lib/exports';
 
 export const JobsPage: React.FC = () => {
@@ -44,6 +45,11 @@ export const JobsPage: React.FC = () => {
   const [status, setStatus] = useState('All');
   const [approvalFilter, setApprovalFilter] = useState<ApprovalStatus | 'all'>('all');
   const [currentPage, setCurrentPage] = useState(1);
+  const [posts, setPosts] = useState(''); // '' = any number of posts
+  const [postCounts, setPostCounts] = useState<Array<{ vacancies: number; jobs: number }>>([]);
+  const { user } = useAuth();
+  const isSuper = user?.role === 'superadmin';
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   // Selection for bulk approve/reject
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -58,14 +64,28 @@ export const JobsPage: React.FC = () => {
     if (searchParams.get('action') === 'new') navigate('/jobs/new', { replace: true });
   }, [searchParams, navigate]);
 
+  const baseFilters = () => ({
+    query: searchQuery.trim() || undefined,
+    department: department === 'All Departments' ? undefined : department,
+    status: status === 'All' ? undefined : status,
+    approvalStatus: approvalFilter
+  });
+
+  // Choices for the Posts dropdown: only the numbers the current list really has
+  useEffect(() => {
+    jobService
+      .getVacancyCounts(baseFilters())
+      .then((r) => setPostCounts(r.data || []))
+      .catch(() => setPostCounts([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, department, status, approvalFilter, currentPage]);
+
   const fetchJobs = async () => {
     setLoading(true);
     try {
       const res = await jobService.getJobs({
-        query: searchQuery.trim() || undefined,
-        department: department === 'All Departments' ? undefined : department,
-        status: status === 'All' ? undefined : status,
-        approvalStatus: approvalFilter,
+        ...baseFilters(),
+        vacancies: posts === '' ? undefined : Number(posts),
         page: currentPage,
         limit: 12
       });
@@ -81,7 +101,7 @@ export const JobsPage: React.FC = () => {
 
   useEffect(() => {
     fetchJobs();
-  }, [searchQuery, department, status, approvalFilter, currentPage]);
+  }, [searchQuery, department, status, approvalFilter, currentPage, posts]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -109,6 +129,25 @@ export const JobsPage: React.FC = () => {
       fetchJobs();
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (!selectedIds.length) return;
+    const typed = window.prompt(
+      `Permanently delete ${selectedIds.length} selected job(s)? This cannot be undone. Live jobs disappear from the website.\n\nType DELETE to confirm.`
+    );
+    if (typed?.trim().toUpperCase() !== 'DELETE') return;
+    setBulkDeleting(true);
+    try {
+      const res = await jobService.bulkDeleteJobs(selectedIds);
+      showToast(res.message || `Deleted ${res.data?.count ?? 0} jobs`);
+      setSelectedIds([]);
+      fetchJobs();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Delete failed');
+    } finally {
+      setBulkDeleting(false);
     }
   };
 
@@ -146,10 +185,8 @@ export const JobsPage: React.FC = () => {
       const ids: string[] = [];
       for (let page = 1; page <= 20; page++) {
         const res = await jobService.getJobs({
-          query: searchQuery.trim() || undefined,
-          department: department === 'All Departments' ? undefined : department,
-          status: status === 'All' ? undefined : status,
-          approvalStatus: approvalFilter,
+          ...baseFilters(),
+          vacancies: posts === '' ? undefined : Number(posts),
           page,
           limit: 500
         });
@@ -236,12 +273,7 @@ export const JobsPage: React.FC = () => {
           <ExcelButton
             title="All jobs matching the filters above (every page), with every field"
             onExport={() =>
-              exportJobs({
-                query: searchQuery.trim() || undefined,
-                department: department === 'All Departments' ? undefined : department,
-                status: status === 'All' ? undefined : status,
-                approvalStatus: approvalFilter
-              })
+              exportJobs({ ...baseFilters(), vacancies: posts === '' ? undefined : Number(posts) })
             }
           />
           <ExcelImportButton onDone={fetchJobs} />
@@ -320,6 +352,16 @@ export const JobsPage: React.FC = () => {
             >
               <XCircle className="w-3.5 h-3.5" /> Reject Selected
             </button>
+            {isSuper && (
+              <button
+                type="button"
+                disabled={bulkDeleting}
+                onClick={handleBulkDelete}
+                className="px-3 py-1 rounded-lg bg-slate-900 hover:bg-black text-white font-bold cursor-pointer inline-flex items-center gap-1 disabled:opacity-60"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> {bulkDeleting ? 'Deleting…' : 'Delete Selected'}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -370,6 +412,24 @@ export const JobsPage: React.FC = () => {
           <option value="Open">Open</option>
           <option value="Upcoming">Upcoming</option>
           <option value="Closed">Closed</option>
+        </select>
+
+        <select
+          value={posts}
+          onChange={(e) => {
+            setPosts(e.target.value);
+            setCurrentPage(1);
+          }}
+          title="Number of posts / vacancies"
+          className="px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">All post counts</option>
+          {postCounts.map((c) => (
+            <option key={c.vacancies} value={String(c.vacancies)}>
+              {c.vacancies === 0 ? 'Posts not stated' : `${c.vacancies.toLocaleString('en-IN')} post${c.vacancies === 1 ? '' : 's'}`} ({c.jobs} job{c.jobs === 1 ? '' : 's'})
+            </option>
+          ))}
+          {posts !== '' && !postCounts.some((c) => String(c.vacancies) === posts) && <option value={posts}>{posts} posts</option>}
         </select>
       </div>
 

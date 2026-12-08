@@ -41,9 +41,11 @@ adminRouter.post('/approvals/approve-all', superOnly, ApprovalsController.approv
 // ==========================================
 adminRouter.get('/jobs/taxonomies', JobController.getTaxonomies);
 adminRouter.get('/jobs', JobController.getAllJobs);
+adminRouter.get('/jobs/vacancy-counts', JobController.getVacancyCounts);
 adminRouter.get('/jobs/:slugOrId', JobController.getJobBySlugOrId);
 adminRouter.post('/jobs/bulk', JobController.bulkCreateJobs);
 adminRouter.post('/jobs/bulk-approval', reviewers, JobController.bulkUpdateApproval);
+adminRouter.post('/jobs/bulk-delete', superOnly, JobController.bulkDeleteJobs);
 adminRouter.post('/jobs', JobController.createJob);
 adminRouter.post('/jobs/:id/submit', JobController.submitJob);
 adminRouter.post('/jobs/:id/incoming', reviewers, JobController.resolveIncoming);

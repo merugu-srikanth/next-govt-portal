@@ -35,6 +35,10 @@ export class JobController {
         ? parseInt(req.query.maxSalary as string, 10)
         : undefined,
       update: UPDATE_KIND_SET.has(String(req.query.update)) ? (req.query.update as UpdateKind) : undefined,
+      vacancies:
+        req.query.vacancies !== undefined && req.query.vacancies !== '' && Number.isFinite(Number(req.query.vacancies))
+          ? Number(req.query.vacancies)
+          : undefined,
       sortBy: req.query.sortBy as
         | 'latest'
         | 'closing-soon'
@@ -93,6 +97,46 @@ export class JobController {
         meta,
         `Retrieved ${renderedJobs.length} recruitment notifications`
       );
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /admin/jobs/vacancy-counts: how many jobs have each number of posts (same filters as the list,
+   * without the vacancies filter), for the "Posts" dropdown.
+   */
+  public static async getVacancyCounts(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const filters = { ...JobController.buildFilters(req, false), vacancies: undefined, page: 1, limit: 500 };
+      const counts = new Map<number, number>();
+      for (let page = 1; page <= 100; page++) {
+        const { jobs, meta } = await JobService.getJobs({ ...filters, page });
+        for (const j of jobs) {
+          const n = Number(j.totalVacancies) || 0;
+          counts.set(n, (counts.get(n) || 0) + 1);
+        }
+        if (page >= meta.totalPages) break;
+      }
+      const data = [...counts.entries()].sort((a, b) => a[0] - b[0]).map(([vacancies, jobs]) => ({ vacancies, jobs }));
+      ApiResponseView.success(res, data, undefined, `${data.length} different post counts`);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /admin/jobs/bulk-delete (superadmin): permanently deletes the given jobs.
+   */
+  public static async bulkDeleteJobs(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const ids = (req.body as { ids?: unknown })?.ids;
+      if (!Array.isArray(ids) || ids.length === 0 || !ids.every((x) => typeof x === 'string')) {
+        ApiResponseView.badRequest(res, 'ids must be a non-empty array of job ids.');
+        return;
+      }
+      const count = await JobModel.bulkDelete(ids as string[]);
+      ApiResponseView.success(res, { count }, undefined, `Deleted ${count} job${count === 1 ? '' : 's'}`);
     } catch (error) {
       next(error);
     }

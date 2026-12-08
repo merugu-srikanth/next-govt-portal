@@ -20,12 +20,16 @@ import { ApprovalsQueueData } from '../types';
 import { ExcelButton } from '../components/ExcelButton';
 import { ExcelImportButton } from '../components/ExcelImportButton';
 import { exportReviewQueue } from '../lib/exports';
+import { useAuth } from '../context/AuthContext';
 
 export const ApprovalsPage: React.FC = () => {
   const [queue, setQueue] = useState<ApprovalsQueueData | null>(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
+  const [posts, setPosts] = useState(''); // '' = any number of posts
+  const { user } = useAuth();
+  const isSuper = user?.role === 'superadmin';
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -80,6 +84,17 @@ export const ApprovalsPage: React.FC = () => {
   const pendingPages = queue?.pending.pages || [];
   const pendingSettings = queue?.pending.settings || null;
   const aiJobs = pendingJobs.filter((j) => j.origin === 'ai-scraper');
+  // Posts dropdown: only the numbers the queue really has
+  const postCounts = [...pendingJobs.reduce((m, j) => m.set(Number(j.totalVacancies) || 0, (m.get(Number(j.totalVacancies) || 0) || 0) + 1), new Map<number, number>())].sort((a, b) => a[0] - b[0]);
+  const shownJobs = posts === '' ? pendingJobs : pendingJobs.filter((j) => (Number(j.totalVacancies) || 0) === Number(posts));
+  const allShownPicked = shownJobs.length > 0 && shownJobs.every((j) => picked.includes(j.id));
+  const deletePicked = () => {
+    const typed = window.prompt(`Permanently delete ${picked.length} selected job(s)? This cannot be undone.
+
+Type DELETE to confirm.`);
+    if (typed?.trim().toUpperCase() !== 'DELETE') return;
+    run(() => jobService.bulkDeleteJobs(picked));
+  };
   const ownJobs = pendingJobs.filter((j) => j.origin !== 'ai-scraper');
   const bulkCount = counts.totalPending - aiJobs.length;
 
@@ -226,16 +241,46 @@ export const ApprovalsPage: React.FC = () => {
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={posts}
+                onChange={(e) => {
+                  setPosts(e.target.value);
+                  setPicked([]);
+                }}
+                title="Number of posts / vacancies"
+                className="px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-white"
+              >
+                <option value="">All post counts</option>
+                {postCounts.map(([n, c]) => (
+                  <option key={n} value={String(n)}>
+                    {n === 0 ? 'Posts not stated' : `${n.toLocaleString('en-IN')} post${n === 1 ? '' : 's'}`} ({c} job{c === 1 ? '' : 's'})
+                  </option>
+                ))}
+              </select>
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                <input type="checkbox" checked={allShownPicked} onChange={(e) => setPicked(e.target.checked ? shownJobs.map((j) => j.id) : [])} />
+                Select all shown ({shownJobs.length})
+              </label>
               {aiJobs.length > 0 && (
+                <button type="button" onClick={() => setPicked(shownJobs.filter((j) => j.origin === 'ai-scraper').map((j) => j.id))}
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">
+                  Only AI
+                </button>
+              )}
+              {picked.length > 0 && (
                 <>
-                  <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-                    <input type="checkbox" checked={picked.length === aiJobs.length} onChange={(e) => setPicked(e.target.checked ? aiJobs.map((j) => j.id) : [])} />
-                    Select all AI ({aiJobs.length})
-                  </label>
-                  {picked.length > 0 && (
-                    <button type="button" onClick={() => window.confirm(`Approve and publish ${picked.length} selected AI job(s)?`) && run(() => jobService.bulkUpdateApproval(picked, 'approved'))}
-                      className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">
-                      Approve selected ({picked.length})
+                  <button type="button" onClick={() => window.confirm(`Approve and publish ${picked.length} selected job(s)?`) && run(() => jobService.bulkUpdateApproval(picked, 'approved'))}
+                    className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">
+                    Approve selected ({picked.length})
+                  </button>
+                  <button type="button" onClick={() => window.confirm(`Reject ${picked.length} selected job(s)?`) && run(() => jobService.bulkUpdateApproval(picked, 'rejected', 'Rejected by admin'))}
+                    className="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
+                    Reject selected
+                  </button>
+                  {isSuper && (
+                    <button type="button" onClick={deletePicked}
+                      className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold cursor-pointer">
+                      Delete selected
                     </button>
                   )}
                 </>
@@ -250,15 +295,13 @@ export const ApprovalsPage: React.FC = () => {
           </div>
 
           <div className="divide-y divide-slate-100">
-            {pendingJobs.map((job) => (
+            {shownJobs.map((job) => (
               <div key={job.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div>
                   <div className="flex items-center gap-2">
+                    <input type="checkbox" aria-label={`Select ${job.title}`} checked={picked.includes(job.id)} onChange={() => setPicked((s) => (s.includes(job.id) ? s.filter((x) => x !== job.id) : [...s, job.id]))} />
                     {job.origin === 'ai-scraper' && (
-                      <>
-                        <input type="checkbox" aria-label={`Select ${job.title}`} checked={picked.includes(job.id)} onChange={() => setPicked((s) => (s.includes(job.id) ? s.filter((x) => x !== job.id) : [...s, job.id]))} />
-                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">AI</span>
-                      </>
+                      <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">AI</span>
                     )}
                     <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold inline-flex items-center gap-1">
                       <Clock className="w-3 h-3" /> Pending

@@ -349,6 +349,10 @@ export class JobModel {
       result = result.filter((j) => j.status === filters.status);
     }
 
+    if (filters.vacancies !== undefined) {
+      result = result.filter((j) => (Number(j.totalVacancies) || 0) === filters.vacancies);
+    }
+
     if (filters.isWalkIn !== undefined) {
       result = result.filter((j) => Boolean(j.isWalkIn) === filters.isWalkIn);
     }
@@ -728,6 +732,18 @@ export class JobModel {
     }
     this.saveJobs(filtered);
     return true;
+  }
+
+  /** Deletes many jobs with one save. Returns how many were removed. */
+  public static async bulkDelete(ids: string[]): Promise<number> {
+    const wanted = new Set(ids);
+    const jobs = this.loadJobs();
+    const gone = jobs.filter((j) => wanted.has(j.id) || wanted.has(j.slug));
+    if (!gone.length) return 0;
+    // A deleted scraped job must not come back on the next send
+    for (const g of gone) if (g.ingest) AutomationModel.rememberDeleted(g.ingest.source, g.ingest.externalId);
+    this.saveJobs(jobs.filter((j) => !gone.includes(j)));
+    return gone.length;
   }
 
   public static async incrementViews(id: string): Promise<void> {
