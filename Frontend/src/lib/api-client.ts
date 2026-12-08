@@ -205,7 +205,31 @@ export async function fetchPublicJobs(params?: {
   sp.set('limit', String(params?.limit || 250));
 
   const data = await fetchJson<PublicJobNotification[]>(`/public/jobs?${sp.toString()}`);
-  return data || [];
+  return (data || []).map(slimJob);
+}
+
+/**
+ * Lists only show cards, so drop the long detail fields (tables, FAQs, HTML) before they are
+ * sent to the browser. Keeps list pages light; the job page fetches the full record.
+ */
+function slimJob(full: PublicJobNotification): PublicJobNotification {
+  const { links: _links, seo, ...job } = full as PublicJobNotification & { links?: unknown; seo?: { noIndex?: boolean } };
+  return {
+    ...job,
+    ...(seo?.noIndex ? { seo: { noIndex: true } } : {}),
+    overview: (job.overview || '').slice(0, 220),
+    importantDates: [],
+    vacancyDetails: [],
+    ageRelaxation: [],
+    feeDetails: [],
+    howToApply: [],
+    faqs: [],
+    selectionProcess: [],
+    eligibilityCriteria: { education: job.eligibilityCriteria?.education || '', nationality: '' },
+    descriptionHtml: undefined,
+    noteHtml: undefined,
+    marketing: undefined
+  };
 }
 
 export async function fetchPublicJobBySlug(
@@ -288,7 +312,7 @@ export function computeTaxonomies(jobs: PublicJobNotification[]) {
     })),
     qualifications: Array.from(qualificationsMap.entries()).map(([name, count]) => ({
       name,
-      slug: slugify(name),
+      slug: qualificationSlug(name),
       count
     })),
     states: Array.from(statesMap.entries()).map(([name, count]) => ({
@@ -315,12 +339,18 @@ export function filterByDepartment(jobs: PublicJobNotification[], deptSlug: stri
   return { name, jobs: matched };
 }
 
+/** Clean address for a qualification: "12th/10+2" → "12th-pass" (not "12th102"). */
+export function qualificationSlug(q: string): string {
+  const base = slugify(q.replace(/\s*\/?\s*10\s*\+\s*2\s*/gi, ' ').replace(/\s+/g, ' ').trim());
+  return /^(10th|12th|8th)$/.test(base) ? `${base}-pass` : base || slugify(q);
+}
+
 export function filterByQualification(jobs: PublicJobNotification[], qualSlug: string) {
   const norm = qualSlug.toLowerCase().trim();
-  const matched = jobs.filter((j) => (j.qualifications || []).some((q) => slugify(q) === norm));
+  const matched = jobs.filter((j) => (j.qualifications || []).some((q) => qualificationSlug(q) === norm));
   let name = norm.replace(/-/g, ' ');
   if (matched.length > 0) {
-    const found = matched[0].qualifications.find((q) => slugify(q) === norm);
+    const found = matched[0].qualifications.find((q) => qualificationSlug(q) === norm);
     if (found) name = found;
   }
   return { name, jobs: matched };

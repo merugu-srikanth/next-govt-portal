@@ -41,6 +41,7 @@ export default function AllStatesPageClient({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegion, setSelectedRegion] = useState('all');
   const [selectedStateForJobs, setSelectedStateForJobs] = useState<string>('all');
+  const [shownJobs, setShownJobs] = useState(20);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   // Filtered States list
@@ -435,12 +436,22 @@ export default function AllStatesPageClient({
                 </button>
               </div>
             ) : (
-              filteredJobs.map((job) => (
-                <JobCardRow
-                  key={job.id}
-                  job={job}
-                />
-              ))
+              <>
+                {filteredJobs.slice(0, shownJobs).map((job) => (
+                  <JobCardRow key={job.id} job={job} />
+                ))}
+                {filteredJobs.length > shownJobs && (
+                  <div className="flex justify-center pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShownJobs((n) => n + 20)}
+                      className="px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-50"
+                    >
+                      Show more jobs ({filteredJobs.length - shownJobs} more)
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </section>

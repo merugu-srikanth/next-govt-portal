@@ -52,6 +52,8 @@ export default function ArchiveLayout({
   const [filterQuery, setFilterQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  // Render a first batch only; keeps the page light. More cards on "Show more".
+  const [shown, setShown] = useState(24);
   const [stateFilter, setStateFilter] = useState(
     MAP_STATES.some((m) => m.slug === initialState) ? initialState : ''
   );
@@ -293,13 +295,13 @@ export default function ArchiveLayout({
           {filteredJobs.length > 0 ? (
             viewMode === 'grid' ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {filteredJobs.map((job) => (
+                {filteredJobs.slice(0, shown).map((job) => (
                   <JobCard key={job.id} job={job} compact />
                 ))}
               </div>
             ) : (
               <div className="space-y-2.5">
-                {filteredJobs.map((job) => (
+                {filteredJobs.slice(0, shown).map((job) => (
                   <JobCardRow key={job.id} job={job} />
                 ))}
               </div>
@@ -338,6 +340,9 @@ export default function ArchiveLayout({
               </div>
             </div>
           )}
+          {filteredJobs.length > shown && (
+            <ShowMoreJobs left={filteredJobs.length - shown} onClick={() => setShown((n) => n + 24)} />
+          )}
         </section>
 
         {/* Unique 1,000+ Word Humanized Guide & FAQs for this Category */}
@@ -346,6 +351,20 @@ export default function ArchiveLayout({
       </main>
 
       <Footer />
+    </div>
+  );
+}
+
+function ShowMoreJobs({ left, onClick }: { left: number; onClick: () => void }) {
+  return (
+    <div className="flex justify-center pt-4">
+      <button
+        type="button"
+        onClick={onClick}
+        className="px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-50"
+      >
+        Show more jobs ({left} more)
+      </button>
     </div>
   );
 }

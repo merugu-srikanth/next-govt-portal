@@ -1,4 +1,6 @@
+import { fitTitle } from '@/lib/seo-title';
 import { Metadata } from 'next';
+import { ogImages } from '@/lib/og';
 import {
   buildAbsoluteUrl,
   fetchPublicPageBySlug,
@@ -16,7 +18,12 @@ export async function buildCmsPageMetadata(
     fetchPublicPageBySlug(slug)
   ]);
 
-  const title = page?.seo?.metaTitle || fallbackTitle;
+  const brand = settings.branding.brandName;
+  const cmsTitle = page?.seo?.metaTitle;
+  const fitted = fitTitle(
+    cmsTitle && `${cmsTitle} | ${brand}`.length <= 60 ? cmsTitle : cmsTitle || fallbackTitle,
+    brand
+  );
   const description = page?.seo?.metaDescription || fallbackDescription;
   const canonical = buildAbsoluteUrl(
     settings.seo.siteUrl,
@@ -24,18 +31,18 @@ export async function buildCmsPageMetadata(
   );
 
   return {
-    title,
+    title: fitted.title,
     description,
     keywords: page?.seo?.keywords,
     alternates: { canonical },
     ...(page?.seo?.noIndex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
-      title: page?.seo?.ogTitle || `${title} | ${settings.branding.brandName}`,
+      title: page?.seo?.ogTitle || fitted.full,
       description: page?.seo?.ogDescription || description,
       url: canonical,
       siteName: settings.branding.brandName,
       type: 'website',
-      ...(page?.seo?.ogImage ? { images: [{ url: page.seo.ogImage }] } : {})
+      images: page?.seo?.ogImage ? [{ url: page.seo.ogImage }] : ogImages(settings)
     }
   };
 }

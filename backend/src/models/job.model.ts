@@ -150,6 +150,40 @@ function toSlug(text: string): string {
     .replace(/(^-|-$)/g, '');
 }
 
+/** Cuts a slug to max length at a hyphen, never mid-word. */
+function capSlug(slug: string, max = 80): string {
+  if (slug.length <= max) return slug;
+  const cut = slug.slice(0, max + 1);
+  const at = cut.lastIndexOf('-');
+  return (at > 20 ? cut.slice(0, at) : slug.slice(0, max)).replace(/-+$/, '');
+}
+
+function abbreviationOf(raw: Partial<JobNotification>): string {
+  const org = (raw.organization || '').trim();
+  return raw.orgAbbreviation || (org ? org.split(' ').map((w) => w[0]).join('').slice(0, 6) : '');
+}
+
+/**
+ * SEO-friendly job address: organisation + post + year,
+ * e.g. "nabfid-ceo-recruitment-2026". Removes cut-off endings such as "-p".
+ */
+function smartSlug(raw: Partial<JobNotification>, given?: string): string {
+  let base = toSlug(given || raw.title || '').replace(/(-[a-z])+$/, '');
+  const abbr = toSlug(abbreviationOf(raw));
+  if (abbr && !`-${base}-`.includes(`-${abbr}-`)) base = base ? `${abbr}-${base}` : abbr;
+  if (!/(^|-)20\d\d(-|$)/.test(base)) {
+    const year = (String(raw.lastDateToApply || raw.notificationDate || '').match(/20\d\d/) || [])[0] || String(new Date().getFullYear());
+    base = `${base}${/(^|-)recruitment(-|$)/.test(base) ? '' : '-recruitment'}-${year}`;
+  }
+  return capSlug(base.replace(/^-+/, ''));
+}
+
+/** Old generic or cut slugs ("assistant", "avp-it", "...-25-p") that deserve a better address. */
+function isWeakSlug(slug: string): boolean {
+  const core = slug.replace(/-\d+$/, '');
+  return core.split('-').filter(Boolean).length < 3 || /-[a-z]$/.test(slug);
+}
+
 /** True for titles such as "... for 44228 Gramin Dak Sevak Posts". */
 const statesPostCount = (title = '') => /\d[\d,]*\+?\s*(?:[a-z]+\s+){0,4}(?:posts?|vacanc(?:y|ies))\b/i.test(title);
 
@@ -197,10 +231,11 @@ function normalizeJobDefaults(
   forcePending = true
 ): JobNotification {
   const baseTitle = (raw.title || 'Untitled Govt Recruitment').trim();
-  let slug = toSlug(raw.slug || baseTitle) || `job-${Date.now()}`;
+  const wantedSlug = smartSlug(raw, raw.slug || baseTitle) || `job-${Date.now()}`;
+  let slug = wantedSlug;
   let suffix = 1;
   while (existingSlugs.has(slug)) {
-    slug = `${toSlug(raw.slug || baseTitle)}-${suffix++}`;
+    slug = `${wantedSlug}-${suffix++}`;
   }
   existingSlugs.add(slug);
 
@@ -281,7 +316,43 @@ function usedSlugs(jobs: JobNotification[]): Set<string> {
 }
 
 export class JobModel {
+  private static slugsTidied = false;
+
+  /** One-time: give generic / cut slugs a proper address; old ones keep redirecting. */
+  private static tidySlugs(jobs: JobNotification[]): void {
+    this.slugsTidied = true;
+    const used = usedSlugs(jobs);
+    let changed = false;
+    for (const job of jobs) {
+      if (!isWeakSlug(job.slug)) continue;
+      const wanted = smartSlug(job, job.title);
+      if (!wanted || wanted === job.slug || isWeakSlug(wanted)) continue;
+      let slug = wanted;
+      let n = 1;
+      while (used.has(slug)) slug = `${wanted}-${n++}`;
+      used.add(slug);
+      const old = job.slug;
+      job.previousSlugs = [...new Set([...(job.previousSlugs || []), old])].slice(-20);
+      job.slug = slug;
+      if (job.seo && (!job.seo.canonicalUrl || job.seo.canonicalUrl === `/jobs/${old}`)) job.seo.canonicalUrl = `/jobs/${slug}`;
+      const snap = job.publishedSnapshot;
+      if (snap && snap.slug === old) {
+        snap.slug = slug;
+        snap.previousSlugs = job.previousSlugs;
+        if (snap.seo && (!snap.seo.canonicalUrl || snap.seo.canonicalUrl === `/jobs/${old}`)) snap.seo.canonicalUrl = `/jobs/${slug}`;
+      }
+      changed = true;
+    }
+    if (changed) this.saveJobs(jobs);
+  }
+
   private static loadJobs(): JobNotification[] {
+    const jobs = this.readJobs();
+    if (!this.slugsTidied) this.tidySlugs(jobs);
+    return jobs;
+  }
+
+  private static readJobs(): JobNotification[] {
     return JsonStore.read<JobNotification[]>(JOBS_FILE, () => {
       const slugs = new Set<string>();
       return SEED_JOBS.map((job) =>

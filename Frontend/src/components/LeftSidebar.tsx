@@ -78,9 +78,9 @@ export default function LeftSidebar() {
           <StudentIllustration className="w-full h-full" />
         </div>
         <div>
-          <h4 className="font-extrabold text-slate-900 text-sm leading-tight">
+          <h2 className="font-extrabold text-slate-900 text-sm leading-tight">
             {hero.sidebarPromoTitle}
-          </h4>
+          </h2>
           <p className="font-bold text-slate-800 text-xs leading-tight">
             {hero.sidebarPromoSubtitle}
           </p>

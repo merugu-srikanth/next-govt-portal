@@ -1,4 +1,6 @@
+import { fitTitle } from '@/lib/seo-title';
 import React from 'react';
+import { ogImages } from '@/lib/og';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import {
@@ -29,7 +31,7 @@ export async function generateMetadata({ params }: QualificationPageProps): Prom
   const canonicalUrl = buildAbsoluteUrl(settings.seo.siteUrl, `/jobs-by-qualification/${qual}`);
 
   return {
-    title,
+    title: fitTitle(title, settings.branding.brandName).title,
     description,
     alternates: { canonical: canonicalUrl },
     openGraph: {
@@ -37,7 +39,7 @@ export async function generateMetadata({ params }: QualificationPageProps): Prom
       description,
       url: canonicalUrl,
       siteName: settings.branding.brandName,
-      type: 'website'
+      type: 'website', images: ogImages(settings)
     }
   };
 }

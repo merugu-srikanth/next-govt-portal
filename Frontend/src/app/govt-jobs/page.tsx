@@ -1,4 +1,6 @@
+import { fitTitle } from '@/lib/seo-title';
 import React from 'react';
+import { ogImages } from '@/lib/og';
 import { Metadata } from 'next';
 import {
   buildAbsoluteUrl,
@@ -19,24 +21,28 @@ export async function generateMetadata(): Promise<Metadata> {
     fetchPublicPageBySlug('govt-jobs')
   ]);
   const canonical = buildAbsoluteUrl(settings.seo.siteUrl, '/govt-jobs');
-  const title =
-    cmsPage?.seo?.metaTitle ||
-    'Latest Government Jobs 2026 – Apply Online for Active Sarkari Recruitments';
+  const brand = settings.branding.brandName;
+  const cmsTitle = cmsPage?.seo?.metaTitle;
+  const fitted = fitTitle(
+    cmsTitle && `${cmsTitle} | ${brand}`.length <= 60 ? cmsTitle : 'Latest Govt Jobs 2026 – Apply Online',
+    brand
+  );
+  const title = fitted.full;
   const description =
     cmsPage?.seo?.metaDescription ||
     'Browse verified Central and State government job notifications accepting online applications. Check eligibility, salary, exam dates, and official apply links.';
 
   return {
-    title,
+    title: fitted.title,
     description,
     keywords: cmsPage?.seo?.keywords,
     alternates: { canonical },
     openGraph: {
-      title: `${title} | ${settings.branding.brandName}`,
+      title,
       description,
       url: canonical,
       siteName: settings.branding.brandName,
-      type: 'website'
+      type: 'website', images: ogImages(settings)
     }
   };
 }

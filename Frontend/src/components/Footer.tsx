@@ -65,16 +65,16 @@ export default function Footer() {
             </div>
             <Link
               href="/job-alerts"
-              className="inline-flex items-center gap-1.5 mt-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold transition"
+              className="inline-flex items-center gap-1.5 mt-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold transition"
             >
               <BellRing className="w-3.5 h-3.5" /> Get Free Job Alerts
             </Link>
           </div>
 
           <div className="space-y-3">
-            <h4 className="text-sm font-semibold text-white uppercase tracking-wider">
+            <h2 className="text-sm font-semibold text-white uppercase tracking-wider">
               Recruitment Hubs
-            </h4>
+            </h2>
             <ul className="space-y-2 text-xs">
               {footer.hubLinks.map((link) => (
                 <li key={link.href}>
@@ -87,9 +87,9 @@ export default function Footer() {
           </div>
 
           <div className="space-y-3">
-            <h4 className="text-sm font-semibold text-white uppercase tracking-wider">
+            <h2 className="text-sm font-semibold text-white uppercase tracking-wider">
               Job Categories
-            </h4>
+            </h2>
             <ul className="space-y-2 text-xs">
               {footer.categoryLinks.map((link) => (
                 <li key={link.href}>
@@ -102,9 +102,9 @@ export default function Footer() {
           </div>
 
           <div className="space-y-3">
-            <h4 className="text-sm font-semibold text-white uppercase tracking-wider">
+            <h2 className="text-sm font-semibold text-white uppercase tracking-wider">
               Trust, Legal &amp; Policies
-            </h4>
+            </h2>
             <ul className="space-y-2 text-xs">
               {footer.policyLinks.map((link) => (
                 <li key={link.href}>
@@ -117,7 +117,7 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="pt-6 border-t border-slate-800 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="pt-6 border-t border-slate-800 text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p>© 2026 {branding.brandName}. {footer.copyrightText}</p>
           <div className="flex flex-wrap items-center gap-4">
             <span className="flex items-center gap-1 text-emerald-400 font-medium">

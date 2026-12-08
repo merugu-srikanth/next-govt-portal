@@ -1,4 +1,5 @@
 import React from 'react';
+import { ogImages } from '@/lib/og';
 import { Metadata } from 'next';
 import { buildAbsoluteUrl, fetchPublicJobs, fetchPublicSettings } from '@/lib/api-client';
 import ArchiveLayout from '@/components/ArchiveLayout';
@@ -11,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await fetchPublicSettings();
   const canonical = buildAbsoluteUrl(settings.seo.siteUrl, '/walk-in-jobs');
   return {
-    title: 'Walk-in Interview Govt Jobs 2026 – Direct Recruitment & PSU Apprenticeships',
+    title: 'Walk-in Interview Govt Jobs 2026',
     description:
       'Find direct walk-in interview government jobs and PSU apprentice openings in research labs, hospitals, and public sector enterprises without lengthy written exams.',
     alternates: { canonical },
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: 'Direct government walk-in interviews, apprenticeships, and document verification playbook.',
       url: canonical,
       siteName: settings.branding.brandName,
-      type: 'website'
+      type: 'website', images: ogImages(settings)
     }
   };
 }

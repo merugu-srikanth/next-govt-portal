@@ -4,7 +4,7 @@ import JobAlertsClient from '@/components/JobAlertsClient';
 import { buildCanonicalUrl } from '@/lib/site-config';
 
 export const metadata: Metadata = {
-  title: 'Free Govt Job Alerts on WhatsApp & Email',
+  title: 'Free Govt Job Alerts – WhatsApp & Email',
   description:
     'Activate free verified government job alerts. Choose your qualification, state and departments and get only matching jobs on WhatsApp and email. No spam.',
   alternates: {

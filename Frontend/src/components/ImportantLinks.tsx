@@ -127,7 +127,7 @@ export default function ImportantLinks({ job }: { job: JobNotification }) {
                 {action}
               </a>
             ) : (
-              <span className={`inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl px-4 text-sm font-semibold ${highlight ? 'bg-blue-50 text-blue-900' : 'bg-slate-100 text-slate-500'}`}>
+              <span className={`inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl px-4 text-sm font-semibold ${highlight ? 'bg-blue-50 text-blue-900' : 'bg-slate-100 text-slate-600'}`}>
                 {pending}
               </span>
             )}

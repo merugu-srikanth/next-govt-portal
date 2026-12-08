@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
       // Removed pages: their old addresses point to a live page instead of a 404
       { source: "/team", destination: "/about", permanent: true },
       { source: "/login", destination: "/job-alerts", permanent: true },
+      { source: "/jobs-by-qualification/12th102", destination: "/jobs-by-qualification/12th-pass", permanent: true },
       {
         source: "/:path*",
         has: [{ type: "host", value: "www.govtcareeralerts.com" }],

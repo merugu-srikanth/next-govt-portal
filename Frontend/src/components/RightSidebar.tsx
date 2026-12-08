@@ -96,7 +96,7 @@ export default function RightSidebar() {
               <Bell className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-extrabold text-slate-900 text-sm leading-none">Important Updates</h3>
+              <h2 className="font-extrabold text-slate-900 text-sm leading-none">Important Updates</h2>
               <span className="text-[10px] text-slate-400 font-medium">Approved live notices • Hover to pause</span>
             </div>
           </div>
@@ -172,7 +172,7 @@ export default function RightSidebar() {
           <div className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
             <Link2 className="w-4 h-4" />
           </div>
-          <h3 className="font-extrabold text-slate-900 text-sm">Quick Links</h3>
+          <h2 className="font-extrabold text-slate-900 text-sm">Quick Links</h2>
         </div>
 
         <div className="grid grid-cols-3 gap-2">
@@ -202,9 +202,9 @@ export default function RightSidebar() {
           <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <Mail className="w-4 h-4" />
           </div>
-          <h4 className="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug">
+          <h2 className="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug">
             Get Instant Job Alerts Directly to Your Email
-          </h4>
+          </h2>
         </div>
 
         {subscribed ? (

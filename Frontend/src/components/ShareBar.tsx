@@ -22,8 +22,8 @@ export default function ShareBar({ job, url }: { job: JobNotification; url: stri
   };
   const enc = encodeURIComponent;
   const targets = [
-    { label: 'WhatsApp', href: `https://wa.me/?text=${enc(`${message}\n${tagged('whatsapp')}`)}`, color: 'bg-emerald-600' },
-    { label: 'Telegram', href: `https://t.me/share/url?url=${enc(tagged('telegram'))}&text=${enc(message)}`, color: 'bg-sky-600' },
+    { label: 'WhatsApp', href: `https://wa.me/?text=${enc(`${message}\n${tagged('whatsapp')}`)}`, color: 'bg-emerald-800' },
+    { label: 'Telegram', href: `https://t.me/share/url?url=${enc(tagged('telegram'))}&text=${enc(message)}`, color: 'bg-sky-800' },
     { label: 'X', href: `https://twitter.com/intent/tweet?text=${enc(message)}&url=${enc(tagged('x'))}`, color: 'bg-slate-900' },
     { label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${enc(tagged('facebook'))}`, color: 'bg-blue-700' }
   ];

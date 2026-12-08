@@ -28,7 +28,7 @@ export default function JobCardRow({ job }: JobCardRowProps) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 min-w-0">
             {job.isNew && (
-              <span className="bg-[#ffe4e6] text-[#e11d48] text-[10px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 leading-none inline-flex items-center gap-1">
+              <span className="bg-[#ffe4e6] text-[#be123c] text-[10px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 leading-none inline-flex items-center gap-1">
                 New
               </span>
             )}
@@ -51,7 +51,7 @@ export default function JobCardRow({ job }: JobCardRowProps) {
                 {job.cadreTag}
               </span>
             )}
-            <span className="bg-[#ecfdf5] text-[#059669] border border-[#a7f3d0]/80 text-[10px] font-semibold px-2 py-0.5 rounded whitespace-nowrap shrink-0 leading-none">
+            <span className="bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0]/80 text-[10px] font-semibold px-2 py-0.5 rounded whitespace-nowrap shrink-0 leading-none">
               {job.orgType}
             </span>
             <span className="bg-[#eff6ff] text-[#2563eb] border border-[#bfdbfe]/80 text-[10px] font-semibold px-2 py-0.5 rounded whitespace-nowrap shrink-0 leading-none">

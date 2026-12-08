@@ -36,7 +36,28 @@ export default function IndiaStateMap({ jobs }: { jobs: JobNotification[] }) {
     [jobs]
   );
 
+  // The map library is heavy: load it on the visitor's first interaction (mouse, touch, scroll, key)
+  // and the map box is on screen, so it never slows the first paint.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
+    const el = chartRef.current;
+    if (!el) return;
+    let visible = false;
+    let settled = false;
+    const go = () => visible && settled && setReady(true);
+    const settle = () => { settled = true; go(); cleanupEvents(); };
+    const events = ['pointermove', 'pointerdown', 'keydown', 'scroll', 'wheel', 'touchstart'] as const;
+    const cleanupEvents = () => events.forEach((e) => window.removeEventListener(e, settle));
+    events.forEach((e) => window.addEventListener(e, settle, { once: true, passive: true }));
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((x) => x.isIntersecting)) { visible = true; go(); io.disconnect(); }
+    }, { rootMargin: '200px' });
+    io.observe(el);
+    return () => { cleanupEvents(); io.disconnect(); };
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
     let disposed = false;
     let root: { dispose(): void } | null = null;
 
@@ -109,7 +130,7 @@ export default function IndiaStateMap({ jobs }: { jobs: JobNotification[] }) {
       disposed = true;
       root?.dispose();
     };
-  }, [counts, router]);
+  }, [counts, router, ready]);
 
   return (
     <div className="w-full max-w-[360px] bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs">
@@ -124,7 +145,13 @@ export default function IndiaStateMap({ jobs }: { jobs: JobNotification[] }) {
       <div className="relative">
         <div ref={chartRef} className="w-full h-[340px]" aria-hidden="true" />
         {!loaded && (
-          <div className="absolute inset-0 pointer-events-none flex items-center justify-center text-xs text-slate-400">Loading map…</div>
+          <button
+            type="button"
+            onClick={() => setReady(true)}
+            className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-slate-600"
+          >
+            {ready ? 'Loading map…' : 'Show India map'}
+          </button>
         )}
       </div>
 

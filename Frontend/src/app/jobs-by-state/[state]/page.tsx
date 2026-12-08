@@ -1,4 +1,6 @@
+import { fitTitle } from '@/lib/seo-title';
 import React from 'react';
+import { ogImages } from '@/lib/og';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import {
@@ -32,7 +34,7 @@ export async function generateMetadata({ params }: StatePageProps): Promise<Meta
   if (stateSlug === 'all-india') {
     const canonicalUrl = buildAbsoluteUrl(settings.seo.siteUrl, '/jobs-by-state/all-india');
     return {
-      title: 'All India Central Government Jobs 2026 – Pan-India Vacancies',
+      title: fitTitle('All India Central Govt Jobs 2026', settings.branding.brandName).title,
       description:
         'Explore All-India Central Government notifications open to candidates across all 28 states and 8 union territories (UPSC, SSC, Railways, Banking, PSUs).',
       alternates: { canonical: canonicalUrl },
@@ -41,7 +43,7 @@ export async function generateMetadata({ params }: StatePageProps): Promise<Meta
         description: 'Pan-India Central Government job notifications and official apply links.',
         url: canonicalUrl,
         siteName: settings.branding.brandName,
-        type: 'website'
+        type: 'website', images: ogImages(settings)
       }
     };
   }
@@ -62,7 +64,7 @@ export async function generateMetadata({ params }: StatePageProps): Promise<Meta
     `Explore government job notifications, ${stateMeta?.pscName || 'State PSC'} exam updates, domicile guidelines, and preparation strategies for ${displayName} aspirants in 2026.`;
 
   return {
-    title,
+    title: fitTitle(title, settings.branding.brandName).title,
     description,
     keywords: stateMeta?.seo?.keywords,
     alternates: { canonical: canonicalUrl },
@@ -74,7 +76,7 @@ export async function generateMetadata({ params }: StatePageProps): Promise<Meta
       description,
       url: canonicalUrl,
       siteName: settings.branding.brandName,
-      type: 'website'
+      type: 'website', images: ogImages(settings)
     }
   };
 }

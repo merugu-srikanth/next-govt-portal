@@ -21,8 +21,16 @@ export async function generateMetadata(): Promise<Metadata> {
     fetchPublicPageBySlug('home')
   ]);
   const canonical = buildAbsoluteUrl(settings.seo.siteUrl, '/');
-  const title = homePage?.seo?.metaTitle || settings.seo.defaultTitle;
-  const description = homePage?.seo?.metaDescription || settings.seo.defaultDescription;
+  const brand = settings.branding.brandName;
+  const pick = (v: string | undefined, max: number) => (v && v.length <= max ? v : undefined);
+  const title =
+    pick(homePage?.seo?.metaTitle, 60) ||
+    pick(settings.seo.defaultTitle, 60) ||
+    `${brand} – Latest Government Jobs 2026 India`;
+  const description =
+    pick(homePage?.seo?.metaDescription, 160) ||
+    pick(settings.seo.defaultDescription, 160) ||
+    'Latest Central & State government jobs 2026 in India, checked against official notices. See eligibility, last dates and apply links, and get free job alerts.';
   const keywords = homePage?.seo?.keywords || settings.seo.defaultKeywords;
   const ogImg = homePage?.seo?.ogImage || settings.branding.ogImageUrl || '/opengraph-image';
 

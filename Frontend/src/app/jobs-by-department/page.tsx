@@ -1,4 +1,5 @@
 import React from 'react';
+import { ogImages } from '@/lib/og';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import {
@@ -31,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await fetchPublicSettings();
   const canonical = buildAbsoluteUrl(settings.seo.siteUrl, '/jobs-by-department');
   return {
-    title: 'Government Jobs by Department & Ministry 2026 – Railway, Bank, SSC, UPSC',
+    title: 'Govt Jobs by Department & Ministry 2026',
     description:
       'Browse Central and State Government vacancies by department: Railways (RRB), Banking (SBI/IBPS/RBI), UPSC, SSC, Defence & Police, Teaching, Healthcare, and PSUs.',
     alternates: { canonical },
@@ -40,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: 'Explore sector-wise government job opportunities across India’s top ministries and public sector organizations.',
       url: canonical,
       siteName: settings.branding.brandName,
-      type: 'website'
+      type: 'website', images: ogImages(settings)
     }
   };
 }

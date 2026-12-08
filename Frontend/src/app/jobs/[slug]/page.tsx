@@ -1,3 +1,4 @@
+import { fitTitle } from '@/lib/seo-title';
 import React from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Metadata } from 'next';
@@ -22,7 +23,8 @@ import {
   buildAbsoluteUrl,
   fetchPublicJobBySlug,
   fetchPublicSettings,
-  slugify
+  slugify,
+  qualificationSlug
 } from '@/lib/api-client';
 import { toIsoDate } from '@/lib/site-config';
 
@@ -44,7 +46,19 @@ export async function generateMetadata({ params }: JobPageProps): Promise<Metada
 
   const { job } = result;
   const seo = job.seo || {};
-  const title = seo.metaTitle || job.title;
+  const rawTitle = (seo.metaTitle || job.title).replace(/\b1 Posts\b/, '1 Post');
+  const abbr = (job.orgAbbreviation || '').trim();
+  let baseTitle =
+    abbr && !rawTitle.toLowerCase().includes(abbr.toLowerCase()) ? `${abbr} ${rawTitle}` : rawTitle;
+  // Short titles ("IGRUA Assistant – 3 Posts") get "Recruitment 2026" so they say what the page is
+  if (`${baseTitle} | ${settings.branding.brandName}`.length < 50 && !/20\d\d/.test(baseTitle)) {
+    const year = (job.lastDateToApply || job.notificationDate || '').match(/20\d\d/)?.[0] || String(new Date().getFullYear());
+    baseTitle = /( – \d+ Posts?)$/.test(baseTitle)
+      ? baseTitle.replace(/( – \d+ Posts?)$/, ` Recruitment ${year}$1`)
+      : `${baseTitle} Recruitment ${year}`;
+  }
+  const fitted = fitTitle(baseTitle, settings.branding.brandName);
+  const title = fitted.full;
   const description = seo.metaDescription || job.overview || job.title;
   const canonicalUrl = buildAbsoluteUrl(
     settings.seo.siteUrl,
@@ -54,7 +68,7 @@ export async function generateMetadata({ params }: JobPageProps): Promise<Metada
   const modifiedIso = toIsoDate(job.lastUpdated);
 
   return {
-    title,
+    title: fitted.title,
     description,
     keywords:
       seo.keywords && seo.keywords.length > 0
@@ -71,19 +85,20 @@ export async function generateMetadata({ params }: JobPageProps): Promise<Metada
     },
     ...(seo.noIndex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
-      title: seo.ogTitle || `${title} | ${settings.branding.brandName}`,
+      title: seo.ogTitle || title,
       description: seo.ogDescription || description,
       url: canonicalUrl,
       siteName: settings.branding.brandName,
       type: 'article',
       publishedTime: `${publishedIso}T09:00:00+05:30`,
       ...(modifiedIso ? { modifiedTime: `${modifiedIso}T09:00:00+05:30` } : {}),
-      ...(seo.ogImage ? { images: [{ url: seo.ogImage }] } : {})
+      images: [{ url: seo.ogImage || `${canonicalUrl}/opengraph-image`, width: 1200, height: 630, alt: title }]
     },
     twitter: {
       card: 'summary_large_image',
       title: seo.ogTitle || title,
-      description: seo.ogDescription || description
+      description: seo.ogDescription || description,
+      images: [seo.ogImage || `${canonicalUrl}/opengraph-image`]
     }
   };
 }
@@ -322,7 +337,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
                       { header: 'Event', accessor: (d) => <span className="font-medium">{d.event}</span> },
                       { header: 'Date', accessor: (d) => <span className="whitespace-nowrap font-semibold">{formatDate(d.date)}</span> },
                       { header: 'Status', accessor: (d) => d.isPassed
-                          ? <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-500">Over</span>
+                          ? <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Over</span>
                           : <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">Upcoming</span> }
                     ]}
                     data={job.importantDates}
@@ -445,7 +460,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
               <section id="prepare" className={section}>
                 {title('prepare', 'Preparation and documents')}
                 <h3 className="text-lg font-bold text-slate-900">{story.preparation.title}</h3>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">General guidance, not part of the notification</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">General guidance, not part of the notification</p>
                 {prose(story.preparation.paragraphs)}
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="rounded-2xl bg-slate-50 p-5">
@@ -501,7 +516,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
               <nav aria-label="Related categories" className="flex flex-wrap gap-2 border-t border-slate-100 pt-6 no-print">
                 {[
                   { href: `/jobs-by-department/${slugify(job.department)}`, label: `${job.department} jobs` },
-                  ...job.qualifications.map((q) => ({ href: `/jobs-by-qualification/${slugify(q)}`, label: `${q} jobs` })),
+                  ...job.qualifications.map((q) => ({ href: `/jobs-by-qualification/${qualificationSlug(q)}`, label: `${q} jobs` })),
                   ...job.state.map((s) => ({ href: `/jobs-by-state/${slugify(s)}`, label: `Jobs in ${s}` })),
                   ...job.postNames.slice(0, 6).map((p) => ({ href: `/jobs-by-post/${slugify(p)}`, label: p }))
                 ].map((tag) => (

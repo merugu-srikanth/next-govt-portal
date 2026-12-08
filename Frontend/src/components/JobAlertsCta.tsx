@@ -11,14 +11,14 @@ export default function JobAlertsCta({ variant = 'inline' }: { variant?: 'sideba
           <BellRing className="w-5 h-5" />
         </div>
         <div>
-          <h4 className="font-extrabold text-slate-900 text-sm leading-tight">Get Free Job Alerts</h4>
+          <h2 className="font-extrabold text-slate-900 text-sm leading-tight">Get Free Job Alerts</h2>
           <p className="text-[11px] text-slate-600 leading-snug mt-1">
             Only jobs that match your qualification and state. Instant notification, no spam.
           </p>
         </div>
         <Link
           href="/job-alerts"
-          className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-xs transition"
+          className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold rounded-xl shadow-xs transition"
         >
           <BellRing className="w-3.5 h-3.5" />
           <span>Activate Free Alerts</span>
@@ -43,7 +43,7 @@ export default function JobAlertsCta({ variant = 'inline' }: { variant?: 'sideba
       </div>
       <Link
         href="/job-alerts"
-        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-xs transition shrink-0"
+        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold rounded-xl shadow-xs transition shrink-0"
       >
         Get Free Alerts <ArrowRight className="w-3.5 h-3.5" />
       </Link>

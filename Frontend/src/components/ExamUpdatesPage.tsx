@@ -1,4 +1,6 @@
+import { fitTitle } from '@/lib/seo-title';
 import React from 'react';
+import { ogImages } from '@/lib/og';
 import Link from 'next/link';
 import { Metadata } from 'next';
 import { CalendarDays, ExternalLink, Info } from 'lucide-react';
@@ -35,11 +37,12 @@ const OTHER_PAGES: { href: string; label: string }[] = [
 export async function examUpdatesMetadata(cfg: ExamUpdateConfig): Promise<Metadata> {
   const settings = await fetchPublicSettings();
   const canonical = buildAbsoluteUrl(settings.seo.siteUrl, cfg.path);
+  const fitted = fitTitle(cfg.metaTitle, settings.branding.brandName);
   return {
-    title: cfg.metaTitle,
+    title: fitted.title,
     description: cfg.metaDescription,
     alternates: { canonical },
-    openGraph: { title: `${cfg.metaTitle} | ${settings.branding.brandName}`, description: cfg.metaDescription, url: canonical, siteName: settings.branding.brandName, type: 'website' }
+    openGraph: { title: fitted.full, description: cfg.metaDescription, url: canonical, siteName: settings.branding.brandName, type: 'website', images: ogImages(settings) }
   };
 }
 

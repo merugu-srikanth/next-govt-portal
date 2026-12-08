@@ -123,7 +123,7 @@ export default function BrowseByState({
             <MapPin className="w-5 h-5 fill-current/20" />
           </div>
           <span className="text-[11px] font-bold leading-tight text-slate-900">More States</span>
-          <span className="text-[9px] font-semibold text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded-full">
+          <span className="text-[9px] font-semibold text-slate-600 bg-slate-200/70 px-1.5 py-0.5 rounded-full">
             28 States &amp; 8 UTs
           </span>
         </Link>

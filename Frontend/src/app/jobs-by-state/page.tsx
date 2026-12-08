@@ -1,4 +1,5 @@
 import React from 'react';
+import { ogImages } from '@/lib/og';
 import { Metadata } from 'next';
 import {
   buildAbsoluteUrl,
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await fetchPublicSettings();
   const canonical = buildAbsoluteUrl(settings.seo.siteUrl, '/jobs-by-state');
   return {
-    title: 'Govt Jobs by State 2026 – All 28 States & 8 Union Territories Directory',
+    title: 'State Govt Jobs 2026 – All States & UTs',
     description:
       'Browse Government Jobs across all 28 Indian States and 8 Union Territories. Verified State PSC portals (TSPSC, APPSC, MPSC, UPPSC, KPSC, BPSC), Police Boards, and domicile guides.',
     alternates: { canonical },
@@ -26,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
       url: canonical,
       siteName: settings.branding.brandName,
       locale: 'en_IN',
-      type: 'website'
+      type: 'website', images: ogImages(settings)
     }
   };
 }
