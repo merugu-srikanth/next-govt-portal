@@ -22,7 +22,7 @@
 
   "vars": {
     // Changing this starts a fresh API instance that reloads everything from MongoDB (use after editing data in Atlas directly).
-    "STORE_INSTANCE": "main-16",
+    "STORE_INSTANCE": "main-17",
     "CLEVER_HUMANIZER_WIDGET_ID": "db45d1a02bb44a8d9fb278b9b183562f",
     "CLEVER_DETECTOR_WIDGET_ID": "a656908db4e94b25ae2fc557318a9ff0",
     "NODE_ENV": "production",

@@ -26,6 +26,7 @@ export const INGEST_FIELDS: Record<string, string> = {
   title: 'string, required',
   organization: 'string, required',
   orgAbbreviation: 'string',
+  orgType: 'string, one of the portal organization types (Central Govt, State Govt, PSU, Banking, Defence, Autonomous)',
   sector: 'string, e.g. Central Government, Banking, Railways (mapped to a portal department)',
   department: 'string, portal department; overrides sector',
   state: 'string or string[]; "All India" for nationwide',
@@ -67,7 +68,7 @@ export const INGEST_FIELDS: Record<string, string> = {
   ageRelaxation: '[{ category, relaxation }]',
   feeDetails: '[{ category, fee }]',
   faqs: '[{ question, answer }]',
-  seo: '{ metaTitle, metaDescription, keywords: string[] }',
+  seo: '{ metaTitle, metaDescription, keywords: string[], ogTitle, ogDescription }',
   focusKeyword: 'string',
   sourceName: 'string',
   sourceUrl: 'url of the page or PDF the data came from',
@@ -175,6 +176,8 @@ function marketingFor(r: IngestRecord, organization: string) {
   };
 }
 
+const ORG_TYPES = ['Central Govt', 'State Govt', 'PSU', 'Banking', 'Defence', 'Autonomous'];
+
 /** Maps an incoming record to portal fields. Only what the source provided is filled in. */
 export function mapRecord(r: IngestRecord): Partial<JobNotification> {
   const organization = cleanText(r.organization, 200);
@@ -189,6 +192,7 @@ export function mapRecord(r: IngestRecord): Partial<JobNotification> {
     title: cleanText(r.title, 250),
     organization,
     orgAbbreviation: cleanText(r.orgAbbreviation, 20),
+    ...(ORG_TYPES.includes(cleanText(r.orgType, 40)) ? { orgType: cleanText(r.orgType, 40) } : {}),
     department: mapDepartment(r, organization),
     state: states.length ? states : ['All India'],
     district: cleanText(r.district, 100),
@@ -255,7 +259,9 @@ export function mapRecord(r: IngestRecord): Partial<JobNotification> {
     seo: {
       metaTitle: cleanText(seo.metaTitle, 120),
       metaDescription: cleanText(seo.metaDescription, 300),
-      keywords: list(seo.keywords, 20)
+      keywords: list(seo.keywords, 20),
+      ...(cleanText(seo.ogTitle, 120) ? { ogTitle: cleanText(seo.ogTitle, 120) } : {}),
+      ...(cleanText(seo.ogDescription, 300) ? { ogDescription: cleanText(seo.ogDescription, 300) } : {})
     },
     marketing: marketingFor(r, organization)
   };
