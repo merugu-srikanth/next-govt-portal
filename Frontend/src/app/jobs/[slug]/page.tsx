@@ -2,7 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Building2, CalendarClock, CheckCircle2, ExternalLink, FileDown, Info } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Building2, CalendarClock, CheckCircle2, ExternalLink, FileDown, Info } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Breadcrumbs from '@/components/Breadcrumbs';
@@ -258,6 +258,29 @@ export default async function JobDetailPage({ params }: JobPageProps) {
             </details>
 
             <article className="space-y-9 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+              {job.noteHtml && (
+                <aside
+                  role="note"
+                  aria-label="Important note"
+                  className="relative overflow-hidden rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 to-orange-50 p-4 shadow-sm sm:p-5"
+                >
+                  <span className="absolute inset-y-0 left-0 w-1.5 bg-amber-500" aria-hidden />
+                  <div className="flex items-start gap-3 pl-1">
+                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white shadow-sm">
+                      <AlertTriangle className="h-5 w-5" aria-hidden />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="text-base font-extrabold uppercase tracking-wide text-amber-900">Important note</h2>
+                      {/* Sanitized by the API before it is stored */}
+                      <div
+                        className="rich-text mt-1 text-[15px] font-medium leading-7 text-amber-950"
+                        dangerouslySetInnerHTML={{ __html: job.noteHtml }}
+                      />
+                    </div>
+                  </div>
+                </aside>
+              )}
+
               <section id="glance" className={section}>
                 {title('glance', 'At a glance')}
                 <JobFacts job={job} />
@@ -274,12 +297,6 @@ export default async function JobDetailPage({ params }: JobPageProps) {
                   job.overview && prose([job.overview])
                 )}
                 {prose(story.about)}
-                {job.noteHtml && (
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-                    <h3 className="mb-1 font-bold">Important note</h3>
-                    <div className="rich-text" dangerouslySetInnerHTML={{ __html: job.noteHtml }} />
-                  </div>
-                )}
                 {story.toCheck.length > 0 && (
                   <div className="rounded-2xl border-l-4 border-[var(--accent-saffron)] bg-orange-50/60 p-4">
                     <h3 className="text-sm font-bold text-slate-900">Confirm these in the official notification</h3>
