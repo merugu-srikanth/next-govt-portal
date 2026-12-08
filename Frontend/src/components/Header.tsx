@@ -215,7 +215,7 @@ export default function Header({
       className="sticky top-0 z-40 w-full border-b border-slate-200/90 shadow-2xs no-print"
       style={{ backgroundColor: theme.headerBg || '#ffffff' }}
     >
-      <div className="max-w-[1440px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3 sm:gap-4">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-4">
         <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
@@ -396,7 +396,7 @@ export default function Header({
         </div>
 
         {/* Right Tools */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <div ref={bellRef} className="relative">
             <button
               type="button"
@@ -453,17 +453,17 @@ export default function Header({
 
           <Link
             href="/job-alerts"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold shadow-xs transition shrink-0"
+            aria-label="Free Job Alerts"
+            className="inline-flex items-center gap-1.5 p-2 sm:px-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold shadow-xs transition shrink-0"
           >
-            <BellRing className="w-3.5 h-3.5" />
+            <BellRing className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
             <span className="hidden sm:inline">Free Job Alerts</span>
-            <span className="sm:hidden">Alerts</span>
           </Link>
 
           <Link
             href="/govt-jobs"
             style={{ backgroundColor: theme.primaryBlue }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-white text-xs font-bold shadow-xs hover:opacity-90 transition-opacity shrink-0"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-white text-xs font-bold shadow-xs hover:opacity-90 transition-opacity shrink-0"
           >
             <Briefcase className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Browse Jobs</span>

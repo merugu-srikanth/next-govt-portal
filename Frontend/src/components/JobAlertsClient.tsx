@@ -241,14 +241,14 @@ export default function JobAlertsClient() {
         <Header />
       </div>
 
-      <main className="flex-1 max-w-6xl mx-auto px-4 py-8 w-full">
+      <main className="flex-1 max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-8 w-full">
         <Breadcrumbs items={[{ label: 'Free Job Alerts' }]} />
 
-        <div className="text-center space-y-2 my-6">
+        <div className="text-center space-y-1.5 sm:space-y-2 my-3 sm:my-6">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full">
             <Bell className="w-3.5 h-3.5" /> 100% Free · No Password Needed
           </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
             Activate Free Verified Job Alerts
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 max-w-2xl mx-auto">
@@ -257,9 +257,9 @@ export default function JobAlertsClient() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-6 items-start">
           {/* Form */}
-          <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs">
+          <div className="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-8 shadow-xs">
             {done ? (
               <div className="p-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-3">
                 <div className="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto">
@@ -281,7 +281,7 @@ export default function JobAlertsClient() {
                 </Link>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+              <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5" noValidate>
                 <div>
                   <h2 className="text-lg font-extrabold text-slate-900">Your details</h2>
                   <p className="text-xs text-slate-500 mt-0.5">Takes less than one minute.</p>
@@ -466,8 +466,8 @@ export default function JobAlertsClient() {
           </div>
 
           {/* Right side: how it works */}
-          <aside className="lg:col-span-5 space-y-4">
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-xs">
+          <aside className="lg:col-span-5 space-y-3 sm:space-y-4">
+            <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-6 shadow-xs">
               <h2 className="text-base font-extrabold text-slate-900">How free job alerts work</h2>
               <ol className="mt-4 space-y-4">
                 {[
@@ -501,7 +501,7 @@ export default function JobAlertsClient() {
               </ol>
             </div>
 
-            <div className="bg-emerald-50 rounded-3xl border border-emerald-200 p-6">
+            <div className="bg-emerald-50 rounded-2xl sm:rounded-3xl border border-emerald-200 p-4 sm:p-6">
               <h2 className="text-base font-extrabold text-emerald-900 flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5" /> Our no-spam promise
               </h2>
@@ -521,7 +521,7 @@ export default function JobAlertsClient() {
               </ul>
             </div>
 
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-xs">
+            <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-6 shadow-xs">
               <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                 <Clock className="w-5 h-5 text-indigo-600" /> What you will receive
               </h2>
