@@ -54,7 +54,7 @@ export async function getPushToken(): Promise<string> {
   const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
   await navigator.serviceWorker.ready;
   const token = await getToken(getMessaging(app), {
-    vapidKey: cfg.vapidKey,
+    ...(cfg.vapidKey ? { vapidKey: cfg.vapidKey } : {}),
     serviceWorkerRegistration: registration
   });
   if (!token) throw new Error('Could not turn on notifications. Please try again.');

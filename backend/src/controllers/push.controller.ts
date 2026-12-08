@@ -10,9 +10,9 @@ function jobIdsFrom(req: Request): string[] | null {
 
 export class PushController {
   /** GET /public/push-config: what the website needs to turn on browser notifications. */
-  public static config(_req: Request, res: Response): void {
+  public static async config(_req: Request, res: Response): Promise<void> {
     res.setHeader('Cache-Control', 'public, max-age=300');
-    ApiResponseView.success(res, publicPushConfig());
+    ApiResponseView.success(res, await publicPushConfig());
   }
 
   /** POST /admin/alerts/preview { jobIds } */

@@ -13,8 +13,10 @@ import { JobModel } from '../models/job.model';
  *
  * Settings (Worker vars / secrets):
  *   FIREBASE_PROJECT_ID, FIREBASE_SENDER_ID, FIREBASE_APP_ID  (vars, not secret)
- *   FIREBASE_WEB_API_KEY, FIREBASE_VAPID_KEY                  (secrets; the browser needs them to get a token)
  *   FIREBASE_SERVICE_ACCOUNT                                  (secret; the service account JSON, used to send)
+ *   FIREBASE_WEB_API_KEY, FIREBASE_VAPID_KEY                  (optional; when missing, the web API key is read from
+ *                                                              Firebase with the service account, and the browser uses
+ *                                                              Firebase's default web push key)
  */
 
 const SENDS_FILE = 'alert-sends.json';
@@ -36,21 +38,41 @@ export function pushConfigured(): boolean {
   return Boolean(env('FIREBASE_SERVICE_ACCOUNT') && env('FIREBASE_PROJECT_ID'));
 }
 
-/** What the website needs to ask the browser for a push token. Empty when push is not set up. */
-export function publicPushConfig() {
-  const apiKey = env('FIREBASE_WEB_API_KEY');
-  const vapidKey = env('FIREBASE_VAPID_KEY');
+let webConfigCache: { apiKey: string; at: number } | null = null;
+
+/** The web app's public API key: from FIREBASE_WEB_API_KEY, or read once from Firebase with the service account. */
+async function webApiKey(): Promise<string> {
+  if (env('FIREBASE_WEB_API_KEY')) return env('FIREBASE_WEB_API_KEY');
+  if (webConfigCache && Date.now() - webConfigCache.at < 6 * 3600_000) return webConfigCache.apiKey;
+  const res = await fetch(
+    `https://firebase.googleapis.com/v1beta1/projects/${env('FIREBASE_PROJECT_ID')}/webApps/${env('FIREBASE_APP_ID')}/config`,
+    { headers: { Authorization: `Bearer ${await accessToken()}` } }
+  );
+  const data = (await res.json().catch(() => ({}))) as { apiKey?: string; error?: { message?: string } };
+  if (!res.ok || !data.apiKey) throw new Error(`Could not read the Firebase web config: ${data.error?.message || res.status}`);
+  webConfigCache = { apiKey: data.apiKey, at: Date.now() };
+  return data.apiKey;
+}
+
+/** What the website needs to ask the browser for a push token. `enabled: false` when push is not set up. */
+export async function publicPushConfig() {
   const projectId = env('FIREBASE_PROJECT_ID');
-  if (!apiKey || !vapidKey || !projectId) return { enabled: false };
-  return {
-    enabled: true,
-    apiKey,
-    vapidKey,
-    projectId,
-    authDomain: `${projectId}.firebaseapp.com`,
-    messagingSenderId: env('FIREBASE_SENDER_ID'),
-    appId: env('FIREBASE_APP_ID')
-  };
+  if (!pushConfigured() || !env('FIREBASE_APP_ID')) return { enabled: false };
+  try {
+    return {
+      enabled: true,
+      apiKey: await webApiKey(),
+      // Empty = the browser uses Firebase's default web push key.
+      vapidKey: env('FIREBASE_VAPID_KEY') || undefined,
+      projectId,
+      authDomain: `${projectId}.firebaseapp.com`,
+      messagingSenderId: env('FIREBASE_SENDER_ID'),
+      appId: env('FIREBASE_APP_ID')
+    };
+  } catch (err) {
+    console.warn('[push] config', (err as Error).message);
+    return { enabled: false };
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -115,7 +137,7 @@ async function accessToken(): Promise<string> {
   const claims = b64url(
     JSON.stringify({
       iss: sa.client_email,
-      scope: 'https://www.googleapis.com/auth/firebase.messaging',
+      scope: 'https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/firebase.readonly',
       aud: sa.token_uri || 'https://oauth2.googleapis.com/token',
       iat: now,
       exp: now + 3600
