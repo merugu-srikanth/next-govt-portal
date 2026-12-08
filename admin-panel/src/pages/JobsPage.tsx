@@ -13,7 +13,8 @@ import {
   Upload,
   Check,
   XCircle,
-  Clock
+  Clock,
+  BellRing
 } from 'lucide-react';
 import { jobService } from '../services/job.service';
 import { ApprovalStatus, JobNotification, PaginationMeta } from '../types';
@@ -25,6 +26,7 @@ import { ExcelButton } from '../components/ExcelButton';
 import { ExcelImportButton } from '../components/ExcelImportButton';
 import { useAuth } from '../context/AuthContext';
 import { exportJobs } from '../lib/exports';
+import { SendAlertsModal } from '../components/SendAlertsModal';
 
 export const JobsPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -53,6 +55,7 @@ export const JobsPage: React.FC = () => {
 
   // Selection for bulk approve/reject
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [alertJobIds, setAlertJobIds] = useState<string[] | null>(null);
 
   // Modals
   const [isBulkOpen, setIsBulkOpen] = useState(false);
@@ -352,6 +355,13 @@ export const JobsPage: React.FC = () => {
             >
               <XCircle className="w-3.5 h-3.5" /> Reject Selected
             </button>
+            <button
+              type="button"
+              onClick={() => setAlertJobIds([...selectedIds])}
+              className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer inline-flex items-center gap-1"
+            >
+              <BellRing className="w-3.5 h-3.5" /> Send to Users
+            </button>
             {isSuper && (
               <button
                 type="button"
@@ -595,6 +605,7 @@ export const JobsPage: React.FC = () => {
         onClose={() => setJobToDelete(null)}
         onConfirm={handleDeleteConfirm}
       />
+      {alertJobIds && <SendAlertsModal jobIds={alertJobIds} onClose={() => setAlertJobIds(null)} />}
     </div>
   );
 };

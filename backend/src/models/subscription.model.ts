@@ -12,6 +12,7 @@ export interface SubscriptionInput {
   preferredQualifications?: string[];
   preferredDepartments?: string[];
   preferredOrgTypes?: string[];
+  pushToken?: string;
 }
 
 const FIELDS = [
@@ -55,6 +56,11 @@ export class SubscriptionModel {
       if (input[key] !== undefined) (fields as Record<string, unknown>)[key] = input[key];
     }
 
+    if (input.pushToken) {
+      const prev = existing?.pushTokens || [];
+      fields.pushTokens = [input.pushToken, ...prev.filter((t) => t !== input.pushToken)].slice(0, 3);
+    }
+
     if (existing) {
       Object.assign(existing, fields, { isActive: true });
       this.saveSubs(subs);
@@ -84,6 +90,17 @@ export class SubscriptionModel {
     sub.isActive = false;
     this.saveSubs(subs);
     return true;
+  }
+
+  /** Drops browser tokens that Firebase says no longer work. Returns how many were removed. */
+  public static async removePushTokens(id: string, tokens: Set<string>): Promise<number> {
+    const subs = this.loadSubs();
+    const sub = subs.find((s) => s.id === id);
+    if (!sub || !sub.pushTokens) return 0;
+    const before = sub.pushTokens.length;
+    sub.pushTokens = sub.pushTokens.filter((t) => !tokens.has(t));
+    this.saveSubs(subs);
+    return before - sub.pushTokens.length;
   }
 
   public static async find(): Promise<JobAlertSubscription[]> {

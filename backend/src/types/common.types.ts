@@ -59,8 +59,10 @@ export interface JobAlertSubscription {
   email: string;
   name?: string;
   phone?: string;
-  /** How the candidate wants alerts: 'email' and / or 'whatsapp'. */
+  /** How the candidate wants alerts: 'push', 'email' and / or 'whatsapp'. */
   channels?: string[];
+  /** Firebase push tokens of the candidate's browsers (newest first, max 3). */
+  pushTokens?: string[];
   preferredStates?: string[];
   preferredQualifications?: string[];
   preferredDepartments?: string[];

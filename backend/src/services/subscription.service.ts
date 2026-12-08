@@ -25,7 +25,9 @@ export class SubscriptionService {
       throw new Error('Please enter a valid 10-digit Indian mobile number.');
     }
 
-    const channels = (cleanList(body.channels) || ['email']).filter((c) => c === 'email' || c === 'whatsapp');
+    const channels = (cleanList(body.channels) || ['email']).filter((c) => ['push', 'email', 'whatsapp'].includes(c));
+    const pushToken =
+      typeof body.pushToken === 'string' && /^[\w:-]{20,400}$/.test(body.pushToken) ? body.pushToken : undefined;
     if (channels.includes('whatsapp') && !phone) {
       throw new Error('Please enter your WhatsApp mobile number for WhatsApp alerts.');
     }
@@ -38,7 +40,8 @@ export class SubscriptionService {
       preferredStates: cleanList(body.preferredStates),
       preferredQualifications: cleanList(body.preferredQualifications),
       preferredDepartments: cleanList(body.preferredDepartments),
-      preferredOrgTypes: cleanList(body.preferredOrgTypes)
+      preferredOrgTypes: cleanList(body.preferredOrgTypes),
+      pushToken
     };
     return await SubscriptionModel.subscribe(input);
   }

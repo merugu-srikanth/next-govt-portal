@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { PushController } from '../../controllers/push.controller';
 import { AuthController } from '../../controllers/auth.controller';
 import { AdminDashboardController } from '../../controllers/admin-dashboard.controller';
 import { JobController } from '../../controllers/job.controller';
@@ -111,6 +112,8 @@ adminRouter.patch('/contact/:id/resolve', ContactController.resolveInquiry);
 // 8. Job Alert Subscribers
 // ==========================================
 adminRouter.get('/subscriptions', superOnly, SubscriptionController.getSubscribers);
+adminRouter.post('/alerts/preview', PushController.preview);
+adminRouter.post('/alerts/send', PushController.send);
 
 // ==========================================
 // 9. AI Source Automation, Marketing & Categories

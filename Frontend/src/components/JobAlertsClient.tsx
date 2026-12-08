@@ -9,6 +9,7 @@ import {
   AlertCircle,
   ArrowRight,
   Bell,
+  BellRing,
   CheckCircle2,
   ChevronDown,
   Clock,
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { MAP_STATES } from '@/lib/india-states';
+import { getPushToken } from '@/lib/push';
 
 const QUALIFICATIONS = [
   '10th Pass',
@@ -172,6 +174,7 @@ export default function JobAlertsClient() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [byPush, setByPush] = useState(true);
   const [byEmail, setByEmail] = useState(true);
   const [byWhatsapp, setByWhatsapp] = useState(true);
   const [qualifications, setQualifications] = useState<string[]>([]);
@@ -187,14 +190,24 @@ export default function JobAlertsClient() {
     e.preventDefault();
     setError(null);
 
-    const channels = [byEmail && 'email', byWhatsapp && 'whatsapp'].filter(Boolean) as string[];
-    if (!channels.length) return setError('Please choose Email, WhatsApp or both.');
+    const channels = [byPush && 'push', byEmail && 'email', byWhatsapp && 'whatsapp'].filter(Boolean) as string[];
+    if (!channels.length) return setError('Please choose at least one way to get alerts.');
     if (byWhatsapp && !phone.trim()) return setError('Please enter your WhatsApp mobile number, or untick WhatsApp.');
     if (!qualifications.length) return setError('Please choose at least one qualification.');
     if (!agree) return setError('Please tick the box to agree to receive job alerts.');
 
     setLoading(true);
     try {
+      let pushToken: string | undefined;
+      if (byPush) {
+        try {
+          pushToken = await getPushToken();
+        } catch (err) {
+          throw new Error(
+            `${err instanceof Error ? err.message : 'Could not turn on notifications.'} Or untick "Phone / browser notifications" to continue.`
+          );
+        }
+      }
       const res = await fetch(`${SITE_CONFIG.apiUrl}/public/subscriptions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -203,6 +216,7 @@ export default function JobAlertsClient() {
           email: email.trim(),
           phone: phone.trim(),
           channels,
+          pushToken,
           preferredQualifications: qualifications,
           preferredStates: states,
           preferredDepartments: departments,
@@ -238,8 +252,8 @@ export default function JobAlertsClient() {
             Activate Free Verified Job Alerts
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 max-w-2xl mx-auto">
-            Tell us what you are looking for. You will get <strong>WhatsApp and email notifications</strong> only for
-            the government jobs that match your qualification, state and preferred departments.
+            Tell us what you are looking for. You will get <strong>instant notifications, WhatsApp and email alerts</strong>{' '}
+            only for the government jobs that match your qualification, state and preferred departments.
           </p>
         </div>
 
@@ -256,7 +270,8 @@ export default function JobAlertsClient() {
                   Thank you{name.trim() ? `, ${name.trim()}` : ''}. We will send alerts that match your interests
                   {byEmail ? ` to ${email.trim()}` : ''}
                   {byEmail && byWhatsapp ? ' and' : ''}
-                  {byWhatsapp ? ' on WhatsApp' : ''}. You can stop them any time.
+                  {byWhatsapp ? ' on WhatsApp' : ''}
+                  {byPush ? '. Notifications are on for this device' : ''}. You can stop them any time.
                 </p>
                 <Link
                   href="/govt-jobs"
@@ -341,7 +356,18 @@ export default function JobAlertsClient() {
 
                 <div className="space-y-1.5">
                   <span className="block text-xs font-bold text-slate-700">Send my alerts on</span>
+                  <p className="text-[11px] text-slate-500">
+                    For notifications, your browser will ask you to <strong>Allow</strong>. Tap Allow to get alerts instantly on this phone or computer.
+                  </p>
                   <div className="flex flex-wrap gap-2">
+                    <label
+                      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                        byPush ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-600'
+                      }`}
+                    >
+                      <input type="checkbox" checked={byPush} onChange={(e) => setByPush(e.target.checked)} className="accent-amber-600" />
+                      <BellRing className="w-4 h-4" /> Phone / browser notifications
+                    </label>
                     <label
                       className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
                         byWhatsapp ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-600'
@@ -459,7 +485,7 @@ export default function JobAlertsClient() {
                   },
                   {
                     t: 'You get a short alert',
-                    d: 'Post name, vacancies, last date and the official link, on WhatsApp and / or email.'
+                    d: 'Post name, vacancies, last date and the official link, as a notification on your phone or computer, and on WhatsApp / email.'
                   }
                 ].map((s, i) => (
                   <li key={s.t} className="flex gap-3">
@@ -484,7 +510,8 @@ export default function JobAlertsClient() {
                   'Only jobs that match your interests. No promotions, no advertisements, no forwarded messages.',
                   'Your number and email are never sold or shared with anyone.',
                   'We never ask for money, OTP or bank details. Alerts are always free.',
-                  'Stop any time: reply STOP on WhatsApp or use the unsubscribe link in any email.'
+                  'The same job is never sent to you twice.',
+                  'Stop any time: block notifications in your browser, reply STOP on WhatsApp or use the unsubscribe link in any email.'
                 ].map((p) => (
                   <li key={p} className="flex gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 mt-0.5" />

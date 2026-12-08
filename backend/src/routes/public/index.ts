@@ -6,6 +6,7 @@ import { SubscriptionController } from '../../controllers/subscription.controlle
 import { HealthController } from '../../controllers/health.controller';
 import { SiteSettingsController } from '../../controllers/site-settings.controller';
 import { CmsPageController } from '../../controllers/cms-page.controller';
+import { PushController } from '../../controllers/push.controller';
 
 import { IntegrationController, requireIngestKey } from '../../controllers/integration.controller';
 import { formRateLimit, ingestRateLimit } from '../../middlewares/rate-limit.middleware';
@@ -47,6 +48,7 @@ publicRouter.post('/contact', formRateLimit, ContactController.submitInquiry);
 // ==========================================
 // 6. Daily Job Alert Subscriptions
 // ==========================================
+publicRouter.get('/push-config', PushController.config);
 publicRouter.post('/subscriptions', formRateLimit, SubscriptionController.subscribe);
 publicRouter.post('/subscriptions/unsubscribe', formRateLimit, SubscriptionController.unsubscribe);
 
