@@ -19,6 +19,8 @@ export interface AdminUser {
   avatar?: string;
   createdAt: string;
   lastLoginAt?: string;
+  disabled?: boolean;
+  builtIn?: boolean;
 }
 
 export type JobStatus = 'Open' | 'Upcoming' | 'Closed';

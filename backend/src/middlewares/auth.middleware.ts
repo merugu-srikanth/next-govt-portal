@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuthService, TokenPayload } from '../services/auth.service';
 import { ApiResponseView } from '../views/api-response.view';
+import { UserModel } from '../models/user.model';
 
 // Extend Express Request to include authenticated user
 export interface AuthenticatedRequest extends Request {
@@ -31,7 +32,13 @@ export function requireAdminAuth(
 
   try {
     const decoded = AuthService.verifyToken(token);
-    req.user = decoded;
+    // Deleted or disabled users are logged out at once; role changes apply at once
+    const current = UserModel.currentRole(decoded.id);
+    if (!current) {
+      ApiResponseView.error(res, 'This admin account was removed or disabled.', 'UNAUTHORIZED', 401);
+      return;
+    }
+    req.user = { ...decoded, role: current };
     next();
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Invalid token.';

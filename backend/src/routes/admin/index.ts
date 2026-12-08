@@ -28,6 +28,9 @@ adminRouter.use(requireAdminAuth);
 adminRouter.post('/logout', AuthController.logout);
 adminRouter.get('/me', AuthController.getProfile);
 adminRouter.get('/users', superOnly, AuthController.listUsers);
+adminRouter.post('/users', superOnly, AuthController.createUser);
+adminRouter.patch('/users/:id', superOnly, AuthController.updateUser);
+adminRouter.delete('/users/:id', superOnly, AuthController.deleteUser);
 
 // ==========================================
 // 2. Admin Dashboard & Unified Approvals Queue

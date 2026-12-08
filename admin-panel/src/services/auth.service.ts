@@ -27,5 +27,17 @@ export const authService = {
 
   async getUsers(): Promise<ApiResponse<AdminUser[]>> {
     return api.get<AdminUser[]>('/admin/users');
+  },
+
+  async createUser(body: { name: string; email: string; role: AdminUser['role']; password: string }) {
+    return api.post<AdminUser>('/admin/users', body);
+  },
+
+  async updateUser(id: string, body: { name?: string; email?: string; role?: AdminUser['role']; password?: string; disabled?: boolean }) {
+    return api.patch<AdminUser>(`/admin/users/${encodeURIComponent(id)}`, body);
+  },
+
+  async deleteUser(id: string) {
+    return api.delete<{ deleted: boolean }>(`/admin/users/${encodeURIComponent(id)}`);
   }
 };
