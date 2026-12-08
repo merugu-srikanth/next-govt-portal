@@ -88,7 +88,7 @@ export default function DashboardHero({
               <div className="text-base sm:text-lg font-black text-amber-700 leading-none">
                 {totalJobs} Drives
               </div>
-              <div className="text-[10px] font-bold text-slate-600 mt-1">Admin-Verified Links</div>
+              <div className="text-[10px] font-bold text-slate-600 mt-1">Officially Verified Links</div>
             </div>
           </div>
 
@@ -120,7 +120,7 @@ export default function DashboardHero({
           <div className="flex flex-wrap gap-2 text-xs font-semibold pt-0.5">
             <span className="inline-flex items-center gap-1.5 bg-white text-emerald-800 border border-emerald-200/80 px-2.5 py-1 rounded-lg shadow-2xs">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Admin-Approved Guides</span>
+              <span>Expert-Checked Guides</span>
             </span>
             <span className="inline-flex items-center gap-1.5 bg-white text-blue-800 border border-blue-200/80 px-2.5 py-1 rounded-lg shadow-2xs">
               <Building2 className="w-3.5 h-3.5 text-blue-600" />

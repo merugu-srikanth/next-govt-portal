@@ -345,6 +345,11 @@ export interface ContactMessage {
 export interface JobAlertSubscription {
   id: string;
   email: string;
+  name?: string;
+  phone?: string;
+  channels?: string[];
+  preferredDepartments?: string[];
+  preferredOrgTypes?: string[];
   preferredStates: string[];
   preferredQualifications: string[];
   subscribedAt: string;

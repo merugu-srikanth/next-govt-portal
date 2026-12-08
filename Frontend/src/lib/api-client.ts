@@ -124,7 +124,7 @@ export const DEFAULT_PUBLIC_SETTINGS: SiteSettingsData = {
     adsenseClientId: process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || '',
     adsTxtContent: '',
     robotsAllowAll: true,
-    robotsDisallowPaths: ['/api/', '/_next/', '/search', '/login', '/admin']
+    robotsDisallowPaths: ['/api/', '/_next/', '/search', '/login']
   }
 };
 

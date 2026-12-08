@@ -4,7 +4,6 @@ export const SITE_CONFIG = {
   tagline: 'Verified Government Jobs, Exam Guides & Official Career Updates',
   siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || 'https://govtcareeralerts.com').replace(/\/+$/, ''),
   apiUrl: (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, ''),
-  adminUrl: (process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:5173').replace(/\/+$/, ''),
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'info@govtcareeralerts.com',
   editorialEmail: process.env.NEXT_PUBLIC_EDITORIAL_EMAIL || 'info@govtcareeralerts.com',
   privacyEmail: process.env.NEXT_PUBLIC_PRIVACY_EMAIL || 'info@govtcareeralerts.com',

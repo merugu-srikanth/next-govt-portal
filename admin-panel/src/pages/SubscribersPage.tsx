@@ -57,9 +57,9 @@ export const SubscribersPage: React.FC = () => {
           <table className="w-full text-left text-xs text-slate-600">
             <thead className="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100">
               <tr>
-                <th className="py-3.5 px-4">Subscriber Email</th>
+                <th className="py-3.5 px-4">Subscriber</th>
                 <th className="py-3.5 px-4">Targeted States</th>
-                <th className="py-3.5 px-4">Qualifications</th>
+                <th className="py-3.5 px-4">Interests</th>
                 <th className="py-3.5 px-4">Subscribed At</th>
                 <th className="py-3.5 px-4">Status</th>
               </tr>
@@ -79,6 +79,20 @@ export const SubscribersPage: React.FC = () => {
                       <div className="flex items-center gap-2 font-bold text-slate-900">
                         <Mail className="w-3.5 h-3.5 text-slate-400" />
                         <span>{sub.email}</span>
+                      </div>
+                      {(sub.name || sub.phone) && (
+                        <div className="mt-1 text-[11px] text-slate-600">
+                          {sub.name}
+                          {sub.name && sub.phone ? ' · ' : ''}
+                          {sub.phone}
+                        </div>
+                      )}
+                      <div className="mt-1 flex gap-1">
+                        {(sub.channels && sub.channels.length ? sub.channels : ['email']).map((c) => (
+                          <span key={c} className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold text-[10px] capitalize">
+                            {c}
+                          </span>
+                        ))}
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
@@ -106,6 +120,15 @@ export const SubscribersPage: React.FC = () => {
                           <span className="text-slate-400 italic">All Degrees</span>
                         )}
                       </div>
+                      {[...(sub.preferredDepartments || []), ...(sub.preferredOrgTypes || [])].length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {[...(sub.preferredDepartments || []), ...(sub.preferredOrgTypes || [])].map((d) => (
+                            <span key={d} className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 font-semibold text-[10px]">
+                              {d}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 font-medium text-slate-500">
                       {new Date(sub.subscribedAt).toLocaleDateString()}

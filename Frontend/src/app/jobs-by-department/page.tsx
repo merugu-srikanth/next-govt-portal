@@ -91,7 +91,7 @@ export default async function DepartmentsDirectoryPage() {
             </span>
             <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
               <ShieldCheck className="w-3.5 h-3.5 inline mr-1 text-emerald-600" />
-              Admin-Verified Sector Openings
+              Verified Sector Openings
             </span>
           </div>
 

@@ -61,7 +61,7 @@ export default async function OpenGraphImage() {
               fontWeight: 800
             }}
           >
-            Admin-Verified Links
+            Officially Verified Links
           </div>
         </div>
 

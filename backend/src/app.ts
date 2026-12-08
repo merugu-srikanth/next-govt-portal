@@ -77,25 +77,22 @@ const swaggerOptions = {
   customSiteTitle: 'Govt Career Alerts API Documentation | Swagger UI'
 };
 
-app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, swaggerOptions));
-app.use('/swagger', swaggerUi.serve, swaggerUi.setup(swaggerDocument, swaggerOptions));
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, swaggerOptions));
+// API docs list every route, so they are only served on a developer machine
+// (set ENABLE_API_DOCS=true locally). On the live server they return 404.
+const docsEnabled = (_req: Request, res: Response, next: () => void) => {
+  if (process.env.ENABLE_API_DOCS === 'true') return next();
+  res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } });
+};
+app.use('/docs', docsEnabled, swaggerUi.serve, swaggerUi.setup(swaggerDocument, swaggerOptions));
+app.use('/swagger', docsEnabled, swaggerUi.serve, swaggerUi.setup(swaggerDocument, swaggerOptions));
+app.use('/api-docs', docsEnabled, swaggerUi.serve, swaggerUi.setup(swaggerDocument, swaggerOptions));
 
 // ==========================================
 // 2. Base Index Endpoint
 // ==========================================
 app.get('/', (_req: Request, res: Response) => {
-  res.status(200).json({
-    name: 'BharatRojgar Job Portal Unified REST API',
-    version: '2.0.0',
-    documentationUrl: '/docs',
-    routes: {
-      admin: '/admin',
-      public: '/public',
-      uploads: '/uploads',
-      swaggerDocs: '/docs'
-    }
-  });
+  // Keep this minimal: no route map or docs link on the public server.
+  res.status(200).json({ status: 'ok' });
 });
 
 // ==========================================

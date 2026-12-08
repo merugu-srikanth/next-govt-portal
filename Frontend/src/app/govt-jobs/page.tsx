@@ -87,7 +87,7 @@ export default async function GovtJobsPage({
         badge={cmsPage?.eyebrow || 'Active Applications Open'}
         description={
           cmsPage?.subtitle ||
-          `Welcome to the active recruitment index on ${settings.branding.brandName}. Every Central and State government notification below is admin-approved and includes verified eligibility criteria, salary ranges, and direct official links.`
+          `Welcome to the active recruitment index on ${settings.branding.brandName}. Every Central and State government notification below is checked by our editorial team and includes verified eligibility criteria, salary ranges, and direct official links.`
         }
         breadcrumbs={[{ label: 'Govt Jobs' }]}
         jobs={jobs}

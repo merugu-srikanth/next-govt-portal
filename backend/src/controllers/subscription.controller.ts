@@ -13,18 +13,20 @@ export class SubscriptionController {
     next: NextFunction
   ): Promise<void> {
     try {
-      const { email, preferredStates, preferredQualifications } = req.body;
-      const { subscription, isNew } = await SubscriptionService.subscribeUser(
-        email,
-        preferredStates,
-        preferredQualifications
-      );
+      const { subscription, isNew } = await SubscriptionService.subscribeUser(req.body || {});
 
       const message = isNew
         ? 'Successfully subscribed to daily job alerts.'
         : 'Your job alert subscription preferences have been updated.';
 
-      ApiResponseView.success(res, subscription, undefined, message, isNew ? 201 : 200);
+      // Send back only what the form needs, never the stored record.
+      ApiResponseView.success(
+        res,
+        { email: subscription.email, channels: subscription.channels || ['email'] },
+        undefined,
+        message,
+        isNew ? 201 : 200
+      );
     } catch (error) {
       if (error instanceof Error) {
         ApiResponseView.badRequest(res, error.message);

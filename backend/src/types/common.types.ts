@@ -57,8 +57,14 @@ export interface ContactMessage {
 export interface JobAlertSubscription {
   id: string;
   email: string;
+  name?: string;
+  phone?: string;
+  /** How the candidate wants alerts: 'email' and / or 'whatsapp'. */
+  channels?: string[];
   preferredStates?: string[];
   preferredQualifications?: string[];
+  preferredDepartments?: string[];
+  preferredOrgTypes?: string[];
   subscribedAt: string;
   isActive: boolean;
 }

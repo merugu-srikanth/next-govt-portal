@@ -128,7 +128,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
     adsenseClientId: '',
     adsTxtContent: '# Configure your publisher ads.txt entries from Admin Panel -> Branding & SEO',
     robotsAllowAll: true,
-    robotsDisallowPaths: ['/api/', '/_next/', '/search', '/login', '/admin']
+    robotsDisallowPaths: ['/api/', '/_next/', '/search', '/login']
   }
 };
 
