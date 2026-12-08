@@ -33,9 +33,32 @@ function buildAutoPageSeo(page: Partial<CmsPageContent>, slug: string): SeoMetad
   };
 }
 
+const CMS_UPGRADES_FILE = 'cms-upgrades.json';
+const ABOUT_UPGRADE = 'about-2026-12';
+
 export class CmsPageModel {
   private static loadPages(): CmsPageContent[] {
-    return JsonStore.read<CmsPageContent[]>(CMS_PAGES_FILE, () => [...SEED_CMS_PAGES]);
+    const pages = JsonStore.read<CmsPageContent[]>(CMS_PAGES_FILE, () => [...SEED_CMS_PAGES]);
+    return this.applyContentUpgrades(pages);
+  }
+
+  /**
+   * One-time content refreshes of built-in pages (e.g. the new About Us text). Each runs once; after that
+   * admins can edit the page as usual and their changes are kept.
+   */
+  private static applyContentUpgrades(pages: CmsPageContent[]): CmsPageContent[] {
+    const done = JsonStore.read<Record<string, boolean>>(CMS_UPGRADES_FILE, () => ({}));
+    if (done[ABOUT_UPGRADE]) return pages;
+    const fresh = SEED_CMS_PAGES.find((p) => p.slug === 'about');
+    if (fresh) {
+      const i = pages.findIndex((p) => p.slug === 'about');
+      const updated = { ...fresh, id: i >= 0 ? pages[i].id : fresh.id, updatedAt: new Date().toISOString() };
+      if (i >= 0) pages[i] = updated;
+      else pages.push(updated);
+      this.savePages(pages);
+    }
+    JsonStore.write(CMS_UPGRADES_FILE, { ...done, [ABOUT_UPGRADE]: true });
+    return pages;
   }
 
   private static savePages(pages: CmsPageContent[]): void {

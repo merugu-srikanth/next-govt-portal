@@ -162,8 +162,7 @@ export default async function ExamUpdatesPage({ cfg }: { cfg: ExamUpdateConfig }
         </section>
 
         <p className="text-xs text-slate-500">
-          Every link on this page goes to the recruiting organisation&apos;s own website. Prepared and checked by the{' '}
-          <Link href="/team" className="font-semibold text-blue-700 hover:underline">Govt Career Alerts Team</Link>.
+          Every link on this page goes to the recruiting organisation&apos;s own website.
         </p>
       </main>
       <Footer />

@@ -117,17 +117,11 @@ export default function Footer() {
             <span className="flex items-center gap-1 text-emerald-400 font-medium">
               <CheckCircle2 className="w-3.5 h-3.5" /> Official Gazette Source Links
             </span>
-            <Link href="/team" className="hover:text-slate-300">
-              Our Team
-            </Link>
             <Link href="/editorial-policy" className="hover:text-slate-300">
               Editorial Standards
             </Link>
             <Link href="/terms-and-conditions" className="hover:text-slate-300">
               Terms
-            </Link>
-            <Link href="/login" className="hover:text-slate-300">
-              Staff Console
             </Link>
           </div>
         </div>

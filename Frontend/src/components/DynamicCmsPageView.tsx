@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, ShieldCheck, Target, Users, BookOpen, HelpCircle } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, Target, Users, BookOpen, HelpCircle, Clock, Bell } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Breadcrumbs from '@/components/Breadcrumbs';
@@ -10,7 +10,9 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   ShieldCheck,
   Target,
   Users,
-  BookOpen
+  BookOpen,
+  Clock,
+  Bell
 };
 
 const THEME_MAP: Record<string, { card: string; iconBg: string }> = {

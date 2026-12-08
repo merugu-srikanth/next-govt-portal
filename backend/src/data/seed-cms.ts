@@ -216,59 +216,131 @@ const basePages: Array<Omit<CmsPageContent, 'publishedSnapshot'>> = [
     slug: 'about',
     title: 'About Us',
     pageType: 'policy',
-    eyebrow: 'About Our Portal',
-    mainHeading: 'Making Government Career Information Honest, Readable & Student-First',
+    eyebrow: 'About Govt Career Alerts',
+    mainHeading: 'Free, Verified Government Job Alerts for Every Indian Job Seeker',
     subtitle:
-      'An independent educational career guide built to help Indian students decode lengthy recruitment PDFs while avoiding misleading clickbait.',
+      'Govt Career Alerts brings Central and State government recruitments, admit cards, answer keys and results to one clear, easy-to-read place, with the official link on every page. Free for everyone, open 24/7.',
+    quickAnswerTitle: 'Who we are, in short',
+    quickAnswer:
+      'Govt Career Alerts is an independent information website, not a government body. We read official recruitment notices, explain them in simple English, and send you to the official website to apply. We never charge candidates and we never conduct recruitment.',
     lastReviewed: 'December 2026',
     highlightCards: [
       {
-        title: 'Source-Checked Notices',
+        title: 'Updated 24/7, Every Day',
         description:
-          'Every vacancy tally, deadline, qualification rule, and exam fee is cross-checked against official commission notifications before publishing.',
-        icon: 'ShieldCheck',
+          'Official recruitment websites are checked many times a day, every day of the week, including Sundays and holidays, so new notices reach you quickly.',
+        icon: 'Clock',
         theme: 'blue'
       },
       {
-        title: 'Zero Clickbait Policy',
+        title: 'Only From Official Sources',
         description:
-          'We do not publish rumored vacancies or unverified WhatsApp forwards without an authentic gazette or official portal reference.',
-        icon: 'Target',
+          'Every job comes from an official notification, department website or Employment News. Each page links straight to the original PDF and apply page.',
+        icon: 'ShieldCheck',
         theme: 'emerald'
       },
       {
-        title: 'Pan-India Coverage',
+        title: 'Always Free',
         description:
-          'Structured directories covering Central UPSC/SSC/RRB drives alongside State PSC and Police recruitments across all 28 States & 8 UTs.',
-        icon: 'Users',
+          'No registration fee, no paid "guaranteed job" offers. Job alerts, eligibility checks and exam updates are free for every candidate.',
+        icon: 'Target',
         theme: 'amber'
       }
     ],
     sections: [
       {
-        heading: 'Our Editorial Commitment',
+        heading: 'What We Do',
         paragraphs: [
-          'Every live job guide goes through our verification workflow: checking official domain authenticity (.gov.in, .nic.in, or official PSU portals), verifying category-wise vacancy counts, and clearly separating official apply links from editorial summaries.'
+          'Government recruitment notices are often long PDFs, sometimes only in Hindi or a regional language. We read the official notice and turn it into a clear page: how many posts, who can apply, age limit, fee, salary, important dates, selection process and how to apply.',
+          'Every page keeps the official notification and the official apply link, so you can always check the original before you apply.'
+        ]
+      },
+      {
+        heading: 'Our Services for Job Seekers',
+        paragraphs: ['Everything on the website is free to use:'],
+        bullets: [
+          'Latest government jobs: Central Government, State Government, PSU, Banking, Railways, Defence, Police, SSC, UPSC, State PSC, universities and research institutes.',
+          'Admit cards, answer keys, results, exam dates and syllabus updates, each with the official download link.',
+          'Jobs by state, by department, by post and by qualification (10th, 12th, ITI, Diploma, Graduate, Post-Graduate and more).',
+          'Walk-in interview listings with venue, date and time.',
+          'A quick age and eligibility check on every job page.',
+          'Last-date countdown and an "applications open" status, so you never miss a deadline.',
+          'Free email job alerts for the states and qualifications you choose.'
+        ]
+      },
+      {
+        heading: 'Open 24/7: How We Stay Up to Date',
+        paragraphs: [
+          'The website is available 24 hours a day, 7 days a week. Hundreds of official recruitment websites are checked automatically many times a day, every day. When a new notice appears, our team reviews it against the official notification before it is published.',
+          'When a department extends a last date, issues a corrigendum, or releases an admit card or result, the job page is updated so you always see the latest information in one place.'
+        ]
+      },
+      {
+        heading: 'How We Check Every Notice',
+        paragraphs: ['Before a job goes live we confirm:'],
+        bullets: [
+          'The notice comes from an official website (.gov.in, .nic.in or the official site of the organisation).',
+          'Number of posts, age limit, qualification, fee and last date match the official notification.',
+          'The apply link and notification PDF open the official pages, not third-party sites.',
+          'Notices in Hindi or regional languages are explained in clear English, with the original kept for reference.'
+        ],
+        tip: 'Always read the official notification before applying. If you find a mistake on our website, tell us and we will correct it quickly.'
+      },
+      {
+        heading: 'Transparency',
+        paragraphs: [
+          'Govt Career Alerts is not a government website and is not linked to any government department, commission or recruitment board. We are an independent information platform.'
+        ],
+        bullets: [
+          'We do not charge any fee from candidates.',
+          'We do not conduct any recruitment or exam, and we never promise a job.',
+          'All application links go to official government websites.',
+          'We never ask for your bank details, OTP or Aadhaar number.'
+        ]
+      },
+      {
+        heading: 'Why Candidates Trust Us',
+        paragraphs: [],
+        bullets: [
+          'Official source link on every job, admit card and result.',
+          'Clear, simple English: no clickbait, no fake vacancies, no rumours.',
+          'Updated every day, 24/7, including weekends and holidays.',
+          'Mistakes are corrected quickly when readers or departments point them out.',
+          'Completely free, with no hidden charges.'
+        ]
+      },
+      {
+        heading: 'Contact Us',
+        paragraphs: [
+          'Have a question, found an error, or want us to cover a recruitment? Write to info@govtcareeralerts.com or use our Contact page. We read every message and usually reply within one working day.'
         ]
       }
     ],
     faqs: [
       {
-        question: 'Who runs this portal?',
+        question: 'Is Govt Career Alerts a government website?',
         answer:
-          'This portal is operated by an independent team of career researchers, editors, and developers dedicated to organizing public sector recruitment information clearly for students across India.'
+          'No. We are an independent information website. We are not connected to the Government of India, any State Government, UPSC, SSC, RRB, IBPS or any State PSC. Always apply through the official website linked on each page.'
       },
       {
-        question: 'Is this portal affiliated with any Indian government body?',
+        question: 'Do you charge any fee for job alerts?',
+        answer: 'No. All job alerts, exam updates and tools on the website are free. Only the recruiting organisation can collect an application fee, and only on its official website.'
+      },
+      {
+        question: 'How often is the website updated?',
         answer:
-          'No. We are a strictly independent educational platform with zero official affiliation to the Government of India, State Governments, UPSC, SSC, RRB, IBPS, or any State PSC.'
+          'Every day. Official recruitment websites are checked many times a day, 7 days a week, and pages are updated when dates are extended or admit cards and results are released.'
+      },
+      {
+        question: 'How can I report a mistake?',
+        answer: 'Email info@govtcareeralerts.com or use the Contact page with the job link. We check it against the official notice and correct it quickly.'
       }
     ],
     seo: {
-      metaTitle: 'About Us – Mission, Verification Process & Student-First Values',
+      metaTitle: 'About Us – Free, Verified Government Job Alerts 24/7',
       metaDescription:
-        'Learn how we help Indian students discover verified Central and State government job notifications, understand complex gazettes, and prepare effectively.',
-      keywords: ['about sarkari job hub', 'editorial standards', 'verified govt jobs'],
+        'Govt Career Alerts gives free, verified Central and State government job alerts, admit cards, answer keys and results 24/7, always with the official link.',
+      keywords: ['about govt career alerts', 'free government job alerts', 'verified govt jobs', 'sarkari naukri updates'],
       canonicalUrl: '/about'
     },
     isActive: true,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, Building2, CalendarClock, CheckCircle2, ExternalLink, FileDown, Info } from 'lucide-react';
@@ -96,6 +96,10 @@ export default async function JobDetailPage({ params }: JobPageProps) {
 
   if (!result) {
     notFound();
+  }
+  // Old address of a job whose URL was changed: send visitors and Google to the current one (301)
+  if (result.job.slug && result.job.slug !== decodeURIComponent(slug)) {
+    permanentRedirect(`/jobs/${result.job.slug}`);
   }
 
   const { job, relatedJobs } = result;
@@ -236,11 +240,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
               <p>
                 {job.notificationDate && <>Notified {formatDate(job.notificationDate)}</>}
                 {job.lastUpdated && <> • Updated {formatDate(job.lastUpdated)}</>}
-                {' '}• By{' '}
-                <Link href="/team" rel="author" className="font-semibold text-slate-700 hover:text-blue-700 hover:underline">
-                  Govt Career Alerts Team
-                </Link>{' '}
-                • {readMinutes} min read
+                {' '}• {readMinutes} min read
               </p>
               <JobActionsBar title={job.title} />
             </div>

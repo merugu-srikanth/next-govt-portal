@@ -275,6 +275,11 @@ function normalizeJobDefaults(
   return normalized;
 }
 
+/** Slugs in use now or in the past: a new job never takes an address another job had. */
+function usedSlugs(jobs: JobNotification[]): Set<string> {
+  return new Set(jobs.flatMap((j) => [j.slug, ...(j.previousSlugs || []), j.publishedSnapshot?.slug].filter((x): x is string => !!x)));
+}
+
 export class JobModel {
   private static loadJobs(): JobNotification[] {
     return JsonStore.read<JobNotification[]>(JOBS_FILE, () => {
@@ -437,7 +442,13 @@ export class JobModel {
     const job = (onlyApproved ? publicVersions(jobs) : jobs).find(
       (j) => j.id === identifier || j.slug.toLowerCase() === norm
     );
-    if (!job) return null;
+    if (!job) {
+      // An old address of a job whose URL changed: return that job (the page redirects to its current URL)
+      const moved = jobs.find(
+        (j) => j.slug.toLowerCase() === norm || (j.previousSlugs || []).some((x) => x.toLowerCase() === norm)
+      );
+      return moved && moved.id !== identifier ? this.findOne(moved.id, onlyApproved) : null;
+    }
     const out = withEffectiveStatus(job);
     return onlyApproved ? out : { ...out, possibleDuplicates: findPossibleDuplicates(out, jobs) };
   }
@@ -449,7 +460,7 @@ export class JobModel {
     status: 'draft' | 'pending' = 'pending'
   ): Promise<JobNotification> {
     const jobs = this.loadJobs();
-    const slugs = new Set(jobs.map((j) => j.slug));
+    const slugs = usedSlugs(jobs);
     const created = normalizeJobDefaults(cleanInput(data), slugs, submittedBy, true);
     created.approvalStatus = status;
     created.origin = 'manual';
@@ -463,7 +474,7 @@ export class JobModel {
     submittedBy = 'admin'
   ): Promise<JobNotification[]> {
     const jobs = this.loadJobs();
-    const slugs = new Set(jobs.map((j) => j.slug));
+    const slugs = usedSlugs(jobs);
     const created = items.map((item) => {
       const job = normalizeJobDefaults(cleanInput(item), slugs, submittedBy, true);
       job.origin = 'bulk';
@@ -490,14 +501,22 @@ export class JobModel {
     let slug = current.slug;
     const wanted = input.slug ? toSlug(input.slug) : '';
     if (wanted && wanted !== current.slug) {
-      const taken = jobs.some((j, i) => i !== index && (j.slug === wanted || j.publishedSnapshot?.slug === wanted));
+      const taken = jobs.some(
+        (j, i) => i !== index && (j.slug === wanted || j.publishedSnapshot?.slug === wanted || (j.previousSlugs || []).includes(wanted))
+      );
       slug = taken ? `${wanted}-${Date.now().toString(36)}` : wanted;
     }
+    // Every address a job ever had keeps working: old ones redirect to the current one
+    const previousSlugs =
+      slug !== current.slug
+        ? [...new Set([...(current.previousSlugs || []), current.slug, current.publishedSnapshot?.slug].filter((x): x is string => !!x && x !== slug))].slice(-20)
+        : current.previousSlugs;
     const pdf = input.officialNotificationPdf ?? input.notificationPdfUrl ?? current.officialNotificationPdf;
     const merged: JobNotification = {
       ...current,
       ...input,
       slug,
+      previousSlugs,
       salary: input.salary ?? input.salaryDisplay ?? current.salary,
       salaryDisplay: input.salaryDisplay ?? input.salary ?? current.salaryDisplay,
       officialNotificationPdf: pdf,
@@ -653,7 +672,7 @@ export class JobModel {
         return { result: 'duplicate', job: jobs[twinIndex] };
       }
 
-      const slugs = new Set(jobs.map((j) => j.slug));
+      const slugs = usedSlugs(jobs);
       const job = normalizeJobDefaults(data, slugs, meta.source, true);
       job.approvalStatus = 'pending';
       job.origin = 'ai-scraper';

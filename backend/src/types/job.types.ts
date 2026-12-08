@@ -150,6 +150,8 @@ export interface JobNotification {
   publishedSnapshot?: JobNotification;
   id: string;
   slug: string;
+  /** Earlier addresses of this job (after a slug change). They redirect to the current slug. */
+  previousSlugs?: string[];
   title: string;
   organization: string;
   orgAbbreviation?: string;
