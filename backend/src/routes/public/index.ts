@@ -61,6 +61,7 @@ publicRouter.get('/health', HealthController.getHealth);
 publicRouter.get('/marketing', IntegrationController.getMarketing);
 publicRouter.get('/masters', IntegrationController.getMasters);
 publicRouter.get('/ingest/schema', IntegrationController.ingestSchema);
+publicRouter.post('/ingest/check', ingestRateLimit, requireIngestKey, IntegrationController.checkJobs);
 publicRouter.post('/ingest/jobs', ingestRateLimit, requireIngestKey, IntegrationController.ingestJobs);
 publicRouter.post('/ingest/updates', ingestRateLimit, requireIngestKey, IntegrationController.ingestUpdates);
 

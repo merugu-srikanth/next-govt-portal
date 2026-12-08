@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { ApiResponseView } from '../views/api-response.view';
-import { IngestService, INGEST_FIELDS } from '../services/ingest.service';
+import { IngestService, INGEST_FIELDS, mapRecord } from '../services/ingest.service';
+import { JobModel } from '../models/job.model';
 import { AutomationModel } from '../models/automation.model';
 import { MarketingModel } from '../models/marketing.model';
 import { MastersModel } from '../models/masters.model';
@@ -42,6 +43,32 @@ export class IntegrationController {
       const source = cleanText(req.body.source, 60) || String(res.locals.ingestKeyName);
       const results = await IngestService.ingest(source, jobs);
       ApiResponseView.success(res, { results }, undefined, `Processed ${results.length} records`);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /public/ingest/check: which of these records the portal already has (no changes made).
+   * Lets the scraper skip AI work on jobs that are already here.
+   */
+  public static async checkJobs(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const jobs = req.body?.jobs;
+      if (!Array.isArray(jobs) || jobs.length === 0 || jobs.length > 500) {
+        ApiResponseView.badRequest(res, 'body.jobs must be an array of 1-500 records.');
+        return;
+      }
+      const source = cleanText(req.body.source, 60) || String(res.locals.ingestKeyName);
+      const records = jobs.map((r: Record<string, unknown>) => {
+        const rec = r && typeof r === 'object' ? r : {};
+        const data = rec.title && rec.organization ? mapRecord(rec) : {};
+        const urls = [rec.url, rec.notificationUrl, rec.applyLink, rec.sourceUrl]
+          .filter((u): u is string => typeof u === 'string')
+          .slice(0, 4);
+        return { externalId: cleanText(rec.externalId, 150), data, urls };
+      });
+      ApiResponseView.success(res, { results: JobModel.checkIngested(source, records) }, undefined, `Checked ${records.length} records`);
     } catch (error) {
       next(error);
     }

@@ -25,7 +25,7 @@ function normOrg(value?: string): string {
 }
 
 /** A comparable form of a link. Bare homepages are ignored: many notices share them. */
-function normUrl(value?: string): string {
+export function normUrl(value?: string): string {
   if (!value) return '';
   try {
     const u = new URL(value);

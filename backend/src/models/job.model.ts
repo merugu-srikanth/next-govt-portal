@@ -1,5 +1,5 @@
 import { IngestMeta, JobNotification, JobQueryFilters, JobUpdates, PossibleDuplicate, SourceEvent, UPDATE_KINDS, UpdateStatus } from '../types/job.types';
-import { compareJobs, duplicateKeys, findPossibleDuplicates } from '../services/duplicate.service';
+import { compareJobs, duplicateKeys, findPossibleDuplicates, normUrl } from '../services/duplicate.service';
 import { AutomationModel } from './automation.model';
 import { cleanHtml, cleanText, cleanUrl } from '../utils/sanitize';
 import { isPastDate, toIsoDate, todayIST } from '../utils/dates';
@@ -585,6 +585,42 @@ export class JobModel {
       }
     }
     return out;
+  }
+
+  /**
+   * "Do you already have these?" for the scraper, BEFORE it spends AI on them. Read only.
+   * A record is matched by its external id, by an exact duplicate (same notice), or (notices
+   * not read yet) by its notification / apply link.
+   */
+  public static checkIngested(
+    source: string,
+    records: { externalId: string; data: Partial<JobNotification>; urls: string[] }[]
+  ): { externalId: string; state: 'new' | 'in_portal' | 'duplicate' | 'deleted'; approvalStatus?: string; reviewed?: boolean; title?: string }[] {
+    const jobs = this.loadJobs();
+    const keyed = jobs.map((j) => ({ j, keys: duplicateKeys(j), source: normUrl(j.ingest?.sourceUrl) }));
+    return records.map(({ externalId, data, urls }) => {
+      const own = jobs.find((j) => j.ingest?.externalId === externalId && j.ingest.source === source);
+      if (own)
+        return {
+          externalId,
+          state: 'in_portal' as const,
+          approvalStatus: own.approvalStatus,
+          reviewed: Boolean(own.ingest?.reviewed || own.ingest?.editedByAdmin || own.approvalStatus !== 'pending'),
+          title: own.title
+        };
+      if (AutomationModel.wasDeleted(source, externalId)) return { externalId, state: 'deleted' as const };
+      if (data.title && data.organization) {
+        const keys = duplicateKeys(data);
+        const twin = keyed.find((k) => compareJobs(keys, k.keys).level === 'exact');
+        if (twin) return { externalId, state: 'duplicate' as const, approvalStatus: twin.j.approvalStatus, title: twin.j.title };
+      }
+      const links = urls.map((u) => normUrl(u)).filter(Boolean);
+      if (links.length) {
+        const twin = keyed.find((k) => links.some((l) => l === k.keys.pdf || l === k.keys.apply || l === k.source));
+        if (twin) return { externalId, state: 'duplicate' as const, approvalStatus: twin.j.approvalStatus, title: twin.j.title };
+      }
+      return { externalId, state: 'new' as const };
+    });
   }
 
   /**
