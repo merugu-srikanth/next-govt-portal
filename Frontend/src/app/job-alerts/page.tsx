@@ -8,10 +8,10 @@ export const metadata: Metadata = {
   description:
     'Activate free verified government job alerts. Choose your qualification, state and departments and get only matching jobs on WhatsApp and email. No spam.',
   alternates: {
-    canonical: buildCanonicalUrl('/login')
+    canonical: buildCanonicalUrl('/job-alerts')
   },
   robots: {
-    index: false,
+    index: true,
     follow: true
   }
 };

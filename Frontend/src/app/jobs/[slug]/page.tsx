@@ -14,6 +14,7 @@ import AdSlot from '@/components/AdSlot';
 import ShareBar from '@/components/ShareBar';
 import JobCard from '@/components/JobCard';
 import JobActionsBar from '@/components/JobActionsBar';
+import JobAlertsCta from '@/components/JobAlertsCta';
 import AgeCheck from '@/components/AgeCheck';
 import { buildJobArticle } from '@/lib/job-article';
 import { daysUntil, formatDate, hostName, jobSummary } from '@/lib/job-format';
@@ -287,6 +288,8 @@ export default async function JobDetailPage({ params }: JobPageProps) {
               </section>
 
               <ShareBar job={job} url={canonicalUrl} />
+
+              <JobAlertsCta />
 
               <section id="overview" className={section}>
                 {title('overview', 'About this recruitment')}

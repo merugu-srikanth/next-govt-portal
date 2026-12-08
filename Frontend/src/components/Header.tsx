@@ -18,7 +18,8 @@ import {
   Train,
   Landmark,
   ShieldCheck,
-  FileText
+  FileText,
+  BellRing
 } from 'lucide-react';
 import Emblem from './Emblem';
 import { useSiteSettings } from './SiteSettingsProvider';
@@ -449,6 +450,15 @@ export default function Header({
           <div className="hidden xl:block text-right text-xs font-medium text-slate-600 italic border-l border-slate-200 pl-3 leading-snug max-w-[180px]">
             &ldquo;{branding.headerQuote}&rdquo;
           </div>
+
+          <Link
+            href="/job-alerts"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold shadow-xs transition shrink-0"
+          >
+            <BellRing className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Free Job Alerts</span>
+            <span className="sm:hidden">Alerts</span>
+          </Link>
 
           <Link
             href="/govt-jobs"

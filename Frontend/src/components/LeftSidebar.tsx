@@ -14,6 +14,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { StudentIllustration } from './Emblem';
+import JobAlertsCta from './JobAlertsCta';
 import { normalizePath } from '@/lib/site-config';
 import { useSiteSettings } from './SiteSettingsProvider';
 
@@ -93,6 +94,8 @@ export default function LeftSidebar() {
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
+
+      <JobAlertsCta variant="sidebar" />
     </aside>
   );
 }

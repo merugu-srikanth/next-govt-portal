@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ShieldAlert, CheckCircle2, Mail, Clock } from 'lucide-react';
+import { ShieldAlert, CheckCircle2, Mail, Clock, BellRing } from 'lucide-react';
 import { useSiteSettings } from './SiteSettingsProvider';
 
 export default function Footer() {
@@ -63,6 +63,12 @@ export default function Footer() {
                 <span>Editorial Desk: {branding.editorialHours}</span>
               </div>
             </div>
+            <Link
+              href="/job-alerts"
+              className="inline-flex items-center gap-1.5 mt-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold transition"
+            >
+              <BellRing className="w-3.5 h-3.5" /> Get Free Job Alerts
+            </Link>
           </div>
 
           <div className="space-y-3">
