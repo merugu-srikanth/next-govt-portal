@@ -22,7 +22,7 @@
 
   "vars": {
     // Changing this starts a fresh API instance that reloads everything from MongoDB (use after editing data in Atlas directly).
-    "STORE_INSTANCE": "main-28",
+    "STORE_INSTANCE": "main-29",
     // Firebase push (public ids; the keys are Worker secrets).
     "FIREBASE_PROJECT_ID": "govtcareeralerts",
     "FIREBASE_SENDER_ID": "94136314509",

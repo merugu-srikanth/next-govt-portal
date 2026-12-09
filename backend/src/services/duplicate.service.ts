@@ -49,6 +49,27 @@ interface Keys {
   apply: string;
   pdf: string;
   date: string;
+  /** States of the posting (sorted, "all india" dropped) */
+  states: string;
+  /** District / job location */
+  place: string;
+  vacancies: number;
+}
+
+const normPlace = (value?: string) =>
+  (value || '')
+    .toLowerCase()
+    .replace(/\b(district|dist|city|town|mandal|taluk|tehsil|zone|division)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Same title in two states / districts, or with different post counts, is two separate notices. */
+function placeClash(a: Keys, b: Keys): string | null {
+  if (a.states && b.states && a.states !== b.states) return 'different state';
+  if (a.place && b.place && a.place !== b.place && !a.place.includes(b.place) && !b.place.includes(a.place)) return 'different district / location';
+  if (a.vacancies > 0 && b.vacancies > 0 && a.vacancies !== b.vacancies) return 'different number of posts';
+  return null;
 }
 
 export function duplicateKeys(job: Partial<JobNotification>): Keys {
@@ -59,7 +80,14 @@ export function duplicateKeys(job: Partial<JobNotification>): Keys {
     org: normOrg(job.organization),
     apply: normUrl(job.officialApplyUrl),
     pdf: normUrl(job.officialNotificationPdf || job.notificationPdfUrl),
-    date: toIsoDate(job.lastDateToApply)
+    date: toIsoDate(job.lastDateToApply),
+    states: (Array.isArray(job.state) ? job.state : job.state ? [String(job.state)] : [])
+      .map((x) => normPlace(x))
+      .filter((x) => x && x !== 'all india' && x !== 'india')
+      .sort()
+      .join(','),
+    place: normPlace(job.district || job.jobLocation),
+    vacancies: Number(job.totalVacancies) || 0
   };
 }
 
@@ -89,6 +117,13 @@ export function compareJobs(a: Keys, b: Keys): { level: 'exact' | 'possible' | '
     apply && 'same apply link',
     date && 'same last date'
   ].filter(Boolean) as string[];
+
+  const clash = placeClash(a, b);
+  if (clash) {
+    // Same notice PDF split by state / district (or by post count): keep both, just mention it.
+    if (!(pdf || (title && org))) return { level: 'none', reasons: [] };
+    return { level: 'possible', reasons: [...reasons, `but ${clash}`] };
+  }
 
   if (title && org && !datesClash && (date || pdf)) return { level: 'exact', reasons };
 
