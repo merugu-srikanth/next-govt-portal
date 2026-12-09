@@ -6,6 +6,20 @@ import { isPastDate, toIsoDate, todayIST } from '../utils/dates';
 import { checkQuality } from '../services/job-quality.service';
 import { ApprovalStatus, PaginationMeta, SeoMetadata } from '../types/common.types';
 import { SEED_JOBS } from '../data/seed-jobs';
+import { JobViews, PageViewModel } from './page-view.model';
+
+/** Page views of a job, counting its earlier addresses too. */
+function viewsOf(j: JobNotification, map: Map<string, JobViews>): JobViews {
+  const out = { total: 0, today: 0, last7: 0 };
+  for (const slug of [j.slug, ...(j.previousSlugs || [])]) {
+    const v = map.get(String(slug || '').toLowerCase());
+    if (!v) continue;
+    out.total += v.total;
+    out.today += v.today;
+    out.last7 += v.last7;
+  }
+  return out;
+}
 import { JsonStore } from '../utils/json-store';
 import { canonicalStates, stateKey } from '../utils/states';
 
@@ -15,7 +29,7 @@ const JOBS_FILE = 'jobs.json';
 const SERVER_FIELDS = [
   'id', 'approvalStatus', 'approvedBy', 'approvedAt', 'submittedBy', 'submittedAt',
   'rejectionReason', 'publishedSnapshot', 'ingest', 'origin', 'viewsCount',
-  'sourceHistory', 'possibleDuplicates', 'confirmDuplicate', 'saveAsDraft', 'publishNow', 'relatedJobs', 'structuredData', 'canonicalUrl', 'quality', 'hasLiveVersion', 'links'
+  'sourceHistory', 'possibleDuplicates', 'confirmDuplicate', 'saveAsDraft', 'publishNow', 'relatedJobs', 'structuredData', 'canonicalUrl', 'quality', 'hasLiveVersion', 'links', 'pageViews'
 ];
 
 const HTML_FIELDS = ['descriptionHtml', 'noteHtml'];
@@ -458,6 +472,7 @@ export class JobModel {
       result = result.filter((j) => (j.maxSalary || j.salaryNum || Infinity) <= (filters.maxSalary || Infinity));
     }
 
+    const views = PageViewModel.jobViews();
     switch (filters.update ? 'none' : filters.sortBy) {
       case 'none':
         break;
@@ -472,8 +487,13 @@ export class JobModel {
         result.sort((a, b) => b.totalVacancies - a.totalVacancies);
         break;
       case 'popular':
-        result.sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0));
+      case 'popular-week':
+      case 'popular-today': {
+        const key = filters.sortBy === 'popular-today' ? 'today' : filters.sortBy === 'popular-week' ? 'last7' : 'total';
+        const score = new Map(result.map((j) => [j.id, viewsOf(j, views)]));
+        result.sort((a, b) => score.get(b.id)![key] - score.get(a.id)![key] || score.get(b.id)!.total - score.get(a.id)!.total);
         break;
+      }
       case 'latest':
       default:
         result.sort(
@@ -493,7 +513,7 @@ export class JobModel {
     // Admins are warned about look-alike jobs; visitors never receive this
     const paginatedItems = filters.onlyApproved
       ? pageItems
-      : pageItems.map((j) => ({ ...j, possibleDuplicates: findPossibleDuplicates(j, all) }));
+      : pageItems.map((j) => ({ ...j, pageViews: viewsOf(j, views), possibleDuplicates: findPossibleDuplicates(j, all) }));
 
     const meta: PaginationMeta = {
       page,

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bold, Heading2, Heading3, Italic, Link2, List, ListOrdered, Pilcrow, RemoveFormatting, Underline, Code2 } from 'lucide-react';
 import { inputClass } from './form';
+import { promptDialog } from './Dialogs';
 
 /** Small HTML editor. The server sanitizes everything it saves. */
 export const RichTextEditor: React.FC<{ value: string; onChange: (html: string) => void; label: string }> = ({
@@ -20,8 +21,14 @@ export const RichTextEditor: React.FC<{ value: string; onChange: (html: string) 
     document.execCommand(command, false, argument);
     emit();
   };
-  const addLink = () => {
-    const url = window.prompt('Link URL (https://...)');
+  const addLink = async () => {
+    const sel = window.getSelection();
+    const range = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    const url = await promptDialog({ title: 'Add link', message: 'Paste the full address, starting with https://', placeholder: 'https://...', inputType: 'url', confirmText: 'Add link' });
+    if (range) {
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    }
     if (url && /^https?:\/\//i.test(url)) run('createLink', url);
   };
 

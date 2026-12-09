@@ -146,6 +146,8 @@ export interface JobNotification {
   sourceHistory?: SourceEvent[];
   /** Worked out when an admin reads the job; never stored. */
   possibleDuplicates?: PossibleDuplicate[];
+  /** Real visitor opens (admin lists only; never stored). */
+  pageViews?: { total: number; today: number; last7: number };
   /** The last approved version, shown publicly while newer edits await approval. */
   publishedSnapshot?: JobNotification;
   id: string;
@@ -228,7 +230,7 @@ export interface JobQueryFilters {
   update?: UpdateKind;
   /** Exact number of posts; 0 = not stated. */
   vacancies?: number;
-  sortBy?: 'latest' | 'closing-soon' | 'vacancies-desc' | 'popular';
+  sortBy?: 'latest' | 'closing-soon' | 'vacancies-desc' | 'popular' | 'popular-week' | 'popular-today';
   page?: number;
   limit?: number;
 }

@@ -3,6 +3,7 @@ import { integrationService } from '../services/integration.service';
 import { AutomationSettings, Masters } from '../types';
 import { Card, Field, Grid, LinesInput, buttonClass, inputClass } from '../components/form';
 import { API_URL } from '../config';
+import { confirmDialog } from '../components/Dialogs';
 
 export const IntegrationsPage: React.FC = () => {
   const [settings, setSettings] = useState<AutomationSettings | null>(null);
@@ -53,7 +54,7 @@ export const IntegrationsPage: React.FC = () => {
           <div key={k.id} className="flex flex-wrap items-center justify-between gap-2 border border-slate-200 rounded-xl px-3 py-2 text-xs">
             <span><strong>{k.name}</strong> <code className="text-slate-500">{k.preview}</code></span>
             <span className="text-[11px] text-slate-400">{k.lastUsedAt ? `Last used ${new Date(k.lastUsedAt).toLocaleString()}` : 'Never used'}</span>
-            <button type="button" className={buttonClass.danger} onClick={() => window.confirm('Revoke this key?') && act(() => integrationService.revokeKey(k.id), setSettings)}>Revoke</button>
+            <button type="button" className={buttonClass.danger} onClick={async () => (await confirmDialog({ title: 'Revoke this key?', message: 'Anything using it stops working at once.', confirmText: 'Revoke', tone: 'danger' })) && act(() => integrationService.revokeKey(k.id), setSettings)}>Revoke</button>
           </div>
         ))}
         <div className="flex gap-2">

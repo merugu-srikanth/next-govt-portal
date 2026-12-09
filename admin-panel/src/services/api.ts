@@ -1,4 +1,5 @@
 import { ApiResponse } from '../types';
+import { notify } from '../components/Dialogs';
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -40,7 +41,7 @@ class ApiClient {
       const data = await response.json();
 
       if (response.status === 403) {
-        window.alert(data?.error?.message || 'You do not have permission for this action.');
+        notify.error(data?.error?.message || 'You do not have permission for this action.');
       }
 
       if (!response.ok) {

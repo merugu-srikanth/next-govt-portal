@@ -3,6 +3,7 @@ import { Users, ShieldCheck, Clock, Plus, Pencil, Trash2, Ban, CheckCircle2, X, 
 import { authService } from '../services/auth.service';
 import { useAuth } from '../context/AuthContext';
 import { AdminUser } from '../types';
+import { confirmDialog } from '../components/Dialogs';
 
 type Role = AdminUser['role'];
 
@@ -82,7 +83,7 @@ export const UsersPage: React.FC = () => {
   };
 
   const toggleDisabled = async (u: AdminUser) => {
-    if (!window.confirm(u.disabled ? `Enable ${u.name}? They can log in again.` : `Disable ${u.name}? They are logged out and cannot log in until enabled.`)) return;
+    if (!(await confirmDialog(u.disabled ? { title: `Enable ${u.name}?`, message: 'They can log in again.', confirmText: 'Enable', tone: 'success' } : { title: `Disable ${u.name}?`, message: 'They are logged out and cannot log in until enabled.', confirmText: 'Disable', tone: 'danger' }))) return;
     try {
       await authService.updateUser(u.id, { disabled: !u.disabled });
       flash(u.disabled ? 'User enabled' : 'User disabled');
@@ -93,7 +94,7 @@ export const UsersPage: React.FC = () => {
   };
 
   const remove = async (u: AdminUser) => {
-    if (!window.confirm(`Delete ${u.name} (${u.email})? They are logged out and cannot log in again.`)) return;
+    if (!(await confirmDialog({ title: `Delete ${u.name}?`, message: `${u.email} is logged out and cannot log in again.`, confirmText: 'Delete', tone: 'danger' }))) return;
     try {
       await authService.deleteUser(u.id);
       flash('User deleted');

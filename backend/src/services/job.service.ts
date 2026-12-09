@@ -9,9 +9,6 @@ export class JobService {
 
   public static async getJobBySlugOrId(slugOrId: string, onlyApproved = false) {
     const job = await JobModel.findOne(slugOrId, onlyApproved);
-    if (job && onlyApproved) {
-      await JobModel.incrementViews(job.id);
-    }
     return job;
   }
 

@@ -25,6 +25,12 @@ export interface PageViewRow {
 
 const idFor = (path: string) => `p:${path}`;
 
+export interface JobViews {
+  total: number;
+  today: number;
+  last7: number;
+}
+
 function trimDays(days: Record<string, number>): Record<string, number> {
   const keys = Object.keys(days).sort();
   if (keys.length <= KEEP_DAYS) return days;
@@ -81,6 +87,22 @@ export class PageViewModel {
     bump(site, day, newVisitor, now);
 
     JsonStore.write(FILE, rows);
+  }
+
+  /** Real visitor opens of each job page, by slug: all time, today and the last 7 days (IST). */
+  public static jobViews(): Map<string, JobViews> {
+    const [y, m, d] = todayIST().split('-').map(Number);
+    const days = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(y, m - 1, d - i)).toISOString().slice(0, 10));
+    const out = new Map<string, JobViews>();
+    for (const r of this.load()) {
+      if (!r.path.startsWith('/jobs/')) continue;
+      out.set(r.path.slice(6), {
+        total: r.total,
+        today: r.days[days[0]] || 0,
+        last7: days.reduce((s, k) => s + (r.days[k] || 0), 0)
+      });
+    }
+    return out;
   }
 
   public static async list(): Promise<PageViewRow[]> {

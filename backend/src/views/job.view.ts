@@ -52,6 +52,7 @@ export class JobView {
       imageUrl: job.imageUrl,
       quality: checkQuality(job),
       possibleDuplicates: job.possibleDuplicates,
+      pageViews: job.pageViews,
       hasLiveVersion: Boolean(job.publishedSnapshot),
       approvalStatus: job.approvalStatus || 'approved',
       submittedBy: job.submittedBy,
@@ -99,7 +100,7 @@ export class JobView {
   /** Removes review and source bookkeeping before anything reaches visitors. */
   public static renderPublic<T extends object>(rendered: T): T {
     const out = { ...rendered } as Record<string, unknown>;
-    for (const key of ['ingest', 'quality', 'hasLiveVersion', 'publishedSnapshot', 'submittedBy', 'submittedAt', 'approvedBy', 'rejectionReason', 'origin', 'sourceHistory', 'possibleDuplicates']) {
+    for (const key of ['ingest', 'quality', 'hasLiveVersion', 'publishedSnapshot', 'submittedBy', 'submittedAt', 'approvedBy', 'rejectionReason', 'origin', 'sourceHistory', 'possibleDuplicates', 'pageViews']) {
       delete out[key];
     }
     return out as T;

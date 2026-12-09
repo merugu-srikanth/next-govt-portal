@@ -21,6 +21,7 @@ import { ExcelButton } from '../components/ExcelButton';
 import { ExcelImportButton } from '../components/ExcelImportButton';
 import { exportReviewQueue } from '../lib/exports';
 import { useAuth } from '../context/AuthContext';
+import { confirmDialog, promptDialog } from '../components/Dialogs';
 
 export const ApprovalsPage: React.FC = () => {
   const [queue, setQueue] = useState<ApprovalsQueueData | null>(null);
@@ -64,8 +65,8 @@ export const ApprovalsPage: React.FC = () => {
     fetchQueue();
   }, []);
 
-  const handleApproveAll = () => {
-    if (!window.confirm('Approve and publish all pending items? AI scraped jobs are not included.')) return;
+  const handleApproveAll = async () => {
+    if (!(await confirmDialog({ title: 'Approve and publish all pending items?', message: 'AI scraped jobs are not included.', confirmText: 'Approve all', tone: 'success' }))) return;
     run(() => cmsService.approveAllPending());
   };
 
@@ -88,10 +89,8 @@ export const ApprovalsPage: React.FC = () => {
   const postCounts = [...pendingJobs.reduce((m, j) => m.set(Number(j.totalVacancies) || 0, (m.get(Number(j.totalVacancies) || 0) || 0) + 1), new Map<number, number>())].sort((a, b) => a[0] - b[0]);
   const shownJobs = posts === '' ? pendingJobs : pendingJobs.filter((j) => (Number(j.totalVacancies) || 0) === Number(posts));
   const allShownPicked = shownJobs.length > 0 && shownJobs.every((j) => picked.includes(j.id));
-  const deletePicked = () => {
-    const typed = window.prompt(`Permanently delete ${picked.length} selected job(s)? This cannot be undone.
-
-Type DELETE to confirm.`);
+  const deletePicked = async () => {
+    const typed = await promptDialog({ title: `Permanently delete ${picked.length} selected job(s)?`, message: 'This cannot be undone. Type DELETE to confirm.', match: 'DELETE', confirmText: 'Delete', tone: 'danger' });
     if (typed?.trim().toUpperCase() !== 'DELETE') return;
     run(() => jobService.bulkDeleteJobs(picked));
   };
@@ -269,11 +268,11 @@ Type DELETE to confirm.`);
               )}
               {picked.length > 0 && (
                 <>
-                  <button type="button" onClick={() => window.confirm(`Approve and publish ${picked.length} selected job(s)?`) && run(() => jobService.bulkUpdateApproval(picked, 'approved'))}
+                  <button type="button" onClick={async () => (await confirmDialog({ title: `Approve and publish ${picked.length} selected job(s)?`, confirmText: 'Approve & publish', tone: 'success' })) && run(() => jobService.bulkUpdateApproval(picked, 'approved'))}
                     className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">
                     Approve selected ({picked.length})
                   </button>
-                  <button type="button" onClick={() => window.confirm(`Reject ${picked.length} selected job(s)?`) && run(() => jobService.bulkUpdateApproval(picked, 'rejected', 'Rejected by admin'))}
+                  <button type="button" onClick={async () => (await confirmDialog({ title: `Reject ${picked.length} selected job(s)?`, confirmText: 'Reject', tone: 'danger' })) && run(() => jobService.bulkUpdateApproval(picked, 'rejected', 'Rejected by admin'))}
                     className="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
                     Reject selected
                   </button>

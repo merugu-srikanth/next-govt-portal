@@ -1,5 +1,6 @@
 import { api } from './api';
 import { JobNotification, ApiResponse, ApprovalStatus } from '../types';
+import { confirmDialog } from '../components/Dialogs';
 
 export interface JobFilterParams {
   query?: string;
@@ -67,7 +68,13 @@ export const jobService = {
     } catch (error) {
       const { code, message } = error as Error & { code?: string };
       if (code !== 'POSSIBLE_DUPLICATE') throw error;
-      if (!window.confirm(`${message}\n\nPublish anyway as a separate job?`)) {
+      const ok = await confirmDialog({
+        title: 'Possible duplicate',
+        message: `${message.replace(/^This looks like a duplicate of:\s*/i, 'It looks like: ')}\n\nPublish it anyway as a separate job?`,
+        confirmText: 'Publish anyway',
+        tone: 'warning'
+      });
+      if (!ok) {
         throw new Error('Not published: possible duplicate');
       }
       return send(true);

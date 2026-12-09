@@ -14,8 +14,7 @@ import {
   Check,
   XCircle,
   Clock,
-  BellRing
-} from 'lucide-react';
+  BellRing, Eye } from 'lucide-react';
 import { jobService } from '../services/job.service';
 import { ApprovalStatus, JobNotification, PaginationMeta } from '../types';
 import { integrationService } from '../services/integration.service';
@@ -27,6 +26,7 @@ import { ExcelImportButton } from '../components/ExcelImportButton';
 import { useAuth } from '../context/AuthContext';
 import { exportJobs } from '../lib/exports';
 import { SendAlertsModal } from '../components/SendAlertsModal';
+import { confirmDialog, promptDialog } from '../components/Dialogs';
 
 export const JobsPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -48,6 +48,7 @@ export const JobsPage: React.FC = () => {
   const [approvalFilter, setApprovalFilter] = useState<ApprovalStatus | 'all'>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [posts, setPosts] = useState(''); // '' = any number of posts
+  const [sortBy, setSortBy] = useState(''); // '' = newest first
   const [postCounts, setPostCounts] = useState<Array<{ vacancies: number; jobs: number }>>([]);
   const { user } = useAuth();
   const isSuper = user?.role === 'superadmin';
@@ -89,6 +90,7 @@ export const JobsPage: React.FC = () => {
       const res = await jobService.getJobs({
         ...baseFilters(),
         vacancies: posts === '' ? undefined : Number(posts),
+        sortBy: sortBy || undefined,
         page: currentPage,
         limit: 12
       });
@@ -104,7 +106,7 @@ export const JobsPage: React.FC = () => {
 
   useEffect(() => {
     fetchJobs();
-  }, [searchQuery, department, status, approvalFilter, currentPage, posts]);
+  }, [searchQuery, department, status, approvalFilter, currentPage, posts, sortBy]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -125,7 +127,7 @@ export const JobsPage: React.FC = () => {
 
   const handleBulkApproval = async (nextStatus: ApprovalStatus) => {
     if (selectedIds.length === 0) return;
-    if (selectedIds.length > jobs.length && !window.confirm(`${nextStatus === 'approved' ? 'Approve' : 'Reject'} all ${selectedIds.length} selected jobs, including those on other pages?`)) return;
+    if (selectedIds.length > jobs.length && !(await confirmDialog({ title: `${nextStatus === 'approved' ? 'Approve' : 'Reject'} all ${selectedIds.length} selected jobs?`, message: 'This includes jobs on other pages.', confirmText: nextStatus === 'approved' ? 'Approve all' : 'Reject all', tone: nextStatus === 'approved' ? 'success' : 'danger' }))) return;
     try {
       const res = await jobService.bulkUpdateApproval(selectedIds, nextStatus);
       showToast(res.message || 'Done');
@@ -137,9 +139,7 @@ export const JobsPage: React.FC = () => {
 
   const handleBulkDelete = async () => {
     if (!selectedIds.length) return;
-    const typed = window.prompt(
-      `Permanently delete ${selectedIds.length} selected job(s)? This cannot be undone. Live jobs disappear from the website.\n\nType DELETE to confirm.`
-    );
+    const typed = await promptDialog({ title: `Permanently delete ${selectedIds.length} selected job(s)?`, message: 'This cannot be undone. Live jobs disappear from the website. Type DELETE to confirm.', match: 'DELETE', confirmText: 'Delete', tone: 'danger' });
     if (typed?.trim().toUpperCase() !== 'DELETE') return;
     setBulkDeleting(true);
     try {
@@ -441,6 +441,23 @@ export const JobsPage: React.FC = () => {
           ))}
           {posts !== '' && !postCounts.some((c) => String(c.vacancies) === posts) && <option value={posts}>{posts} posts</option>}
         </select>
+
+        <select
+          value={sortBy}
+          onChange={(e) => {
+            setSortBy(e.target.value);
+            setCurrentPage(1);
+          }}
+          title="Sort jobs"
+          className="px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">Newest first</option>
+          <option value="popular-today">Most viewed today</option>
+          <option value="popular-week">Most viewed (7 days)</option>
+          <option value="popular">Most viewed (all time)</option>
+          <option value="closing-soon">Closing soon</option>
+          <option value="vacancies-desc">Most posts</option>
+        </select>
       </div>
 
       {/* Table */}
@@ -460,6 +477,7 @@ export const JobsPage: React.FC = () => {
                 <th className="py-3.5 px-4">Recruitment Title &amp; SEO</th>
                 <th className="py-3.5 px-4">Department</th>
                 <th className="py-3.5 px-4">Vacancies</th>
+                <th className="py-3.5 px-4">Views</th>
                 <th className="py-3.5 px-4">Approval Status</th>
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
@@ -467,7 +485,7 @@ export const JobsPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
                     <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                     <span>Loading recruitments...</span>
                   </td>
@@ -496,6 +514,15 @@ export const JobsPage: React.FC = () => {
                     <td className="py-3.5 px-4 font-bold text-emerald-700">
                       {job.totalVacancies.toLocaleString()} Posts
                       <p className="text-[10px] text-slate-400 font-medium">{job.status}</p>
+                    </td>
+                    <td className="py-3.5 px-4" title="Real visitors who opened this job page (bots and refreshes not counted)">
+                      <span className="inline-flex items-center gap-1 font-bold text-slate-800">
+                        <Eye className="w-3.5 h-3.5 text-blue-600" />
+                        {(job.pageViews?.total ?? 0).toLocaleString('en-IN')}
+                      </span>
+                      <p className="text-[10px] text-slate-400 font-medium">
+                        {job.pageViews?.today ?? 0} today · {job.pageViews?.last7 ?? 0} in 7d
+                      </p>
                     </td>
                     <td className="py-3.5 px-4">{renderApprovalBadge(job.approvalStatus)}</td>
                     <td className="py-3.5 px-4 text-right">
@@ -553,7 +580,7 @@ export const JobsPage: React.FC = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
                     No recruitments match your filters.
                   </td>
                 </tr>

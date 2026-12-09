@@ -100,6 +100,8 @@ export interface JobNotification {
   ingest?: IngestMeta;
   quality?: QualityReport;
   possibleDuplicates?: PossibleDuplicate[];
+  /** Real visitor opens of the job page (admin lists only) */
+  pageViews?: { total: number; today: number; last7: number };
   sourceHistory?: SourceEvent[];
   confirmDuplicate?: boolean;
   hasLiveVersion?: boolean;

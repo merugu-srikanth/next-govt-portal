@@ -12,6 +12,7 @@ import { UpdatesEditor } from '../components/UpdatesEditor';
 import { SITE_URL } from '../config';
 import { AiJobContext, AiFieldProps } from '../components/AiTools';
 import { AiKind } from '../services/ai.service';
+import { confirmDialog } from '../components/Dialogs';
 
 type Draft = Partial<JobNotification>;
 
@@ -129,7 +130,7 @@ export const JobEditorPage: React.FC = () => {
     const lookalikes = job.possibleDuplicates?.filter((d) => d.approvalStatus !== 'rejected') || [];
     let confirmDuplicate = false;
     if (mode === 'publish' && job.origin === 'ai-scraper' && lookalikes.length) {
-      if (!window.confirm(`This looks like a duplicate of "${lookalikes[0].title}". Publish anyway?`)) return;
+      if (!(await confirmDialog({ title: 'Possible duplicate', message: `It looks like "${lookalikes[0].title}".\n\nPublish it anyway as a separate job?`, confirmText: 'Publish anyway', tone: 'warning' }))) return;
       confirmDuplicate = true;
     }
     setSaving(true);
@@ -185,8 +186,11 @@ export const JobEditorPage: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to={job.origin === 'ai-scraper' ? '/ai-inbox' : '/jobs'}
-            onClick={(e) => {
-              if (dirty && !window.confirm('Discard unsaved changes?')) e.preventDefault();
+            onClick={async (e) => {
+              if (!dirty) return;
+              e.preventDefault();
+              const to = job.origin === 'ai-scraper' ? '/ai-inbox' : '/jobs';
+              if (await confirmDialog({ title: 'Discard unsaved changes?', confirmText: 'Discard', tone: 'danger' })) navigate(to);
             }}
             aria-label="Back"
             className="p-2 rounded-xl border border-slate-200 bg-white"

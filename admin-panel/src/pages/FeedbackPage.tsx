@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle, MessageSquareText, RefreshCw, Star, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import { feedbackService, PageFeedback } from '../services/feedback.service';
+import { confirmDialog } from '../components/Dialogs';
 
 const SITE = 'https://govtcareeralerts.com';
 
@@ -47,7 +48,7 @@ export const FeedbackPage: React.FC = () => {
     setItems((all) => all.map((x) => (x.id === f.id ? { ...x, status: f.status === 'new' ? 'read' : 'new' } : x)));
   };
   const remove = async (f: PageFeedback) => {
-    if (!window.confirm('Delete this feedback permanently?')) return;
+    if (!(await confirmDialog({ title: 'Delete this feedback permanently?', confirmText: 'Delete', tone: 'danger' }))) return;
     await feedbackService.remove(f.id);
     setItems((all) => all.filter((x) => x.id !== f.id));
   };

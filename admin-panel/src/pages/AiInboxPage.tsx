@@ -9,6 +9,7 @@ import { buttonClass, inputClass } from '../components/form';
 import { ExcelButton } from '../components/ExcelButton';
 import { ExcelImportButton } from '../components/ExcelImportButton';
 import { exportJobs } from '../lib/exports';
+import { confirmDialog } from '../components/Dialogs';
 
 type View = 'pending' | 'duplicates' | 'updates' | 'draft' | 'approved' | 'rejected';
 const VIEWS: Array<[View, string]> = [
@@ -58,8 +59,9 @@ export const AiInboxPage: React.FC = () => {
     await load();
   };
 
-  const bulk = (status: ApprovalStatus) => {
-    if (!window.confirm(`${status === 'approved' ? 'Approve and publish' : 'Reject'} ${selected.length} job(s)?`)) return;
+  const bulk = async (status: ApprovalStatus) => {
+    const approve = status === 'approved';
+    if (!(await confirmDialog({ title: `${approve ? 'Approve and publish' : 'Reject'} ${selected.length} job(s)?`, confirmText: approve ? 'Approve & publish' : 'Reject', tone: approve ? 'success' : 'danger' }))) return;
     act(() => jobService.bulkUpdateApproval(selected, status));
   };
 
