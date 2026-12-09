@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'State Govt Jobs 2026 – All States & UTs',
     description:
-      'Browse Government Jobs across all 28 Indian States and 8 Union Territories. Verified State PSC portals (TSPSC, APPSC, MPSC, UPPSC, KPSC, BPSC), Police Boards, and domicile guides.',
+      'Government jobs in all 28 States and 8 UTs: State PSC portals (TSPSC, APPSC, MPSC, UPPSC, KPSC, BPSC), police boards and domicile rules in one place.',
     alternates: { canonical },
     openGraph: {
       title: `Govt Jobs by State 2026 | ${settings.branding.brandName}`,

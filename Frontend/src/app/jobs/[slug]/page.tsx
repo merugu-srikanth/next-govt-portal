@@ -1,4 +1,4 @@
-import { fitTitle } from '@/lib/seo-title';
+import { fitTitle, fitDescription } from '@/lib/seo-title';
 import React from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Metadata } from 'next';
@@ -59,7 +59,7 @@ export async function generateMetadata({ params }: JobPageProps): Promise<Metada
   }
   const fitted = fitTitle(baseTitle, settings.branding.brandName);
   const title = fitted.full;
-  const description = seo.metaDescription || job.overview || job.title;
+  const description = fitDescription(seo.metaDescription || job.overview || job.title, 157);
   const canonicalUrl = buildAbsoluteUrl(
     settings.seo.siteUrl,
     seo.canonicalUrl || `/jobs/${job.slug}`

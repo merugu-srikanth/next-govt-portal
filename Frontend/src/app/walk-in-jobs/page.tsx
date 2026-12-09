@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'Walk-in Interview Govt Jobs 2026',
     description:
-      'Find direct walk-in interview government jobs and PSU apprentice openings in research labs, hospitals, and public sector enterprises without lengthy written exams.',
+      'Walk-in interview govt jobs and PSU apprentice openings in research labs, hospitals and public sector firms, with no long written exam.',
     alternates: { canonical },
     openGraph: {
       title: `Walk-in Interview Govt Jobs 2026 | ${settings.branding.brandName}`,

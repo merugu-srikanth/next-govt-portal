@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'Govt Jobs by Department & Ministry 2026',
     description:
-      'Browse Central and State Government vacancies by department: Railways (RRB), Banking (SBI/IBPS/RBI), UPSC, SSC, Defence & Police, Teaching, Healthcare, and PSUs.',
+      'Central and State govt vacancies by department: Railways (RRB), Banking (SBI/IBPS/RBI), UPSC, SSC, Defence & Police, Teaching, Health and PSUs.',
     alternates: { canonical },
     openGraph: {
       title: `Government Jobs by Department 2026 | ${settings.branding.brandName}`,

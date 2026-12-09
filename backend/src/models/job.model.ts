@@ -171,17 +171,19 @@ function smartSlug(raw: Partial<JobNotification>, given?: string): string {
   let base = toSlug(given || raw.title || '').replace(/(-[a-z])+$/, '');
   const abbr = toSlug(abbreviationOf(raw));
   if (abbr && !`-${base}-`.includes(`-${abbr}-`)) base = base ? `${abbr}-${base}` : abbr;
+  // Long titles: keep the first words only, so the address stays short and readable
+  base = capSlug(base, 50).replace(/(-(and|or|of|for|the|in|to|at|cum|amp|[a-z]))+$/, '');
   if (!/(^|-)20\d\d(-|$)/.test(base)) {
     const year = (String(raw.lastDateToApply || raw.notificationDate || '').match(/20\d\d/) || [])[0] || String(new Date().getFullYear());
     base = `${base}${/(^|-)recruitment(-|$)/.test(base) ? '' : '-recruitment'}-${year}`;
   }
-  return capSlug(base.replace(/^-+/, ''));
+  return capSlug(base.replace(/^-+/, ''), 70);
 }
 
 /** Old generic or cut slugs ("assistant", "avp-it", "...-25-p") that deserve a better address. */
 function isWeakSlug(slug: string): boolean {
   const core = slug.replace(/-\d+$/, '');
-  return core.split('-').filter(Boolean).length < 3 || /-[a-z]$/.test(slug);
+  return core.split('-').filter(Boolean).length < 3 || /-[a-z]$/.test(slug) || slug.length > 70;
 }
 
 /** True for titles such as "... for 44228 Gramin Dak Sevak Posts". */

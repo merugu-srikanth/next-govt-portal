@@ -31,3 +31,12 @@ export function fitTitle(base: string, brand: string): { title: string | { absol
   const short = cutAtWord(clean, MAX);
   return { title: { absolute: short }, full: short };
 }
+
+/** Meta description within 160 characters, cut at a word and ended cleanly. */
+export function fitDescription(text: string, max = 158): string {
+  const clean = (text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > 100 ? cut.slice(0, space) : cut).replace(/[\s,;:–—-]+$/, '')}…`;
+}
