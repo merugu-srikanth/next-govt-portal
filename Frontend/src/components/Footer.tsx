@@ -6,6 +6,7 @@ import { ConsentSettingsLink } from './ConsentBanner';
 import PageFeedback from './PageFeedback';
 import { ShieldAlert, CheckCircle2, Mail, Clock, BellRing } from 'lucide-react';
 import { useSiteSettings } from './SiteSettingsProvider';
+import { withProgramLinks } from '@/lib/programs';
 
 export default function Footer() {
   const { settings } = useSiteSettings();
@@ -80,7 +81,7 @@ export default function Footer() {
               Recruitment Hubs
             </h2>
             <ul className="space-y-2 text-xs">
-              {footer.hubLinks.map((link) => (
+              {withProgramLinks(footer.hubLinks).map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className="hover:text-blue-400 transition flex items-center gap-1.5">
                     <span className="text-slate-600">•</span> {link.label}

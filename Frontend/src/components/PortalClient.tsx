@@ -16,9 +16,11 @@ import { Briefcase, ArrowRight, SearchX, ChevronDown } from 'lucide-react';
 import { toIsoDate } from '@/lib/site-config';
 import { useTodayEpochMs } from '@/lib/use-today';
 import { useSiteSettings } from './SiteSettingsProvider';
+import TrendingJobs from './TrendingJobs';
 
 interface PortalClientProps {
   initialJobs: JobNotification[];
+  trendingJobs?: JobNotification[];
   editorialGuide: EditorialGuideData;
   totalStatesCount?: number;
   taxonomies?: {
@@ -32,6 +34,7 @@ interface PortalClientProps {
 
 export default function PortalClient({
   initialJobs,
+  trendingJobs = [],
   editorialGuide,
   totalStatesCount = 36,
   taxonomies
@@ -194,6 +197,8 @@ export default function PortalClient({
               }
             }}
           />
+
+          <TrendingJobs jobs={trendingJobs} />
 
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 sm:p-4 space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">

@@ -4,6 +4,7 @@ import {
   buildAbsoluteUrl,
   computeTaxonomies,
   fetchPublicJobs,
+  fetchTrendingJobs,
   fetchPublicPageBySlug,
   fetchPublicSettings,
   fetchPublicStates
@@ -58,11 +59,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [jobs, states, homePage, settings] = await Promise.all([
+  const [jobs, states, homePage, settings, trending] = await Promise.all([
     fetchPublicJobs({ limit: 250 }),
     fetchPublicStates(),
     fetchPublicPageBySlug('home'),
-    fetchPublicSettings()
+    fetchPublicSettings(),
+    fetchTrendingJobs(6).catch(() => [])
   ]);
 
   const taxonomies = computeTaxonomies(jobs);
@@ -99,6 +101,7 @@ export default async function HomePage() {
       />
       <PortalClient
         initialJobs={jobs}
+        trendingJobs={trending}
         taxonomies={taxonomies}
         editorialGuide={editorialGuide}
         totalStatesCount={states.length}

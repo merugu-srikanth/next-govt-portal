@@ -55,6 +55,17 @@ export class JobController {
   /**
    * Public endpoint: returns ONLY admin-approved jobs
    */
+  /** Public: jobs most opened this week (empty until there is enough traffic). */
+  public static async getTrendingJobs(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const limit = Math.max(1, Math.min(12, Number(req.query.limit) || 6));
+      const jobs = await JobModel.trending(limit);
+      ApiResponseView.success(res, JobView.renderList(jobs).map((j) => JobView.renderPublic(j)), undefined, 'Trending jobs');
+    } catch (error) {
+      next(error);
+    }
+  }
+
   public static async getPublicJobs(
     req: Request,
     res: Response,

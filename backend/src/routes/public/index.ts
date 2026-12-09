@@ -22,6 +22,7 @@ publicRouter.get('/jobs/taxonomies', JobController.getPublicTaxonomies);
 publicRouter.get('/categories', JobController.getPublicTaxonomies);
 publicRouter.get('/search', JobController.getPublicJobs);
 publicRouter.get('/jobs', JobController.getPublicJobs);
+publicRouter.get('/jobs/trending', JobController.getTrendingJobs);
 publicRouter.get('/jobs/:slugOrId', JobController.getPublicJobBySlugOrId);
 
 // ==========================================

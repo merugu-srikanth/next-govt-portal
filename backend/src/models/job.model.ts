@@ -390,6 +390,15 @@ export class JobModel {
   /**
    * Find jobs with filtering, sorting, and pagination
    */
+  /** Open, approved jobs most opened by real visitors in the last 7 days (at least `minViews` opens). */
+  public static async trending(limit = 6, minViews = 2): Promise<JobNotification[]> {
+    const { jobs } = await this.find({ onlyApproved: true, sortBy: 'popular-week', limit: 200 });
+    const views = PageViewModel.jobViews();
+    return jobs
+      .filter((j) => j.status !== 'Closed' && !isPastDate(j.lastDateToApply) && viewsOf(j, views).last7 >= minViews)
+      .slice(0, limit);
+  }
+
   public static async find(filters: JobQueryFilters = {}): Promise<{
     jobs: JobNotification[];
     meta: PaginationMeta;

@@ -208,6 +208,12 @@ export async function fetchPublicJobs(params?: {
   return (data || []).map(slimJob);
 }
 
+/** Jobs most opened this week (empty until there is enough traffic). */
+export async function fetchTrendingJobs(limit = 6): Promise<PublicJobNotification[]> {
+  const data = await fetchJson<PublicJobNotification[]>(`/public/jobs/trending?limit=${limit}`);
+  return (data || []).map(slimJob);
+}
+
 /**
  * Lists only show cards, so drop the long detail fields (tables, FAQs, HTML) before they are
  * sent to the browser. Keeps list pages light; the job page fetches the full record.

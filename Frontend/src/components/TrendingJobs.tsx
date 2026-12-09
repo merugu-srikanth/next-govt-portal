@@ -1,0 +1,36 @@
+import React from 'react';
+import Link from 'next/link';
+import { Flame } from 'lucide-react';
+import { JobNotification } from '@/types/job';
+
+/** Jobs most opened by visitors this week. Hidden until there is enough traffic. */
+export default function TrendingJobs({ jobs }: { jobs: JobNotification[] }) {
+  if (jobs.length < 3) return null;
+  return (
+    <section aria-labelledby="trending-heading" className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 sm:p-4">
+      <h2 id="trending-heading" className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900 mb-2.5">
+        <Flame className="w-4 h-4 text-orange-600" aria-hidden="true" />
+        Trending this week
+        <span className="text-[11px] font-medium text-slate-600">· most opened by job seekers</span>
+      </h2>
+      <ol className="grid sm:grid-cols-2 gap-x-4 gap-y-1">
+        {jobs.map((job, i) => (
+          <li key={job.id}>
+            <Link href={`/jobs/${job.slug}`} className="group flex items-start gap-2.5 rounded-xl px-2 py-1.5 hover:bg-slate-50">
+              <span className="mt-0.5 w-5 h-5 shrink-0 rounded-full bg-orange-100 text-orange-800 text-[11px] font-black flex items-center justify-center">
+                {i + 1}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-bold text-slate-900 group-hover:text-blue-700 line-clamp-2">{job.title}</span>
+                <span className="block text-[11px] text-slate-600 truncate">
+                  {job.organization}
+                  {job.lastDateToApply ? ` · Last date ${job.lastDateToApply}` : ''}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
