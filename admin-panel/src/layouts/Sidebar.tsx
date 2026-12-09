@@ -5,6 +5,7 @@ import {
   Briefcase,
   MessageSquare,
   MessageSquareText,
+  BarChart3,
   BellRing,
   Users,
   ExternalLink,
@@ -73,6 +74,7 @@ export const Sidebar: React.FC = () => {
     {
       title: 'Audience',
       items: [
+        { to: '/page-views', label: 'Page Views', icon: BarChart3 },
         { to: '/inquiries', label: 'Inquiries', icon: MessageSquare },
         { to: '/feedback', label: 'Page Feedback', icon: MessageSquareText },
         { to: '/subscribers', label: 'Subscribers', icon: BellRing }

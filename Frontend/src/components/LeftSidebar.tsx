@@ -1,18 +1,11 @@
 'use client';
 
+import { withProgramLinks } from '@/lib/programs';
+
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  Home,
-  Briefcase,
-  MapPin,
-  Building2,
-  ArrowRight,
-  Train,
-  Landmark,
-  ShieldCheck
-} from 'lucide-react';
+import { Home, Briefcase, MapPin, Building2, ArrowRight, Train, Landmark, ShieldCheck, GraduationCap, Wrench } from 'lucide-react';
 import { StudentIllustration } from './Emblem';
 import JobAlertsCta from './JobAlertsCta';
 import { normalizePath } from '@/lib/site-config';
@@ -20,6 +13,8 @@ import { useSiteSettings } from './SiteSettingsProvider';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Home,
+  GraduationCap,
+  Wrench,
   Briefcase,
   MapPin,
   Building2,
@@ -40,7 +35,7 @@ export default function LeftSidebar() {
         className="rounded-2xl border border-slate-200/90 shadow-2xs p-2.5 space-y-1"
         style={{ backgroundColor: theme.surfaceBg || '#ffffff' }}
       >
-        {leftSidebarLinks.map((item) => {
+        {withProgramLinks(leftSidebarLinks).map((item) => {
           const Icon = (item.icon && ICON_MAP[item.icon]) || Briefcase;
           const isActive = normalizePath(pathname) === normalizePath(item.href);
 

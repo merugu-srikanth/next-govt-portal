@@ -38,3 +38,4 @@ export const loginRateLimit = createRateLimit(10, FIFTEEN_MINUTES);
 export const ingestRateLimit = createRateLimit(300, FIFTEEN_MINUTES);
 export const formRateLimit = createRateLimit(10, FIFTEEN_MINUTES);
 export const aiAssistRateLimit = createRateLimit(60, FIFTEEN_MINUTES);
+export const pageViewRateLimit = createRateLimit(300, FIFTEEN_MINUTES);

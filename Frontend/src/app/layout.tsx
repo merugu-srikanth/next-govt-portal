@@ -1,3 +1,4 @@
+import PageViewTracker from '@/components/PageViewTracker';
 import ConsentBanner, { AdsConsentFlag, ConsentGate } from '@/components/ConsentBanner';
 import JobAlertsPopup from '@/components/JobAlertsPopup';
 import type { Metadata } from 'next';
@@ -137,6 +138,7 @@ export default async function RootLayout({
           <AnalyticsScripts analytics={marketing.analytics} />
         </ConsentGate>
         <ClickTracker />
+        <PageViewTracker />
         <SiteSettingsProvider settings={settings} latestJobs={latestJobs} marketing={marketing}>
           <AnnouncementBar announcement={marketing.announcement} />
           {children}

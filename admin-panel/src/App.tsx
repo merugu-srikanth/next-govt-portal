@@ -17,6 +17,7 @@ import { PagesSeoPage } from './pages/PagesSeoPage';
 import { BrandingThemePage } from './pages/BrandingThemePage';
 import { InquiriesPage } from './pages/InquiriesPage';
 import { FeedbackPage } from './pages/FeedbackPage';
+import { PageViewsPage } from './pages/PageViewsPage';
 import { SubscribersPage } from './pages/SubscribersPage';
 import { UsersPage } from './pages/UsersPage';
 import { UpdatesPage } from './pages/UpdatesPage';
@@ -51,6 +52,7 @@ export const App: React.FC = () => {
             <Route path="branding" element={<SuperAdminRoute><BrandingThemePage /></SuperAdminRoute>} />
             <Route path="inquiries" element={<InquiriesPage />} />
             <Route path="feedback" element={<FeedbackPage />} />
+            <Route path="page-views" element={<PageViewsPage />} />
             <Route path="subscribers" element={<SuperAdminRoute><SubscribersPage /></SuperAdminRoute>} />
             <Route path="users" element={<SuperAdminRoute><UsersPage /></SuperAdminRoute>} />
           </Route>

@@ -3,6 +3,7 @@ import { JobController } from '../../controllers/job.controller';
 import { StateController } from '../../controllers/state.controller';
 import { ContactController } from '../../controllers/contact.controller';
 import { FeedbackController } from '../../controllers/feedback.controller';
+import { PageViewController } from '../../controllers/page-view.controller';
 import { SubscriptionController } from '../../controllers/subscription.controller';
 import { HealthController } from '../../controllers/health.controller';
 import { SiteSettingsController } from '../../controllers/site-settings.controller';
@@ -10,7 +11,7 @@ import { CmsPageController } from '../../controllers/cms-page.controller';
 import { PushController } from '../../controllers/push.controller';
 
 import { IntegrationController, requireIngestKey } from '../../controllers/integration.controller';
-import { formRateLimit, ingestRateLimit } from '../../middlewares/rate-limit.middleware';
+import { formRateLimit, ingestRateLimit, pageViewRateLimit } from '../../middlewares/rate-limit.middleware';
 
 const publicRouter = Router();
 
@@ -46,6 +47,7 @@ publicRouter.get('/pages/:slug', CmsPageController.getPublicPageBySlug);
 // ==========================================
 publicRouter.post('/contact', formRateLimit, ContactController.submitInquiry);
 publicRouter.post('/feedback', formRateLimit, FeedbackController.submit);
+publicRouter.post('/pageview', pageViewRateLimit, PageViewController.record);
 
 // ==========================================
 // 6. Daily Job Alert Subscriptions

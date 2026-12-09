@@ -1,26 +1,11 @@
 'use client';
 
+import { withProgramLinks } from '@/lib/programs';
+
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import {
-  Search,
-  Bell,
-  Home,
-  Briefcase,
-  Building,
-  Building2,
-  ArrowRight,
-  X,
-  Sparkles,
-  Menu,
-  MapPin,
-  Train,
-  Landmark,
-  ShieldCheck,
-  FileText,
-  BellRing
-} from 'lucide-react';
+import { Search, Bell, Home, Briefcase, Building, Building2, ArrowRight, X, Sparkles, Menu, MapPin, Train, Landmark, ShieldCheck, FileText, BellRing, GraduationCap, Wrench } from 'lucide-react';
 import Emblem from './Emblem';
 import { useSiteSettings } from './SiteSettingsProvider';
 import { slugify } from '@/lib/api-client';
@@ -28,6 +13,8 @@ import { normalizePath } from '@/lib/site-config';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Home,
+  GraduationCap,
+  Wrench,
   Briefcase,
   Building,
   Building2,
@@ -182,7 +169,8 @@ export default function Header({
     { label: 'Result', href: '/results', icon: 'FileText' },
     { label: 'Syllabus', href: '/syllabus', icon: 'FileText' }
   ];
-  const navItems = [...headerNav, ...EXAM_NAV.filter((e) => !headerNav.some((h) => h.href === e.href))].map((item) => ({
+  const baseNav = withProgramLinks(headerNav);
+  const navItems = [...baseNav, ...EXAM_NAV.filter((e) => !baseNav.some((h) => h.href === e.href))].map((item) => ({
     ...item,
     iconComp: (item.icon && ICON_MAP[item.icon]) || Briefcase
   }));
