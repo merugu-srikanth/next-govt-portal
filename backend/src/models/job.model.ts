@@ -318,11 +318,12 @@ function usedSlugs(jobs: JobNotification[]): Set<string> {
 }
 
 export class JobModel {
-  private static slugsTidied = false;
-
-  /** One-time: give generic / cut slugs a proper address; old ones keep redirecting. */
+  /**
+   * Gives generic / cut / very long slugs a proper address; old ones keep redirecting.
+   * Runs on every load but only does work when such a slug exists (then it is fixed for good).
+   */
   private static tidySlugs(jobs: JobNotification[]): void {
-    this.slugsTidied = true;
+    if (!jobs.some((j) => isWeakSlug(j.slug))) return;
     const used = usedSlugs(jobs);
     let changed = false;
     for (const job of jobs) {
@@ -350,7 +351,7 @@ export class JobModel {
 
   private static loadJobs(): JobNotification[] {
     const jobs = this.readJobs();
-    if (!this.slugsTidied) this.tidySlugs(jobs);
+    this.tidySlugs(jobs);
     return jobs;
   }
 
