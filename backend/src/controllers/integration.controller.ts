@@ -111,6 +111,14 @@ export class IntegrationController {
     ApiResponseView.success(res, item, undefined, status === 'approved' ? 'Approved' : 'Rejected');
   }
 
+  public static removeUpdate(req: Request, res: Response): void {
+    if (!ExamUpdateInboxModel.remove(req.params.id)) {
+      ApiResponseView.error(res, 'Suggestion not found', 'NOT_FOUND', 404);
+      return;
+    }
+    ApiResponseView.success(res, { id: req.params.id }, undefined, 'Deleted');
+  }
+
   public static getAutomation(_req: Request, res: Response): void {
     ApiResponseView.success(res, AutomationModel.view());
   }

@@ -98,6 +98,15 @@ export class ExamUpdateInboxModel {
     return status ? items.filter((i) => i.status === status) : items;
   }
 
+  /** Removes a suggestion for good. */
+  public static remove(id: string): boolean {
+    const items = this.load();
+    const next = items.filter((i) => i.id !== id);
+    if (next.length === items.length) return false;
+    this.save(next);
+    return true;
+  }
+
   public static countPending(): number {
     return this.load().filter((i) => i.status === 'pending').length;
   }
