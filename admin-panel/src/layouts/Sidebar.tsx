@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Briefcase,
   MessageSquare,
+  MessageSquareText,
   BellRing,
   Users,
   ExternalLink,
@@ -73,6 +74,7 @@ export const Sidebar: React.FC = () => {
       title: 'Audience',
       items: [
         { to: '/inquiries', label: 'Inquiries', icon: MessageSquare },
+        { to: '/feedback', label: 'Page Feedback', icon: MessageSquareText },
         { to: '/subscribers', label: 'Subscribers', icon: BellRing }
       ]
     },

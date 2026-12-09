@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { PROFILE_EVENT, currentProfile, saveProfile } from '@/lib/visitor';
 import { Calculator, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 
 interface Props {
@@ -84,6 +85,19 @@ export default function AgeCheck({ minAge, maxAge, onDate, onDateLabel, categori
   const [category, setCategory] = useState('');
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState('');
+
+  // Start from the date of birth / category saved on this device, and follow later changes.
+  useEffect(() => {
+    const load = () => {
+      const p = currentProfile();
+      setBirth(p?.dob || '');
+      setCategory(p?.category && categories.some((c) => c.category === p.category) ? p.category : '');
+      setResult(null);
+    };
+    load();
+    window.addEventListener(PROFILE_EVENT, load);
+    return () => window.removeEventListener(PROFILE_EVENT, load);
+  }, [categories]);
   const upperFor = (c: string) => categories.find((x) => x.category === c)?.upperAge ?? maxAge;
   const field = 'min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200';
 
@@ -100,6 +114,7 @@ export default function AgeCheck({ minAge, maxAge, onDate, onDateLabel, categori
       return;
     }
     setError('');
+    saveProfile({ dob: birth, category: category || undefined });
     const { years, months } = ageOn(birth, onDate);
     const upper = upperFor(category);
     const tooYoung = years < minAge;
@@ -118,7 +133,7 @@ export default function AgeCheck({ minAge, maxAge, onDate, onDateLabel, categori
     : 'border-dashed border-blue-200 bg-blue-50/50';
 
   return (
-    <form onSubmit={check} className={`rounded-2xl border-2 p-4 sm:p-5 transition-colors duration-300 no-print ${box}`}>
+    <form id="age-check" onSubmit={check} className={`scroll-mt-24 rounded-2xl border-2 p-4 sm:p-5 transition-colors duration-300 no-print ${box}`}>
       <p className="flex items-center gap-2 text-base font-bold text-slate-900">
         <Calculator className="h-5 w-5 text-blue-700" aria-hidden /> Check your age for this job
       </p>
@@ -210,7 +225,7 @@ export default function AgeCheck({ minAge, maxAge, onDate, onDateLabel, categori
           </div>
         )}
       </div>
-      <p className="mt-3 text-xs text-slate-500">Estimate only: nothing you enter is saved or sent. Always confirm with the official notification.</p>
+      <p className="mt-3 text-xs text-slate-500">Estimate only. Your date of birth is saved on this device (never sent to us) so every job can show your eligibility. Always confirm with the official notification.</p>
     </form>
   );
 }

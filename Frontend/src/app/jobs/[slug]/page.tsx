@@ -5,6 +5,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, Building2, CalendarClock, CheckCircle2, ExternalLink, FileDown, Info } from 'lucide-react';
 import Header from '@/components/Header';
+import AgeToast from '@/components/AgeToast';
 import Footer from '@/components/Footer';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import JobFacts from '@/components/JobFacts';
@@ -389,9 +390,13 @@ export default async function JobDetailPage({ params }: JobPageProps) {
                       data={job.ageRelaxation}
                     />
                   )}
-                  {job.minAge > 0 && job.maxAge > 0 && !closed && (
-                    <AgeCheck minAge={job.minAge} maxAge={job.maxAge} categories={story.ageTable}
-                      onDate={(endIso || startIso || '2026-01-01').slice(0, 10)} onDateLabel={formatDate(job.lastDateToApply || job.notificationDate)} />
+                  {job.maxAge > 0 && !closed && (
+                    <>
+                      <AgeCheck minAge={job.minAge || 0} maxAge={job.maxAge} categories={story.ageTable}
+                        onDate={(endIso || startIso || '2026-01-01').slice(0, 10)} onDateLabel={formatDate(job.lastDateToApply || job.notificationDate)} />
+                      <AgeToast minAge={job.minAge || 0} maxAge={job.maxAge} categories={story.ageTable}
+                        onDate={(endIso || startIso || '2026-01-01').slice(0, 10)} onDateLabel={formatDate(job.lastDateToApply || job.notificationDate)} />
+                    </>
                   )}
                   {job.salary && (
                     <div className="rounded-2xl bg-emerald-50 p-4">

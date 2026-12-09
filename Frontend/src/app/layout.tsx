@@ -1,3 +1,5 @@
+import ConsentBanner, { AdsConsentFlag, ConsentGate } from '@/components/ConsentBanner';
+import JobAlertsPopup from '@/components/JobAlertsPopup';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import Script from 'next/script';
@@ -121,6 +123,7 @@ export default async function RootLayout({
           color: theme.textPrimary
         }}
       >
+        <AdsConsentFlag />
         {adsenseClientId && (
           <Script
             id="google-adsense-init"
@@ -130,12 +133,16 @@ export default async function RootLayout({
             crossOrigin="anonymous"
           />
         )}
-        <AnalyticsScripts analytics={marketing.analytics} />
+        <ConsentGate kind="analytics">
+          <AnalyticsScripts analytics={marketing.analytics} />
+        </ConsentGate>
         <ClickTracker />
         <SiteSettingsProvider settings={settings} latestJobs={latestJobs} marketing={marketing}>
           <AnnouncementBar announcement={marketing.announcement} />
           {children}
           <SocialLinks social={marketing.social} title="Follow for job alerts:" />
+          <JobAlertsPopup />
+          <ConsentBanner />
         </SiteSettingsProvider>
       </body>
     </html>

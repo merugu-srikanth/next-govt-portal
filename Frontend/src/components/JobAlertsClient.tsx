@@ -24,6 +24,7 @@ import {
 import { SITE_CONFIG } from '@/lib/site-config';
 import { MAP_STATES } from '@/lib/india-states';
 import { getPushToken } from '@/lib/push';
+import { markSubscribed } from '@/lib/visitor';
 
 const QUALIFICATIONS = [
   '10th Pass',
@@ -228,6 +229,7 @@ export default function JobAlertsClient() {
         throw new Error(data?.error?.message || data?.message || 'Could not activate alerts right now. Please try again.');
       }
       setDone(true);
+      markSubscribed();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not activate alerts right now. Please try again.');
     } finally {

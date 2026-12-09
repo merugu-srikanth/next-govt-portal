@@ -8,6 +8,7 @@ import { CmsPageController } from '../../controllers/cms-page.controller';
 import { SiteSettingsController } from '../../controllers/site-settings.controller';
 import { ApprovalsController } from '../../controllers/approvals.controller';
 import { ContactController } from '../../controllers/contact.controller';
+import { FeedbackController } from '../../controllers/feedback.controller';
 import { SubscriptionController } from '../../controllers/subscription.controller';
 import { IntegrationController } from '../../controllers/integration.controller';
 import { requireAdminAuth, requireRole } from '../../middlewares/auth.middleware';
@@ -107,6 +108,9 @@ adminRouter.post('/upload', superOnly, SiteSettingsController.uploadAsset);
 // ==========================================
 adminRouter.get('/contact', ContactController.getInquiries);
 adminRouter.patch('/contact/:id/resolve', ContactController.resolveInquiry);
+adminRouter.get('/feedback', FeedbackController.list);
+adminRouter.patch('/feedback/:id', FeedbackController.setStatus);
+adminRouter.delete('/feedback/:id', FeedbackController.remove);
 
 // ==========================================
 // 8. Job Alert Subscribers

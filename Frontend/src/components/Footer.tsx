@@ -2,6 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { ConsentSettingsLink } from './ConsentBanner';
+import PageFeedback from './PageFeedback';
 import { ShieldAlert, CheckCircle2, Mail, Clock, BellRing } from 'lucide-react';
 import { useSiteSettings } from './SiteSettingsProvider';
 
@@ -10,6 +12,8 @@ export default function Footer() {
   const { branding, theme, footer } = settings;
 
   return (
+    <>
+    <PageFeedback />
     <footer
       className="text-slate-300 border-t border-slate-800 pt-8 pb-8 no-print w-full shrink-0"
       style={{ backgroundColor: theme.footerBg || '#0f172a' }}
@@ -129,9 +133,11 @@ export default function Footer() {
             <Link href="/terms-and-conditions" className="hover:text-slate-300">
               Terms
             </Link>
+            <ConsentSettingsLink className="hover:text-slate-300" />
           </div>
         </div>
       </div>
     </footer>
+    </>
   );
 }

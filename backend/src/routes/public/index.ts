@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { JobController } from '../../controllers/job.controller';
 import { StateController } from '../../controllers/state.controller';
 import { ContactController } from '../../controllers/contact.controller';
+import { FeedbackController } from '../../controllers/feedback.controller';
 import { SubscriptionController } from '../../controllers/subscription.controller';
 import { HealthController } from '../../controllers/health.controller';
 import { SiteSettingsController } from '../../controllers/site-settings.controller';
@@ -44,6 +45,7 @@ publicRouter.get('/pages/:slug', CmsPageController.getPublicPageBySlug);
 // 5. Candidate Feedback / Inquiries
 // ==========================================
 publicRouter.post('/contact', formRateLimit, ContactController.submitInquiry);
+publicRouter.post('/feedback', formRateLimit, FeedbackController.submit);
 
 // ==========================================
 // 6. Daily Job Alert Subscriptions
