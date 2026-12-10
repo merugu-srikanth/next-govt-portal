@@ -235,7 +235,8 @@ export class JobController {
     next: NextFunction
   ): Promise<void> {
     try {
-      const taxonomies = await JobService.getTaxonomies(true);
+      // Admin-only numbers (drafts, pending, rejected) are not public.
+      const { draftCount: _d, pendingApprovalCount: _p, rejectedCount: _r, ...taxonomies } = await JobService.getTaxonomies(true);
       ApiResponseView.success(
         res,
         taxonomies,

@@ -74,6 +74,10 @@ export default function ContactClient() {
               <p className="text-xs text-slate-600 leading-relaxed">
                 Found a changed deadline, typo in a vacancy table, or broken official PDF link? Let us know and our editors will verify and update it quickly.
               </p>
+              <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+                <strong>Please note:</strong> we are an information website only. We do not offer jobs, internships or apprenticeships, and we cannot accept
+                applications or check application status. Apply and ask about your application on the official website of the recruiting organisation.
+              </p>
 
               <div className="space-y-3 pt-2 text-xs text-slate-700">
                 <div className="flex items-start gap-3">

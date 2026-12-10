@@ -9,8 +9,10 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   // Never name private areas in the public robots.txt.
   const disallow = (settings.seo.robotsDisallowPaths?.length
     ? settings.seo.robotsDisallowPaths
-    : ['/api/', '/_next/', '/search', '/login']
-  ).filter((p) => !/^\/admin/i.test(p));
+    : ['/api/', '/search', '/login']
+  )
+    // Never block /_next/: Google needs the CSS and JavaScript to render pages.
+    .filter((p) => !/^\/admin/i.test(p) && !/^\/_next/i.test(p));
 
   return {
     rules: [

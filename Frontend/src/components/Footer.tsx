@@ -7,11 +7,16 @@ import PageFeedback from './PageFeedback';
 import { ShieldAlert, CheckCircle2, Mail, Clock, BellRing } from 'lucide-react';
 import { useSiteSettings } from './SiteSettingsProvider';
 import { withProgramLinks } from '@/lib/programs';
+import { buildFooterCategories, keepLinksWithData } from '@/lib/footer-categories';
 
 /** feedback=false when the page shows "Was this page helpful?" itself (job pages show it above Similar jobs). */
 export default function Footer({ feedback = true }: { feedback?: boolean } = {}) {
-  const { settings } = useSiteSettings();
+  const { settings, taxonomies } = useSiteSettings();
   const { branding, theme, footer } = settings;
+  // Only sections that have published jobs; categories follow the data automatically.
+  const hubLinks = keepLinksWithData(withProgramLinks(footer.hubLinks), taxonomies);
+  const autoCategories = buildFooterCategories(taxonomies);
+  const categoryLinks = taxonomies ? autoCategories : footer.categoryLinks;
 
   return (
     <>
@@ -82,7 +87,7 @@ export default function Footer({ feedback = true }: { feedback?: boolean } = {})
               Recruitment Hubs
             </h2>
             <ul className="space-y-2 text-xs">
-              {withProgramLinks(footer.hubLinks).map((link) => (
+              {hubLinks.map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className="hover:text-blue-400 transition flex items-center gap-1.5">
                     <span className="text-slate-600">•</span> {link.label}
@@ -92,12 +97,13 @@ export default function Footer({ feedback = true }: { feedback?: boolean } = {})
             </ul>
           </div>
 
+          {categoryLinks.length > 0 && (
           <div className="space-y-3">
             <h2 className="text-sm font-semibold text-white uppercase tracking-wider">
               Job Categories
             </h2>
             <ul className="space-y-2 text-xs">
-              {footer.categoryLinks.map((link) => (
+              {categoryLinks.map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className="hover:text-blue-400 transition flex items-center gap-1.5">
                     <span className="text-slate-600">•</span> {link.label}
@@ -106,6 +112,7 @@ export default function Footer({ feedback = true }: { feedback?: boolean } = {})
               ))}
             </ul>
           </div>
+          )}
 
           <div className="space-y-3">
             <h2 className="text-sm font-semibold text-white uppercase tracking-wider">

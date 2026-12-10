@@ -969,7 +969,13 @@ export class JobModel {
       statuses: Array.from(statusMap.entries()).map(([name, count]) => ({
         name,
         count
-      }))
+      })),
+      // Same rules as the website's Walk-in / Internships / Apprenticeships pages, so menus can hide empty ones.
+      programs: {
+        walkIn: jobs.filter((j) => Boolean(j.isWalkIn)).length,
+        internships: jobs.filter((j) => /interns?|internships?/i.test([j.title, ...(j.postNames || [])].join(' | '))).length,
+        apprenticeships: jobs.filter((j) => /apprentice(s|ship|ships)?/i.test([j.title, ...(j.postNames || [])].join(' | '))).length
+      }
     };
   }
 }

@@ -6,7 +6,7 @@ import { Inter } from 'next/font/google';
 import Script from 'next/script';
 import React from 'react';
 import './globals.css';
-import { fetchPublicJobs, fetchPublicMarketing, fetchPublicSettings } from '@/lib/api-client';
+import { fetchPublicJobs, fetchPublicMarketing, fetchPublicSettings, fetchPublicTaxonomies } from '@/lib/api-client';
 import { AnalyticsScripts, AnnouncementBar, SocialLinks } from '@/components/Marketing';
 import ClickTracker from '@/components/ClickTracker';
 import { SiteSettingsProvider } from '@/components/SiteSettingsProvider';
@@ -87,10 +87,11 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [settings, latestJobs, marketing] = await Promise.all([
+  const [settings, latestJobs, marketing, taxonomies] = await Promise.all([
     fetchPublicSettings(),
     fetchPublicJobs({ limit: 15 }),
-    fetchPublicMarketing()
+    fetchPublicMarketing(),
+    fetchPublicTaxonomies()
   ]);
 
   const { theme, seo } = settings;
@@ -139,7 +140,7 @@ export default async function RootLayout({
         </ConsentGate>
         <ClickTracker />
         <PageViewTracker />
-        <SiteSettingsProvider settings={settings} latestJobs={latestJobs} marketing={marketing}>
+        <SiteSettingsProvider settings={settings} latestJobs={latestJobs} marketing={marketing} taxonomies={taxonomies}>
           <AnnouncementBar announcement={marketing.announcement} />
           {children}
           <SocialLinks social={marketing.social} title="Follow for job alerts:" />

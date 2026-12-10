@@ -208,6 +208,11 @@ export async function fetchPublicJobs(params?: {
   return (data || []).map(slimJob);
 }
 
+/** Published-job counts by department, qualification, state and program (walk-in, internships, apprenticeships). */
+export async function fetchPublicTaxonomies(): Promise<import('@/lib/footer-categories').PublicTaxonomies | null> {
+  return fetchJson('/public/jobs/taxonomies');
+}
+
 /** Jobs most opened this week (empty until there is enough traffic). */
 export async function fetchTrendingJobs(limit = 6): Promise<PublicJobNotification[]> {
   const data = await fetchJson<PublicJobNotification[]>(`/public/jobs/trending?limit=${limit}`);
