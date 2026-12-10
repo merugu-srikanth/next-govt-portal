@@ -19,6 +19,8 @@ interface Env {
 }
 
 const PORT = 8080;
+/** Set once the Express server is listening in this isolate. */
+let started: Promise<void> | null = null;
 
 export class PortalApi extends DurableObject<Env> {
   private ready: Promise<void>;
@@ -33,16 +35,32 @@ export class PortalApi extends DurableObject<Env> {
       JsonStore.setAssetStore(async (name, bytes, contentType) => {
         await env.UPLOADS.put(name, bytes, { httpMetadata: { contentType } });
       });
-      await JsonStore.init();
-      const { default: app } = await import('../src/app');
-      app.listen(PORT);
+      // A reset Durable Object can be rebuilt in the same isolate, where the server is already listening:
+      // start it once per isolate (listening twice crashed every request with EADDRINUSE).
+      if (!started) {
+        started = (async () => {
+          await JsonStore.init();
+          const { default: app } = await import('../src/app');
+          app.listen(PORT);
+        })().catch((e) => {
+          started = null;
+          throw e;
+        });
+      }
+      await started;
     });
   }
 
   async fetch(request: Request): Promise<Response> {
     await this.ready;
     const response = await handleAsNodeRequest(PORT, request);
-    await JsonStore.flush();
+    // Reads and visit counters reply at once; their saves still finish in the background.
+    // Only editing requests wait until their own changes are in MongoDB. (Waiting on every request made
+    // public pages hang behind the queue of saves when traffic grew.)
+    const path = new URL(request.url).pathname;
+    const readOnly = request.method === 'GET' || request.method === 'HEAD' || request.method === 'OPTIONS';
+    if (readOnly || path === '/public/pageview') this.ctx.waitUntil(JsonStore.flush());
+    else await JsonStore.flush();
     return response;
   }
 }

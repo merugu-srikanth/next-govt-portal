@@ -60,9 +60,24 @@ const blank = (id: string, path: string, title: string, now: string): PageViewRo
   lastSeen: now
 });
 
+/** Counts are kept in memory and saved at most once every SAVE_EVERY_MS (one save per open was too slow). */
+const SAVE_EVERY_MS = 60_000;
+
 export class PageViewModel {
+  private static rows: PageViewRow[] | null = null;
+  private static saveTimer: ReturnType<typeof setTimeout> | null = null;
+
   private static load(): PageViewRow[] {
-    return JsonStore.read<PageViewRow[]>(FILE, () => []);
+    if (!this.rows) this.rows = JsonStore.read<PageViewRow[]>(FILE, () => []);
+    return this.rows;
+  }
+
+  private static scheduleSave(): void {
+    if (this.saveTimer) return;
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      if (this.rows) JsonStore.write(FILE, this.rows);
+    }, SAVE_EVERY_MS);
   }
 
   /** Counts one page open. `unique` = first time this device opened this page. `newVisitor` = first page of the day. */
@@ -86,7 +101,7 @@ export class PageViewModel {
     }
     bump(site, day, newVisitor, now);
 
-    JsonStore.write(FILE, rows);
+    this.scheduleSave();
   }
 
   /** Real visitor opens of each job page, by slug: all time, today and the last 7 days (IST). */
@@ -106,6 +121,6 @@ export class PageViewModel {
   }
 
   public static async list(): Promise<PageViewRow[]> {
-    return this.load();
+    return this.load().map((r) => ({ ...r }));
   }
 }
