@@ -8,13 +8,14 @@ import { ShieldAlert, CheckCircle2, Mail, Clock, BellRing } from 'lucide-react';
 import { useSiteSettings } from './SiteSettingsProvider';
 import { withProgramLinks } from '@/lib/programs';
 
-export default function Footer() {
+/** feedback=false when the page shows "Was this page helpful?" itself (job pages show it above Similar jobs). */
+export default function Footer({ feedback = true }: { feedback?: boolean } = {}) {
   const { settings } = useSiteSettings();
   const { branding, theme, footer } = settings;
 
   return (
     <>
-    <PageFeedback />
+    {feedback && <PageFeedback />}
     <footer
       className="text-slate-300 border-t border-slate-800 pt-8 pb-8 no-print w-full shrink-0"
       style={{ backgroundColor: theme.footerBg || '#0f172a' }}

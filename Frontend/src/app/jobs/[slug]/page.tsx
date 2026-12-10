@@ -15,6 +15,7 @@ import StructuredData from '@/components/StructuredData';
 import AdSlot from '@/components/AdSlot';
 import ShareBar from '@/components/ShareBar';
 import JobCard from '@/components/JobCard';
+import PageFeedback from '@/components/PageFeedback';
 import JobActionsBar from '@/components/JobActionsBar';
 import JobAlertsCta from '@/components/JobAlertsCta';
 import AgeCheck from '@/components/AgeCheck';
@@ -558,6 +559,8 @@ export default async function JobDetailPage({ params }: JobPageProps) {
           </aside>
         </div>
 
+        <PageFeedback inline />
+
         {relatedJobs.length > 0 && (
           <section className="mt-8 space-y-4 no-print">
             <div className="flex items-center justify-between gap-3">
@@ -581,7 +584,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
         )}
       </main>
 
-      <Footer />
+      <Footer feedback={false} />
     </div>
   );
 }

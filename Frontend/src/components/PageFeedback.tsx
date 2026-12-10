@@ -12,7 +12,9 @@ const NOT_PLAIN = /[<>{}`\\]|&#|&[a-z]+;|javascript:|data:|vbscript:|\bon[a-z]+\
  * "Was this page helpful?" + stars + a short message, shown at the end of every page.
  * Saved to our database for the editorial team; nothing is shown publicly.
  */
-export default function PageFeedback() {
+export default function PageFeedback({ inline = false }: { inline?: boolean }) {
+  // inline: placed inside a page (e.g. above Similar jobs) instead of in its own centred strip above the footer.
+  const wrap = inline ? "no-print mt-8 w-full" : "no-print mx-auto my-6 w-full max-w-3xl px-4";
   const pathname = usePathname() || '/';
   const [helpful, setHelpful] = useState<'yes' | 'no' | ''>('');
   const [rating, setRating] = useState(0);
@@ -56,7 +58,7 @@ export default function PageFeedback() {
 
   if (state === 'done') {
     return (
-      <section className="no-print mx-auto my-6 w-full max-w-3xl px-4" aria-live="polite">
+      <section className={wrap} aria-live="polite">
         <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
           <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden /> Thank you! Your feedback helps us improve this page.
         </div>
@@ -72,7 +74,7 @@ export default function PageFeedback() {
     }`;
 
   return (
-    <section className="no-print mx-auto my-6 w-full max-w-3xl px-4" aria-labelledby="page-feedback-title">
+    <section className={wrap} aria-labelledby="page-feedback-title">
       <form onSubmit={submit} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
         <h2 id="page-feedback-title" className="flex items-center gap-2 text-base font-bold text-slate-900">
           <MessageSquareText className="h-5 w-5 text-blue-700" aria-hidden /> Was this page helpful?
