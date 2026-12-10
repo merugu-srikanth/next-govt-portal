@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { JsonStore } from '../../utils/json-store';
 import { JobController } from '../../controllers/job.controller';
 import { StateController } from '../../controllers/state.controller';
 import { ContactController } from '../../controllers/contact.controller';
@@ -61,6 +62,10 @@ publicRouter.post('/subscriptions/unsubscribe', formRateLimit, SubscriptionContr
 // 7. System Health
 // ==========================================
 publicRouter.get('/health', HealthController.getHealth);
+// Tiny check the website uses to know when its cached pages are out of date.
+publicRouter.get('/content-version', (_req, res) => {
+  res.set('Cache-Control', 'no-store').json({ success: true, data: { v: JsonStore.getContentVersion() } });
+});
 
 // ==========================================
 // 8. Marketing, Categories & Data Ingestion (API key)

@@ -41,6 +41,25 @@ export class JsonStore {
   /** What MongoDB holds per file: item json by id (item lists) or the whole json (kv), plus the id order. */
   private static synced = new Map<string, { items?: Map<string, string>; order?: string; whole?: string }>();
   private static queue: Promise<void> = Promise.resolve();
+  /**
+   * Changes whenever something shown on the public site is saved (jobs, pages, settings…).
+   * The website keys its page cache on it, so an edit shows up at once instead of after the cache expires.
+   */
+  private static contentVersion = 0;
+  /** Set on first use: on Workers the clock reads 0 while modules load. */
+  public static getContentVersion(): number {
+    if (!this.contentVersion) this.contentVersion = Date.now();
+    return this.contentVersion;
+  }
+  private static readonly PUBLIC_FILES = new Set([
+    'jobs.json',
+    'cms-pages.json',
+    'cms-upgrades.json',
+    'site-settings.json',
+    'states.json',
+    'marketing.json',
+    'masters.json'
+  ]);
 
   public static usingMongo(): boolean {
     return this.db !== null;
@@ -177,6 +196,7 @@ export class JsonStore {
   }
 
   public static write<T>(fileName: string, data: T): void {
+    if (this.PUBLIC_FILES.has(fileName)) this.contentVersion = Date.now();
     if (this.db) {
       this.cache.set(fileName, JSON.stringify(data));
       const snapshot = JSON.parse(JSON.stringify(data));

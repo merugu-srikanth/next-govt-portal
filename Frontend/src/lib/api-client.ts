@@ -223,24 +223,45 @@ export async function fetchTrendingJobs(limit = 6): Promise<PublicJobNotificatio
  * Lists only show cards, so drop the long detail fields (tables, FAQs, HTML) before they are
  * sent to the browser. Keeps list pages light; the job page fetches the full record.
  */
+/** Fields only the job page shows; list cards never read them, so they are not sent with lists. */
+const DETAIL_ONLY_FIELDS = [
+  'links',
+  'seo',
+  'overview',
+  'importantDates',
+  'vacancyDetails',
+  'ageRelaxation',
+  'feeDetails',
+  'howToApply',
+  'faqs',
+  'selectionProcess',
+  'eligibilityCriteria',
+  'descriptionHtml',
+  'noteHtml',
+  'marketing',
+  'salaryDisplay',
+  'applicationFee',
+  'officialWebsite',
+  'imageUrl',
+  'viewsCount',
+  'approvalStatus',
+  'approvedAt',
+  'sourceAuthorityName',
+  'walkInInterviewDate',
+  'logoBg',
+  'emblemColor',
+  'jobLocation'
+] as const;
+
 function slimJob(full: PublicJobNotification): PublicJobNotification {
-  const { links: _links, seo, ...job } = full as PublicJobNotification & { links?: unknown; seo?: { noIndex?: boolean } };
-  return {
-    ...job,
-    ...(seo?.noIndex ? { seo: { noIndex: true } } : {}),
-    overview: (job.overview || '').slice(0, 220),
-    importantDates: [],
-    vacancyDetails: [],
-    ageRelaxation: [],
-    feeDetails: [],
-    howToApply: [],
-    faqs: [],
-    selectionProcess: [],
-    eligibilityCriteria: { education: job.eligibilityCriteria?.education || '', nationality: '' },
-    descriptionHtml: undefined,
-    noteHtml: undefined,
-    marketing: undefined
-  };
+  const job: Record<string, unknown> = { ...full };
+  const noIndex = (full as { seo?: { noIndex?: boolean } }).seo?.noIndex;
+  for (const field of DETAIL_ONLY_FIELDS) delete job[field];
+  for (const [k, v] of Object.entries(job)) {
+    if (v === undefined || v === null) delete job[k];
+  }
+  if (noIndex) job.seo = { noIndex: true };
+  return job as unknown as PublicJobNotification;
 }
 
 export async function fetchPublicJobBySlug(
@@ -256,7 +277,8 @@ export async function fetchPublicJobBySlug(
   if (!res.ok) throw new Error('Job service is temporarily unavailable');
   const json = await res.json();
   const detail = json.data as PublicJobNotification & { relatedJobs?: PublicJobNotification[] };
-  return { job: detail, relatedJobs: detail.relatedJobs || [] };
+  const { relatedJobs, ...job } = detail;
+  return { job, relatedJobs: (relatedJobs || []).map(slimJob) };
 }
 
 export async function fetchPublicStates(): Promise<DynamicStateInfo[]> {

@@ -3,7 +3,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "govt-portal-web",
-  "main": ".open-next/worker.js",
+  "main": "worker.ts",
   "routes": [
     { "pattern": "govtcareeralerts.com", "custom_domain": true },
     { "pattern": "www.govtcareeralerts.com", "custom_domain": true }
