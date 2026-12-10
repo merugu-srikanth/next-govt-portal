@@ -14,7 +14,7 @@
   "observability": { "enabled": true },
   "vars": {
     // "false" = empty sitemap while the site is in development; set "true" at go-live.
-    "SITEMAP_ENABLED": "false",
+    "SITEMAP_ENABLED": "true",
     "INTERNAL_API_URL": "https://api.govtcareeralerts.com"
   }
 }
