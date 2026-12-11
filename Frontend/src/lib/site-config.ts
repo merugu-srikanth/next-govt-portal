@@ -81,7 +81,25 @@ export function toIsoDate(dateStr?: string | null): string | null {
 /**
  * Parse numeric salary range (min/max) from text like "₹24,280 – ₹72,850 per month"
  */
+/** 7th CPC pay matrix: entry basic pay of each level (official, Government of India). */
+const PAY_LEVEL_BASIC: Record<string, number> = {
+  '1': 18000, '2': 19900, '3': 21700, '4': 25500, '5': 29200, '6': 35400, '7': 44900, '8': 47600, '9': 53100,
+  '10': 56100, '11': 67700, '12': 78800, '13': 123100, '13a': 131100, '14': 144200, '15': 182200, '16': 205400,
+  '17': 225000, '18': 250000
+};
+
 export function parseSalaryRange(salaryText: string, salaryNum?: number): { min: number; max?: number } | null {
+  // "Pay Level 4 to Level 12", "Level-7", "Pay Level 10 (7th CPC)" with no rupee amounts: use the pay matrix
+  if (/level/i.test(salaryText) && !/\d{2},?\d{3}/.test(salaryText)) {
+    const levels = [...salaryText.matchAll(/level[\s-]*(\d{1,2}a?)\b/gi)].map((m) => PAY_LEVEL_BASIC[m[1].toLowerCase()]).filter(Boolean);
+    const extra = [...salaryText.matchAll(/\bto\s+(?:level[\s-]*)?(\d{1,2}a?)\b/gi)].map((m) => PAY_LEVEL_BASIC[m[1].toLowerCase()]).filter(Boolean);
+    const all = [...levels, ...extra];
+    if (all.length) {
+      const min = Math.min(...all);
+      const max = Math.max(...all);
+      return max > min ? { min, max } : { min };
+    }
+  }
   const matches = salaryText.replace(/,/g, '').match(/\d{4,7}/g);
   if (matches && matches.length >= 2) {
     const nums = matches.map(Number).filter((n) => n >= 5000);

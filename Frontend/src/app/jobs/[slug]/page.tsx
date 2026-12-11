@@ -12,6 +12,7 @@ import JobFacts from '@/components/JobFacts';
 import InfoTable from '@/components/InfoTable';
 import ImportantLinks from '@/components/ImportantLinks';
 import StructuredData from '@/components/StructuredData';
+import { districtPin } from '@/lib/pincode';
 import AdSlot from '@/components/AdSlot';
 import ShareBar from '@/components/ShareBar';
 import JobCard from '@/components/JobCard';
@@ -186,6 +187,9 @@ export default async function JobDetailPage({ params }: JobPageProps) {
     </h2>
   );
 
+  // PIN for the JobPosting address when the notice gives none (district head post office)
+  const pin = /\b[1-9]\d{2}\s?\d{3}\b/.test(job.jobLocation || '') ? null : await districtPin(job.district, job.state?.[0]);
+
   // How much of the application period has passed
   const startIso = toIsoDate(job.applyStartDate) || toIsoDate(job.notificationDate);
   const endIso = toIsoDate(job.lastDateToApply);
@@ -197,7 +201,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900">
-      <StructuredData job={job} canonicalUrl={canonicalUrl} faqs={job.faqs} />
+      <StructuredData job={job} canonicalUrl={canonicalUrl} faqs={job.faqs} districtPin={pin} />
 
       <div className="shrink-0 z-40 w-full">
         <Header />

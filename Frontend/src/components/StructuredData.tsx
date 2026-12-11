@@ -30,9 +30,11 @@ interface StructuredDataProps {
   job: JobNotification;
   canonicalUrl: string;
   faqs?: Array<{ question: string; answer: string }>;
+  /** PIN of the district head post office, used when the notice gives no PIN. */
+  districtPin?: string | null;
 }
 
-export default function StructuredData({ job, canonicalUrl, faqs }: StructuredDataProps) {
+export default function StructuredData({ job, canonicalUrl, faqs, districtPin }: StructuredDataProps) {
   const { settings } = useSiteSettings();
   const datePostedIso = toIsoDate(job.notificationDate) || '2026-01-01';
   const validThroughIso = toIsoDate(job.lastDateToApply);
@@ -44,7 +46,7 @@ export default function StructuredData({ job, canonicalUrl, faqs }: StructuredDa
   const credentials = credentialCategories(job.qualifications ?? []);
   // Street address and PIN only when the notice gives them (never made up)
   const place = (job.jobLocation || '').trim();
-  const pin = place.match(/\b[1-9]\d{2}\s?\d{3}\b/)?.[0]?.replace(/\s/, '');
+  const pin = place.match(/\b[1-9]\d{2}\s?\d{3}\b/)?.[0]?.replace(/\s/, '') || districtPin || undefined;
 
   const jobPostingSchema: Record<string, unknown> = {
     '@context': 'https://schema.org',
