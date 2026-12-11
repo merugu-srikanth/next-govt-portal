@@ -1,3 +1,4 @@
+import { searchJobs } from '../utils/job-search';
 import { IngestMeta, JobNotification, JobQueryFilters, JobUpdates, PossibleDuplicate, SourceEvent, UPDATE_KINDS, UpdateStatus } from '../types/job.types';
 import { compareJobs, duplicateKeys, findPossibleDuplicates, normUrl } from '../services/duplicate.service';
 import { AutomationModel } from './automation.model';
@@ -420,16 +421,10 @@ export class JobModel {
       result = result.filter((j) => (j.approvalStatus || 'approved') === filters.approvalStatus);
     }
 
+    // Every word of the query must match (any order); best matches first unless a sort was chosen
+    const byRelevance = Boolean(filters.query?.trim()) && (!filters.sortBy || filters.sortBy === 'relevance');
     if (filters.query && filters.query.trim().length > 0) {
-      const q = filters.query.toLowerCase().trim();
-      result = result.filter(
-        (j) =>
-          j.title.toLowerCase().includes(q) ||
-          j.organization.toLowerCase().includes(q) ||
-          j.department.toLowerCase().includes(q) ||
-          j.postNames.some((p) => p.toLowerCase().includes(q)) ||
-          j.state.some((s) => s.toLowerCase().includes(q))
-      );
+      result = searchJobs(result, filters.query, addedAt);
     }
 
     if (filters.department && filters.department.trim().length > 0) {
@@ -493,7 +488,7 @@ export class JobModel {
     }
 
     const views = PageViewModel.jobViews();
-    switch (filters.update ? 'none' : filters.sortBy) {
+    switch (filters.update || byRelevance ? 'none' : filters.sortBy) {
       case 'none':
         break;
       case 'closing-soon':

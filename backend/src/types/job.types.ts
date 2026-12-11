@@ -232,7 +232,7 @@ export interface JobQueryFilters {
   vacancies?: number;
   /** Only jobs first added on or after this IST day (YYYY-MM-DD). */
   addedSince?: string;
-  sortBy?: 'latest' | 'recently-added' | 'closing-soon' | 'vacancies-desc' | 'popular' | 'popular-week' | 'popular-today';
+  sortBy?: 'relevance' | 'latest' | 'recently-added' | 'closing-soon' | 'vacancies-desc' | 'popular' | 'popular-week' | 'popular-today';
   page?: number;
   limit?: number;
 }

@@ -42,6 +42,7 @@ export class JobController {
           : undefined,
       addedSince: onlyApproved ? undefined : addedSinceFrom(req.query.added),
       sortBy: req.query.sortBy as
+        | 'relevance'
         | 'latest'
         | 'recently-added'
         | 'closing-soon'

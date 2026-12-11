@@ -8,8 +8,8 @@ import { useRouter, usePathname } from 'next/navigation';
 import { Search, Bell, Home, Briefcase, Building, Building2, ArrowRight, X, Sparkles, Menu, MapPin, Train, Landmark, ShieldCheck, FileText, BellRing, GraduationCap, Wrench } from 'lucide-react';
 import Emblem from './Emblem';
 import { useSiteSettings } from './SiteSettingsProvider';
-import { slugify } from '@/lib/api-client';
 import { normalizePath } from '@/lib/site-config';
+import type { SearchJob, SearchSection, SiteSearchResult } from '@/lib/site-search';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Home,
@@ -79,37 +79,35 @@ export default function Header({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const suggestions = useMemo(() => {
-    const q = effectiveQuery.trim().toLowerCase();
-    if (!q) return [];
+  // Live results from the whole site (all notifications, exam updates, states, departments, pages)
+  const [remote, setRemote] = useState<SiteSearchResult | null>(null);
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    const q = effectiveQuery.trim();
+    if (!q) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      setSearching(true);
+      fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: SiteSearchResult | null) => {
+          if (data) setRemote(data);
+          setSearching(false);
+        })
+        .catch(() => {
+          if (!ctrl.signal.aborted) setSearching(false);
+        });
+    }, 200);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [effectiveQuery]);
 
-    return latestJobs
-      .filter((job) => {
-        return (
-          job.title.toLowerCase().includes(q) ||
-          job.organization.toLowerCase().includes(q) ||
-          (job.orgAbbreviation && job.orgAbbreviation.toLowerCase().includes(q)) ||
-          job.department.toLowerCase().includes(q) ||
-          job.postNames.some((p) => p.toLowerCase().includes(q)) ||
-          job.state.some((s) => s.toLowerCase().includes(q)) ||
-          job.qualifications.some((qual) => qual.toLowerCase().includes(q)) ||
-          (job.cadreTag && job.cadreTag.toLowerCase().includes(q))
-        );
-      })
-      .slice(0, 6);
-  }, [effectiveQuery, latestJobs]);
-
-  const matchedDepartments = useMemo(() => {
-    const q = effectiveQuery.trim().toLowerCase();
-    if (!q || q.length < 2) return [];
-    const depts = new Set<string>();
-    latestJobs.forEach((j) => {
-      if (j.department.toLowerCase().includes(q)) {
-        depts.add(j.department);
-      }
-    });
-    return Array.from(depts).slice(0, 3);
-  }, [effectiveQuery, latestJobs]);
+  const fresh = remote && remote.query === effectiveQuery.trim().slice(0, 120) ? remote : null;
+  const suggestions: SearchJob[] = fresh ? fresh.jobs.slice(0, 6) : [];
+  const sectionHits: SearchSection[] = fresh ? fresh.sections.slice(0, 4) : [];
+  const dropdownLinks = [...sectionHits.map((s) => s.href), ...suggestions.map((j) => `/jobs/${j.slug}`)];
 
   const popularKeywords = hero.popularSearchKeywords || [
     'TS Police',
@@ -132,7 +130,7 @@ export default function Header({
     if (onSearchSubmit) {
       onSearchSubmit();
     } else if (effectiveQuery.trim()) {
-      router.push(`/govt-jobs?q=${encodeURIComponent(effectiveQuery.trim())}`);
+      router.push(`/search?q=${encodeURIComponent(effectiveQuery.trim())}`);
     } else {
       router.push('/govt-jobs');
     }
@@ -142,16 +140,16 @@ export default function Header({
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setIsDropdownOpen(true);
-      setActiveIndex((prev) => (prev < suggestions.length - 1 ? prev + 1 : 0));
+      setActiveIndex((prev) => (prev < dropdownLinks.length - 1 ? prev + 1 : 0));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setIsDropdownOpen(true);
-      setActiveIndex((prev) => (prev > 0 ? prev - 1 : suggestions.length - 1));
+      setActiveIndex((prev) => (prev > 0 ? prev - 1 : dropdownLinks.length - 1));
     } else if (e.key === 'Enter') {
-      if (isDropdownOpen && activeIndex >= 0 && suggestions[activeIndex]) {
+      if (isDropdownOpen && activeIndex >= 0 && dropdownLinks[activeIndex]) {
         e.preventDefault();
         setIsDropdownOpen(false);
-        router.push(`/jobs/${suggestions[activeIndex].slug}`);
+        router.push(dropdownLinks[activeIndex]);
       } else {
         e.preventDefault();
         executeSearchSubmit();
@@ -273,17 +271,34 @@ export default function Header({
               <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5 font-bold text-slate-800">
                   <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Matching Approved Jobs ({suggestions.length})</span>
+                  <span>{fresh ? `Notifications (${fresh.jobs.length}${fresh.jobs.length >= 8 ? '+' : ''})` : 'Searching…'}</span>
                 </div>
                 <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">
                   ↑ ↓ Navigate • Enter Select • Esc Close
                 </span>
               </div>
 
+              {sectionHits.length > 0 && (
+                <div className="px-3 py-2 border-b border-slate-100 flex flex-wrap gap-1.5">
+                  {sectionHits.map((s, idx) => (
+                    <Link
+                      key={s.href}
+                      href={s.href}
+                      onClick={() => setIsDropdownOpen(false)}
+                      className={`text-[11px] font-bold px-2.5 py-1 rounded-full border transition ${
+                        activeIndex === idx ? 'bg-blue-600 text-white border-blue-600' : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                      }`}
+                    >
+                      {s.label} <span className="font-medium opacity-70">· {s.kind}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+
               {suggestions.length > 0 ? (
                 <div className="divide-y divide-slate-100 max-h-[380px] overflow-y-auto custom-scrollbar">
-                  {suggestions.map((job, idx) => {
-                    const isSelected = activeIndex === idx;
+                  {suggestions.map((job, i) => {
+                    const isSelected = activeIndex === sectionHits.length + i;
                     return (
                       <Link
                         key={job.id}
@@ -313,13 +328,22 @@ export default function Header({
                             <p className="text-[11px] text-slate-500 truncate mt-0.5">
                               {job.organization} • <span className="text-slate-700 font-semibold">{job.department}</span>
                             </p>
-                            <div className="flex items-center gap-2 mt-1">
-                              <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200/60">
-                                {job.totalVacancies.toLocaleString('en-IN')} Posts
-                              </span>
-                              <span className="text-[10px] text-slate-500 font-medium">
-                                Last Date: {job.lastDateToApply}
-                              </span>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                              {job.totalVacancies ? (
+                                <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200/60">
+                                  {job.totalVacancies.toLocaleString('en-IN')} Post{job.totalVacancies === 1 ? '' : 's'}
+                                </span>
+                              ) : null}
+                              {job.updates.map((u) => (
+                                <span key={u} className="text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200/60">
+                                  {u}
+                                </span>
+                              ))}
+                              {job.status === 'Closed' ? (
+                                <span className="text-[10px] text-slate-500 font-medium">Closed</span>
+                              ) : job.lastDateToApply ? (
+                                <span className="text-[10px] text-slate-500 font-medium">Last Date: {job.lastDateToApply}</span>
+                              ) : null}
                             </div>
                           </div>
                         </div>
@@ -328,10 +352,10 @@ export default function Header({
                     );
                   })}
                 </div>
-              ) : (
+              ) : fresh && !sectionHits.length ? (
                 <div className="p-5 text-center space-y-3">
                   <p className="text-xs font-bold text-slate-800">
-                    No approved jobs found matching &ldquo;{effectiveQuery}&rdquo;
+                    Nothing found for &ldquo;{effectiveQuery}&rdquo;. Try the post name or the organisation.
                   </p>
                   <div className="pt-1 flex flex-wrap items-center justify-center gap-1.5">
                     <span className="text-[10px] font-bold text-slate-400">Popular:</span>
@@ -347,27 +371,9 @@ export default function Header({
                     ))}
                   </div>
                 </div>
-              )}
-
-              {matchedDepartments.length > 0 && (
-                <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center gap-2 text-xs">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0">
-                    Category:
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {matchedDepartments.map((dept) => (
-                      <Link
-                        key={dept}
-                        href={`/jobs-by-department/${slugify(dept)}`}
-                        onClick={() => setIsDropdownOpen(false)}
-                        className="text-[11px] font-bold text-blue-600 hover:text-blue-800 hover:underline"
-                      >
-                        {dept} →
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
+              ) : !fresh ? (
+                <div className="p-5 text-center text-xs text-slate-500">{searching ? 'Searching all notifications…' : ' '}</div>
+              ) : null}
 
               <div className="p-2.5 bg-slate-100/70 border-t border-slate-200/80 text-center">
                 <button
@@ -375,7 +381,7 @@ export default function Header({
                   onClick={executeSearchSubmit}
                   className="text-xs font-bold text-blue-700 hover:text-blue-900 inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <span>Search all notifications for &ldquo;{effectiveQuery}&rdquo;</span>
+                  <span>See all results for &ldquo;{effectiveQuery}&rdquo;</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
