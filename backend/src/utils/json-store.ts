@@ -75,26 +75,43 @@ export class JsonStore {
     const pw = (process.env.MONGODB_PASSWORD || '').trim();
     if (pw) uri = uri.replace(/:(PASSWORD|<password>|<db_password>)@/, `:${encodeURIComponent(pw)}@`);
 
-    this.client = new MongoClient(uri, { serverSelectionTimeoutMS: 20000 });
+    const t0 = Date.now();
+    // Few connections and short waits: a start-up that hangs gets the Durable Object reset, and every reset
+    // used to open more connections until the database refused new ones.
+    const opts = { serverSelectionTimeoutMS: 12000, connectTimeoutMS: 10000, maxPoolSize: 5, minPoolSize: 0, maxIdleTimeMS: 60000 };
+    await this.client?.close(true).catch(() => undefined);
+    this.client = new MongoClient(uri, opts);
     try {
       await this.client.connect();
     } catch (err) {
+      await this.client.close(true).catch(() => undefined);
       // Some home routers refuse the SRV lookup that mongodb+srv:// needs; retry through public DNS.
       if (!/querySrv/i.test(String((err as Error).message))) throw err;
       console.warn('[store] MongoDB SRV lookup failed on the local DNS; retrying with public DNS');
       dns.setServers(['8.8.8.8', '1.1.1.1']);
-      this.client = new MongoClient(uri, { serverSelectionTimeoutMS: 20000 });
+      this.client = new MongoClient(uri, opts);
       await this.client.connect();
     }
     this.db = this.client.db(process.env.MONGODB_DB || undefined);
 
-    for (const kv of await this.db.collection<{ _id: string; data: unknown }>(KV).find().toArray()) {
+    console.log(`[store] connected in ${Date.now() - t0} ms`);
+    // Everything is read at the same time: one after another took longer than a Durable Object may wait at start-up
+    const db = this.db;
+    const [kvs, orders] = await Promise.all([
+      db.collection<{ _id: string; data: unknown }>(KV).find().toArray(),
+      db.collection<{ _id: string; ids: string[] }>(ORDER).find().toArray()
+    ]);
+    console.log(`[store] kv+order read in ${Date.now() - t0} ms: ${kvs.length} kv, ${orders.length} lists`);
+    for (const kv of kvs) {
       const json = JSON.stringify(kv.data);
       this.cache.set(kv._id, json);
       this.synced.set(kv._id, { whole: json });
     }
-    for (const ord of await this.db.collection<{ _id: string; ids: string[] }>(ORDER).find().toArray()) {
-      const docs = await this.db.collection<{ _id: string; doc: Item }>(collectionFor(ord._id)).find().toArray();
+    const lists = await Promise.all(
+      orders.map(async (ord) => ({ ord, docs: await db.collection<{ _id: string; doc: Item }>(collectionFor(ord._id)).find().toArray() }))
+    );
+    console.log(`[store] lists read in ${Date.now() - t0} ms: ${lists.map((l) => `${l.ord._id}=${l.docs.length}`).join(' ')}`);
+    for (const { ord, docs } of lists) {
       const byId = new Map(docs.map((d) => [d._id, d.doc]));
       const list = ord.ids.map((id) => byId.get(id)).filter(Boolean) as Item[];
       this.cache.set(ord._id, JSON.stringify(list));

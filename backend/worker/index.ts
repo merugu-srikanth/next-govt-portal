@@ -20,6 +20,7 @@ interface Env {
 
 const PORT = 8080;
 /** Set once the Express server is listening in this isolate. */
+let listening = false;
 let started: Promise<void> | null = null;
 
 export class PortalApi extends DurableObject<Env> {
@@ -38,14 +39,27 @@ export class PortalApi extends DurableObject<Env> {
       // A reset Durable Object can be rebuilt in the same isolate, where the server is already listening:
       // start it once per isolate (listening twice crashed every request with EADDRINUSE).
       if (!started) {
-        started = (async () => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const loading = (async () => {
           await JsonStore.init();
           const { default: app } = await import('../src/app');
-          app.listen(PORT);
-        })().catch((e) => {
-          started = null;
-          throw e;
+          // A late attempt that finishes after a retry began must not listen twice (EADDRINUSE)
+          if (!listening) {
+            listening = true;
+            app.listen(PORT);
+          }
+        })();
+        // Give up before the platform does (30 s), so the next request starts a fresh attempt instead of
+        // waiting on one that hangs
+        const limit = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Data store did not load within 25 s')), 25000);
         });
+        started = Promise.race([loading, limit])
+          .finally(() => clearTimeout(timer))
+          .catch((e) => {
+            started = null;
+            throw e;
+          });
       }
       await started;
     });
