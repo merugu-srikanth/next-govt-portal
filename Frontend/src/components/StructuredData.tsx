@@ -5,6 +5,27 @@ import { JobNotification } from '@/types/job';
 import { parseSalaryRange, toIsoDate } from '@/lib/site-config';
 import { useSiteSettings } from './SiteSettingsProvider';
 
+/**
+ * Google accepts only these credentialCategory values. Each qualification is mapped to one of them;
+ * qualifications that match none are left to the plain-text "qualifications" field.
+ */
+const CREDENTIAL_RULES: Array<[RegExp, string]> = [
+  [/\b(ph\.?\s?d|post\s?-?graduat|master|m\.?\s?tech|m\.?\s?e\b|m\.?\s?sc|m\.?\s?a\b|m\.?\s?com|mba|mca|m\.?\s?pharm|m\.?\s?ed|md\b|ms\b|llm|pg\b|m\.?\s?phil)/i, 'postgraduate degree'],
+  [/\b(graduat|bachelor|degree|b\.?\s?tech|b\.?\s?e\b|b\.?\s?sc|b\.?\s?a\b|b\.?\s?com|bca|bba|mbbs|bds|b\.?\s?pharm|b\.?\s?ed|llb|bams|bhms|b\.?\s?arch|nursing)/i, 'bachelor degree'],
+  [/\b(diploma|polytechnic)/i, 'associate degree'],
+  [/\b(iti|certificate|ncvt|scvt|apprentice)/i, 'professional certificate'],
+  [/\b(10th|12th|matric|ssc|hsc|ssl?c|intermediate|higher secondary|secondary|class\s?(8|10|12)|8th|puc)/i, 'high school']
+];
+
+function credentialCategories(qualifications: string[]): string[] {
+  const found = new Set<string>();
+  for (const q of qualifications) {
+    const hit = CREDENTIAL_RULES.find(([rx]) => rx.test(q));
+    if (hit) found.add(hit[1]);
+  }
+  return [...found];
+}
+
 interface StructuredDataProps {
   job: JobNotification;
   canonicalUrl: string;
@@ -20,6 +41,10 @@ export default function StructuredData({ job, canonicalUrl, faqs }: StructuredDa
   // Search engines must not see closed recruitments as open job postings
   const isOpen = job.status !== 'Closed';
   const toJsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
+  const credentials = credentialCategories(job.qualifications ?? []);
+  // Street address and PIN only when the notice gives them (never made up)
+  const place = (job.jobLocation || '').trim();
+  const pin = place.match(/\b[1-9]\d{2}\s?\d{3}\b/)?.[0]?.replace(/\s/, '');
 
   const jobPostingSchema: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -44,7 +69,9 @@ export default function StructuredData({ job, canonicalUrl, faqs }: StructuredDa
       '@type': 'Place',
       address: {
         '@type': 'PostalAddress',
-        addressLocality: job.state.includes('All India') ? 'New Delhi' : job.state[0],
+        ...(place && !/^(all india|anywhere in india|india)$/i.test(place) ? { streetAddress: place } : {}),
+        addressLocality: job.district || (job.state.includes('All India') ? 'New Delhi' : job.state[0]),
+        ...(pin ? { postalCode: pin } : {}),
         addressRegion: job.state.join(', '),
         addressCountry: 'IN'
       }
@@ -53,8 +80,10 @@ export default function StructuredData({ job, canonicalUrl, faqs }: StructuredDa
       '@type': 'Country',
       name: 'India'
     },
-    ...(job.qualifications?.length
-      ? { educationRequirements: { '@type': 'EducationalOccupationalCredential', credentialCategory: job.qualifications.join(', ') } }
+    ...(credentials.length
+      ? {
+          educationRequirements: credentials.map((c) => ({ '@type': 'EducationalOccupationalCredential', credentialCategory: c }))
+        }
       : {}),
     ...(job.eligibilityCriteria?.education ? { qualifications: job.eligibilityCriteria.education } : {}),
     ...(job.totalVacancies ? { totalJobOpenings: job.totalVacancies } : {}),
