@@ -713,7 +713,7 @@ export const JobsPage: React.FC = () => {
                       </span>
                     </td>
                     <td className="py-3.5 px-4 font-bold text-emerald-700">
-                      {job.totalVacancies.toLocaleString()} Posts
+                      {job.totalVacancies ? `${job.totalVacancies.toLocaleString('en-IN')} Post${job.totalVacancies === 1 ? '' : 's'}` : <span className="text-slate-400">Posts not stated</span>}
                       <p className="text-[10px] text-slate-400 font-medium">{job.status}</p>
                     </td>
                     <td className="py-3.5 px-4" title="Real visitors who opened this job page (bots and refreshes not counted)">
