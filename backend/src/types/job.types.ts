@@ -230,7 +230,9 @@ export interface JobQueryFilters {
   update?: UpdateKind;
   /** Exact number of posts; 0 = not stated. */
   vacancies?: number;
-  sortBy?: 'latest' | 'closing-soon' | 'vacancies-desc' | 'popular' | 'popular-week' | 'popular-today';
+  /** Only jobs first added on or after this IST day (YYYY-MM-DD). */
+  addedSince?: string;
+  sortBy?: 'latest' | 'recently-added' | 'closing-soon' | 'vacancies-desc' | 'popular' | 'popular-week' | 'popular-today';
   page?: number;
   limit?: number;
 }

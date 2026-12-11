@@ -1,6 +1,7 @@
 import { api } from './api';
 import { JobNotification, ApiResponse, ApprovalStatus } from '../types';
 import { confirmDialog } from '../components/Dialogs';
+import type { JobReport } from '../types/report';
 
 export interface JobFilterParams {
   query?: string;
@@ -16,9 +17,22 @@ export interface JobFilterParams {
   full?: boolean;
   /** Exact number of posts; 0 = not stated. */
   vacancies?: number;
+  state?: string;
+  /** today | yesterday | 7d | 30d | 90d: only jobs first added in that period. */
+  added?: string;
 }
 
 export const jobService = {
+  /** Real counts and day-by-day numbers for the Jobs and Reports pages. */
+  async getReport(params: { days?: number; department?: string; state?: string; origin?: string } = {}): Promise<ApiResponse<JobReport>> {
+    const sp = new URLSearchParams();
+    if (params.days) sp.append('days', String(params.days));
+    if (params.department) sp.append('department', params.department);
+    if (params.state) sp.append('state', params.state);
+    if (params.origin) sp.append('origin', params.origin);
+    return api.get<JobReport>(`/admin/jobs/report?${sp.toString()}`);
+  },
+
   async getJobs(params: JobFilterParams = {}): Promise<ApiResponse<JobNotification[]>> {
     const searchParams = new URLSearchParams();
     if (params.query) searchParams.append('query', params.query);
@@ -27,6 +41,8 @@ export const jobService = {
     if (params.status) searchParams.append('status', params.status);
     if (params.approvalStatus) searchParams.append('approvalStatus', params.approvalStatus);
     if (params.origin) searchParams.append('origin', params.origin);
+    if (params.state) searchParams.append('state', params.state);
+    if (params.added) searchParams.append('added', params.added);
     if (params.page) searchParams.append('page', params.page.toString());
     if (params.limit) searchParams.append('limit', params.limit.toString());
     if (params.sortBy) searchParams.append('sortBy', params.sortBy);
@@ -108,6 +124,8 @@ export const jobService = {
     if (params.status) sp.append('status', params.status);
     if (params.approvalStatus) sp.append('approvalStatus', params.approvalStatus);
     if (params.origin) sp.append('origin', params.origin);
+    if (params.state) sp.append('state', params.state);
+    if (params.added) sp.append('added', params.added);
     return api.get<Array<{ vacancies: number; jobs: number }>>(`/admin/jobs/vacancy-counts?${sp.toString()}`);
   },
 

@@ -22,6 +22,7 @@ function viewsOf(j: JobNotification, map: Map<string, JobViews>): JobViews {
 }
 import { JsonStore } from '../utils/json-store';
 import { canonicalStates, stateKey } from '../utils/states';
+import { addedAt, istDay } from '../utils/job-dates';
 
 const JOBS_FILE = 'jobs.json';
 
@@ -399,6 +400,11 @@ export class JobModel {
       .slice(0, limit);
   }
 
+  /** Every job (all approval states) with its effective Open/Upcoming/Closed status, for reports. */
+  public static allWithStatus(): JobNotification[] {
+    return this.loadJobs().map(withEffectiveStatus);
+  }
+
   public static async find(filters: JobQueryFilters = {}): Promise<{
     jobs: JobNotification[];
     meta: PaginationMeta;
@@ -449,6 +455,11 @@ export class JobModel {
 
     if (filters.status) {
       result = result.filter((j) => j.status === filters.status);
+    }
+
+    if (filters.addedSince) {
+      const since = filters.addedSince;
+      result = result.filter((j) => istDay(addedAt(j)) >= since);
     }
 
     if (filters.vacancies !== undefined) {
@@ -503,6 +514,9 @@ export class JobModel {
         result.sort((a, b) => score.get(b.id)![key] - score.get(a.id)![key] || score.get(b.id)!.total - score.get(a.id)!.total);
         break;
       }
+      case 'recently-added':
+        result.sort((a, b) => addedAt(b).localeCompare(addedAt(a)));
+        break;
       case 'latest':
       default:
         result.sort(

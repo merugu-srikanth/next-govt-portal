@@ -14,7 +14,10 @@ import {
   Check,
   XCircle,
   Clock,
-  BellRing, Eye } from 'lucide-react';
+  BellRing, Eye, Briefcase, Radio, FilePen, CalendarPlus, Rocket, Hourglass, Users, BarChart3, RotateCcw, Bot } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { KpiCard } from '../components/charts';
+import type { JobReport } from '../types/report';
 import { jobService } from '../services/job.service';
 import { ApprovalStatus, JobNotification, PaginationMeta } from '../types';
 import { integrationService } from '../services/integration.service';
@@ -49,6 +52,18 @@ export const JobsPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [posts, setPosts] = useState(''); // '' = any number of posts
   const [sortBy, setSortBy] = useState(''); // '' = newest first
+  const [origin, setOrigin] = useState(''); // '' = every source
+  const [stateFilter, setStateFilter] = useState('');
+  const [added, setAdded] = useState(''); // '' = any time
+  const [report, setReport] = useState<JobReport | null>(null);
+  const loadReport = () =>
+    jobService
+      .getReport({ days: 7 })
+      .then((r) => setReport(r.data))
+      .catch(() => {});
+  useEffect(() => {
+    loadReport();
+  }, []);
   const [postCounts, setPostCounts] = useState<Array<{ vacancies: number; jobs: number }>>([]);
   const { user } = useAuth();
   const isSuper = user?.role === 'superadmin';
@@ -72,8 +87,22 @@ export const JobsPage: React.FC = () => {
     query: searchQuery.trim() || undefined,
     department: department === 'All Departments' ? undefined : department,
     status: status === 'All' ? undefined : status,
-    approvalStatus: approvalFilter
+    approvalStatus: approvalFilter,
+    origin: origin || undefined,
+    state: stateFilter || undefined,
+    added: added || undefined
   });
+  const activeFilters = [searchQuery.trim(), department !== 'All Departments', status !== 'All', posts !== '', origin, stateFilter, added].filter(Boolean).length;
+  const clearFilters = () => {
+    setSearchQuery('');
+    setDepartment('All Departments');
+    setStatus('All');
+    setPosts('');
+    setOrigin('');
+    setStateFilter('');
+    setAdded('');
+    setCurrentPage(1);
+  };
 
   // Choices for the Posts dropdown: only the numbers the current list really has
   useEffect(() => {
@@ -82,7 +111,7 @@ export const JobsPage: React.FC = () => {
       .then((r) => setPostCounts(r.data || []))
       .catch(() => setPostCounts([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery, department, status, approvalFilter, currentPage]);
+  }, [searchQuery, department, status, approvalFilter, currentPage, origin, stateFilter, added]);
 
   const fetchJobs = async () => {
     setLoading(true);
@@ -97,6 +126,7 @@ export const JobsPage: React.FC = () => {
       setJobs(res.data);
       if (res.meta) setMeta(res.meta);
       setSelectedIds([]);
+      loadReport();
     } catch (err) {
       console.error('Failed to load jobs', err);
     } finally {
@@ -106,7 +136,7 @@ export const JobsPage: React.FC = () => {
 
   useEffect(() => {
     fetchJobs();
-  }, [searchQuery, department, status, approvalFilter, currentPage, posts, sortBy]);
+  }, [searchQuery, department, status, approvalFilter, currentPage, posts, sortBy, origin, stateFilter, added]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -299,6 +329,86 @@ export const JobsPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Live numbers (all jobs, ignoring the filters below) */}
+      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3">
+        <KpiCard
+          label="Total jobs"
+          value={report?.approval.all ?? 0}
+          loading={!report}
+          icon={Briefcase}
+          tone="slate"
+          sub="every state"
+          active={approvalFilter === 'all' && activeFilters === 0}
+          onClick={() => { clearFilters(); setApprovalFilter('all'); }}
+        />
+        <KpiCard
+          label="Live on site"
+          value={report?.live.jobs ?? 0}
+          loading={!report}
+          icon={Radio}
+          tone="green"
+          sub={report ? `${report.live.open.toLocaleString('en-IN')} open · ${report.live.closed} closed` : undefined}
+          active={approvalFilter === 'approved'}
+          onClick={() => { setApprovalFilter('approved'); setCurrentPage(1); }}
+        />
+        <KpiCard
+          label="Waiting review"
+          value={report?.approval.pending ?? 0}
+          loading={!report}
+          icon={Hourglass}
+          tone="amber"
+          sub={report ? `${report.activity.aiPending} from AI scraper` : undefined}
+          active={approvalFilter === 'pending'}
+          onClick={() => { setApprovalFilter('pending'); setCurrentPage(1); }}
+        />
+        <KpiCard
+          label="Drafts"
+          value={report?.approval.draft ?? 0}
+          loading={!report}
+          icon={FilePen}
+          tone="slate"
+          sub={report ? `${report.approval.rejected} rejected` : undefined}
+          active={approvalFilter === 'draft'}
+          onClick={() => { setApprovalFilter('draft'); setCurrentPage(1); }}
+        />
+        <KpiCard
+          label="Added today"
+          value={report?.activity.addedToday ?? 0}
+          loading={!report}
+          icon={CalendarPlus}
+          tone="blue"
+          sub={report ? `yesterday ${report.activity.addedYesterday} · 7 days ${report.activity.addedThisWeek}` : undefined}
+          active={added === 'today'}
+          onClick={() => { setAdded(added === 'today' ? '' : 'today'); setSortBy('recently-added'); setApprovalFilter('all'); setCurrentPage(1); }}
+        />
+        <KpiCard
+          label="Published today"
+          value={report?.activity.publishedToday ?? 0}
+          loading={!report}
+          icon={Rocket}
+          tone="violet"
+          sub={report ? `yesterday ${report.activity.publishedYesterday} · 7 days ${report.activity.publishedThisWeek}` : undefined}
+        />
+        <KpiCard
+          label="Closing in 7 days"
+          value={report?.live.closingIn7 ?? 0}
+          loading={!report}
+          icon={Clock}
+          tone="rose"
+          sub="open live jobs"
+          active={sortBy === 'closing-soon'}
+          onClick={() => { setApprovalFilter('approved'); setStatus('Open'); setSortBy('closing-soon'); setCurrentPage(1); }}
+        />
+        <KpiCard
+          label="Live posts"
+          value={report?.live.vacancies ?? 0}
+          loading={!report}
+          icon={Users}
+          tone="cyan"
+          sub={report ? `${report.views.siteToday.toLocaleString('en-IN')} site visits today` : undefined}
+        />
+      </div>
+
       {/* Approval Status Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex p-1 bg-white rounded-2xl border border-slate-200 shadow-2xs text-xs font-bold">
@@ -317,6 +427,15 @@ export const JobsPage: React.FC = () => {
               }`}
             >
               {tab === 'all' ? 'All Jobs' : tab}
+              {report && (
+                <span
+                  className={`ml-1.5 px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${
+                    approvalFilter === tab ? 'bg-white/20 text-white' : tab === 'pending' && report.approval.pending ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {report.approval[tab].toLocaleString('en-IN')}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -443,6 +562,61 @@ export const JobsPage: React.FC = () => {
         </select>
 
         <select
+          value={origin}
+          onChange={(e) => {
+            setOrigin(e.target.value);
+            setCurrentPage(1);
+          }}
+          title="Where the job came from"
+          className="px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">All sources</option>
+          {(['manual', 'bulk', 'ai-scraper'] as const).map((o) => {
+            const n = report?.byOrigin.find((r) => r.name === o)?.jobs;
+            return (
+              <option key={o} value={o}>
+                {o === 'manual' ? 'Added by hand' : o === 'bulk' ? 'Bulk upload' : 'AI scraper'}
+                {n !== undefined ? ` (${n})` : ''}
+              </option>
+            );
+          })}
+        </select>
+
+        <select
+          value={stateFilter}
+          onChange={(e) => {
+            setStateFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+          title="State"
+          className="px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 max-w-[180px]"
+        >
+          <option value="">All states</option>
+          {(report?.states || []).filter((s) => s !== 'Not set').map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={added}
+          onChange={(e) => {
+            setAdded(e.target.value);
+            setCurrentPage(1);
+          }}
+          title="When the job was added"
+          className="px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">Added: any time</option>
+          <option value="today">Added today</option>
+          <option value="yesterday">Since yesterday</option>
+          <option value="7d">Last 7 days</option>
+          <option value="30d">Last 30 days</option>
+          <option value="90d">Last 90 days</option>
+        </select>
+
+        <select
           value={sortBy}
           onChange={(e) => {
             setSortBy(e.target.value);
@@ -451,13 +625,30 @@ export const JobsPage: React.FC = () => {
           title="Sort jobs"
           className="px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500"
         >
-          <option value="">Newest first</option>
+          <option value="">Newest notification first</option>
+          <option value="recently-added">Recently added</option>
           <option value="popular-today">Most viewed today</option>
           <option value="popular-week">Most viewed (7 days)</option>
           <option value="popular">Most viewed (all time)</option>
           <option value="closing-soon">Closing soon</option>
           <option value="vacancies-desc">Most posts</option>
         </select>
+
+        {activeFilters > 0 && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="px-3 py-2 text-xs font-bold rounded-xl text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" /> Clear {activeFilters} filter{activeFilters === 1 ? '' : 's'}
+          </button>
+        )}
+        <Link
+          to="/reports"
+          className="ml-auto px-3 py-2 text-xs font-bold rounded-xl text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 inline-flex items-center gap-1.5"
+        >
+          <BarChart3 className="w-3.5 h-3.5" /> Reports &amp; charts
+        </Link>
       </div>
 
       {/* Table */}
@@ -505,6 +696,16 @@ export const JobsPage: React.FC = () => {
                       <p className="font-bold text-slate-900 line-clamp-1">{job.title}</p>
                       <p className="text-[11px] text-slate-400 line-clamp-1">{job.organization}</p>
                       <p className="text-[10px] text-blue-600 font-mono truncate">/{job.slug}</p>
+                      <p className="mt-0.5 text-[10px] text-slate-500 inline-flex items-center gap-1.5">
+                        <span title="When this job was added">Added {formatAdded(job)}</span>
+                        <span
+                          className={`px-1.5 rounded font-bold ${
+                            job.origin === 'ai-scraper' ? 'bg-violet-50 text-violet-700' : job.origin === 'bulk' ? 'bg-cyan-50 text-cyan-700' : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {job.origin === 'ai-scraper' ? <span className="inline-flex items-center gap-0.5"><Bot className="w-3 h-3" />AI</span> : job.origin === 'bulk' ? 'Bulk' : 'Manual'}
+                        </span>
+                      </p>
                     </td>
                     <td className="py-3.5 px-4 font-semibold text-slate-700">
                       <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
@@ -593,7 +794,7 @@ export const JobsPage: React.FC = () => {
           <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span>
               Showing Page <strong className="text-slate-900">{meta.page}</strong> of{' '}
-              <strong className="text-slate-900">{meta.totalPages}</strong> ({meta.totalItems} Total)
+              <strong className="text-slate-900">{meta.totalPages}</strong> ({meta.totalItems.toLocaleString('en-IN')} {activeFilters || approvalFilter !== 'all' ? 'matching' : 'total'})
             </span>
             <div className="flex items-center gap-1.5">
               <button
@@ -636,3 +837,18 @@ export const JobsPage: React.FC = () => {
     </div>
   );
 };
+
+/** "Today 14:05", "Yesterday", or "9 Dec": when the job was first added (its id carries the time). */
+function formatAdded(job: JobNotification): string {
+  const m = /^job-(\d{12,14})-/.exec(job.id || '');
+  const iso = m ? new Date(Number(m[1])).toISOString() : job.submittedAt;
+  if (!iso) return '—';
+  const d = new Date(iso);
+  const day = (x: Date) => x.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const today = day(new Date());
+  const yesterday = day(new Date(Date.now() - 86_400_000));
+  const time = d.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false });
+  if (day(d) === today) return `today ${time}`;
+  if (day(d) === yesterday) return `yesterday ${time}`;
+  return d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
+}

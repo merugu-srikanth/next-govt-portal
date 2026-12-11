@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { PushController } from '../../controllers/push.controller';
 import { AuthController } from '../../controllers/auth.controller';
 import { AdminDashboardController } from '../../controllers/admin-dashboard.controller';
+import { JobReportController } from '../../controllers/job-report.controller';
 import { JobController } from '../../controllers/job.controller';
 import { StateController } from '../../controllers/state.controller';
 import { CmsPageController } from '../../controllers/cms-page.controller';
@@ -48,6 +49,7 @@ adminRouter.post('/approvals/approve-all', superOnly, ApprovalsController.approv
 adminRouter.get('/jobs/taxonomies', JobController.getTaxonomies);
 adminRouter.get('/jobs', JobController.getAllJobs);
 adminRouter.get('/jobs/vacancy-counts', JobController.getVacancyCounts);
+adminRouter.get('/jobs/report', JobReportController.getReport);
 adminRouter.get('/jobs/:slugOrId', JobController.getJobBySlugOrId);
 adminRouter.post('/jobs/bulk', JobController.bulkCreateJobs);
 adminRouter.post('/jobs/bulk-approval', reviewers, JobController.bulkUpdateApproval);

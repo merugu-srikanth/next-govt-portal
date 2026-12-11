@@ -20,6 +20,7 @@ import { FeedbackPage } from './pages/FeedbackPage';
 import { SubscribersPage } from './pages/SubscribersPage';
 import { UsersPage } from './pages/UsersPage';
 import { UpdatesPage } from './pages/UpdatesPage';
+import { ReportsPage } from './pages/ReportsPage';
 import { DialogHost } from './components/Dialogs';
 
 export const App: React.FC = () => {
@@ -41,6 +42,7 @@ export const App: React.FC = () => {
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="approvals" element={<ApprovalsPage />} />
+            <Route path="reports" element={<ReportsPage />} />
             <Route path="jobs" element={<JobsPage />} />
             <Route path="jobs/new" element={<JobEditorPage />} />
             <Route path="jobs/:id/edit" element={<JobEditorPage />} />

@@ -10,6 +10,7 @@ import { JobQueryFilters, JobStatus, UPDATE_KINDS, UpdateKind } from '../types/j
 
 const UPDATE_KIND_SET = new Set<string>(UPDATE_KINDS);
 import { ApprovalStatus } from '../types/common.types';
+import { addedSinceFrom } from '../utils/job-dates';
 
 export class JobController {
   private static buildFilters(req: Request, onlyApproved: boolean): JobQueryFilters {
@@ -39,8 +40,10 @@ export class JobController {
         req.query.vacancies !== undefined && req.query.vacancies !== '' && Number.isFinite(Number(req.query.vacancies))
           ? Number(req.query.vacancies)
           : undefined,
+      addedSince: onlyApproved ? undefined : addedSinceFrom(req.query.added),
       sortBy: req.query.sortBy as
         | 'latest'
+        | 'recently-added'
         | 'closing-soon'
         | 'vacancies-desc'
         | 'popular'

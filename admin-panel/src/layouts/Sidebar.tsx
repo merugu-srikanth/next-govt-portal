@@ -18,8 +18,7 @@ import {
   Bot,
   Megaphone,
   Plug,
-  CalendarCheck
-} from 'lucide-react';
+  CalendarCheck, BarChart3 } from 'lucide-react';
 import { API_URL, SITE_URL } from '../config';
 import { useAuth } from '../context/AuthContext';
 import { cmsService } from '../services/cms.service';
@@ -50,6 +49,7 @@ export const Sidebar: React.FC = () => {
       title: 'Overview',
       items: [
         { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { to: '/reports', label: 'Reports', icon: BarChart3 },
         { to: '/approvals', label: 'Review Queue', icon: CheckSquare, badge: pendingCount }
       ]
     },
