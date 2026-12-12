@@ -13,7 +13,8 @@ interface BreadcrumbsProps {
 }
 
 export default function Breadcrumbs({ items }: BreadcrumbsProps) {
-  const fullItems = [{ label: 'Home', href: '/' }, ...items];
+  // Items with no label are dropped: Google rejects a ListItem without a name
+  const fullItems = [{ label: 'Home', href: '/' }, ...items.filter((item) => item.label?.trim())];
 
   // Schema.org BreadcrumbList structured data
   const jsonLd = {
@@ -22,7 +23,7 @@ export default function Breadcrumbs({ items }: BreadcrumbsProps) {
     itemListElement: fullItems.map((item, idx) => ({
       '@type': 'ListItem',
       position: idx + 1,
-      name: item.label,
+      name: item.label.trim(),
       ...(item.href ? { item: buildCanonicalUrl(item.href) } : {})
     }))
   };

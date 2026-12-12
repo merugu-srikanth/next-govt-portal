@@ -211,7 +211,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
         <Breadcrumbs
           items={[
             { label: 'Govt Jobs', href: '/govt-jobs' },
-            { label: job.department, href: `/jobs-by-department/${slugify(job.department)}` },
+            { label: job.department || '', href: `/jobs-by-department/${slugify(job.department || '')}` },
             { label: job.organization }
           ]}
         />
@@ -525,7 +525,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
 
               <nav aria-label="Related categories" className="flex flex-wrap gap-2 border-t border-slate-100 pt-6 no-print">
                 {[
-                  { href: `/jobs-by-department/${slugify(job.department)}`, label: `${job.department} jobs` },
+                  ...(job.department?.trim() ? [{ href: `/jobs-by-department/${slugify(job.department)}`, label: `${job.department} jobs` }] : []),
                   ...job.qualifications.map((q) => ({ href: `/jobs-by-qualification/${qualificationSlug(q)}`, label: `${q} jobs` })),
                   ...job.state.map((s) => ({ href: `/jobs-by-state/${slugify(s)}`, label: `Jobs in ${s}` })),
                   ...job.postNames.slice(0, 6).map((p) => ({ href: `/jobs-by-post/${slugify(p)}`, label: p }))
