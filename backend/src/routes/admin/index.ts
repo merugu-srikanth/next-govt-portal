@@ -16,6 +16,7 @@ import { IntegrationController } from '../../controllers/integration.controller'
 import { requireAdminAuth, requireRole } from '../../middlewares/auth.middleware';
 import { aiAssistRateLimit, loginRateLimit } from '../../middlewares/rate-limit.middleware';
 import { AiAssistController } from '../../controllers/ai-assist.controller';
+import { AdminUiController } from '../../controllers/admin-ui.controller';
 
 const adminRouter = Router();
 const superOnly = requireRole('superadmin');
@@ -31,6 +32,9 @@ adminRouter.use(requireAdminAuth);
 
 adminRouter.post('/logout', AuthController.logout);
 adminRouter.get('/me', AuthController.getProfile);
+// Admin sidebar name (admin panel only, never public)
+adminRouter.get('/ui', AdminUiController.get);
+adminRouter.put('/ui', superOnly, AdminUiController.update);
 adminRouter.get('/users', superOnly, AuthController.listUsers);
 adminRouter.post('/users', superOnly, AuthController.createUser);
 adminRouter.patch('/users/:id', superOnly, AuthController.updateUser);
