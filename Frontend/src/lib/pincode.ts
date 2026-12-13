@@ -30,6 +30,14 @@ export const STATE_CAPITAL: Record<string, { city: string; pin: string }> = {
   puducherry: { city: 'Puducherry', pin: '605001' }, chandigarh: { city: 'Chandigarh', pin: '160017' }
 };
 
+/** GPO PIN when the district is itself a state capital (Mumbai, Lucknow, Kolkata...), for districts with several head post offices. */
+export function cityPin(district: string | undefined): string | null {
+  const n = (district || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!n) return null;
+  const hit = Object.values(STATE_CAPITAL).find((c) => c.city.toLowerCase().replace(/[^a-z]/g, '') === n);
+  return hit?.pin ?? null;
+}
+
 export async function districtPin(district: string | undefined, state: string | undefined): Promise<string | null> {
   const d = (district || '').trim();
   if (!d || d.length < 3 || /all india|anywhere|various|multiple/i.test(d)) return null;

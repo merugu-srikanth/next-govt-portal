@@ -100,10 +100,9 @@ export default function StructuredData({ job, canonicalUrl, faqs, districtPin, f
       currency: 'INR',
       value: {
         '@type': 'QuantitativeValue',
-        // A range needs both ends; a single amount is a plain value (no missing maxValue warning)
-        ...(salaryRange.max && salaryRange.max > salaryRange.min
-          ? { minValue: salaryRange.min, maxValue: salaryRange.max }
-          : { value: salaryRange.min }),
+        // Google's validator wants both ends; a single amount is sent as min = max
+        minValue: salaryRange.min,
+        maxValue: salaryRange.max && salaryRange.max > salaryRange.min ? salaryRange.max : salaryRange.min,
         unitText: 'MONTH'
       }
     };

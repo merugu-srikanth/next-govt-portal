@@ -12,7 +12,7 @@ import JobFacts from '@/components/JobFacts';
 import InfoTable from '@/components/InfoTable';
 import ImportantLinks from '@/components/ImportantLinks';
 import StructuredData from '@/components/StructuredData';
-import { districtPin, NEW_DELHI_PIN, STATE_CAPITAL } from '@/lib/pincode';
+import { districtPin, NEW_DELHI_PIN, STATE_CAPITAL, cityPin } from '@/lib/pincode';
 import AdSlot from '@/components/AdSlot';
 import ShareBar from '@/components/ShareBar';
 import JobCard from '@/components/JobCard';
@@ -195,7 +195,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
   const pin = hasPin
     ? null
     : job.district
-      ? await districtPin(job.district, job.state?.[0])
+      ? (await districtPin(job.district, job.state?.[0])) ?? cityPin(job.district)
       : allIndia
         ? NEW_DELHI_PIN
         : capital?.pin ?? null;
