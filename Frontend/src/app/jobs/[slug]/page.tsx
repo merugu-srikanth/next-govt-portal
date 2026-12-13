@@ -12,7 +12,7 @@ import JobFacts from '@/components/JobFacts';
 import InfoTable from '@/components/InfoTable';
 import ImportantLinks from '@/components/ImportantLinks';
 import StructuredData from '@/components/StructuredData';
-import { districtPin } from '@/lib/pincode';
+import { districtPin, NEW_DELHI_PIN, STATE_CAPITAL } from '@/lib/pincode';
 import AdSlot from '@/components/AdSlot';
 import ShareBar from '@/components/ShareBar';
 import JobCard from '@/components/JobCard';
@@ -188,7 +188,18 @@ export default async function JobDetailPage({ params }: JobPageProps) {
   );
 
   // PIN for the JobPosting address when the notice gives none (district head post office)
-  const pin = /\b[1-9]\d{2}\s?\d{3}\b/.test(job.jobLocation || '') ? null : await districtPin(job.district, job.state?.[0]);
+  // No district in the notice: all-India → New Delhi (GPO), single state → its capital (static PIN)
+  const hasPin = /\b[1-9]\d{2}\s?\d{3}\b/.test(job.jobLocation || '');
+  const allIndia = (job.state ?? []).some((s) => /all india/i.test(s));
+  const capital = !job.district && !allIndia && job.state?.length === 1 ? STATE_CAPITAL[job.state[0].toLowerCase()] : undefined;
+  const pin = hasPin
+    ? null
+    : job.district
+      ? await districtPin(job.district, job.state?.[0])
+      : allIndia
+        ? NEW_DELHI_PIN
+        : capital?.pin ?? null;
+  const fallbackLocality = !job.district && !hasPin && capital && pin ? capital.city : undefined;
 
   // How much of the application period has passed
   const startIso = toIsoDate(job.applyStartDate) || toIsoDate(job.notificationDate);
@@ -201,7 +212,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900">
-      <StructuredData job={job} canonicalUrl={canonicalUrl} faqs={job.faqs} districtPin={pin} />
+      <StructuredData job={job} canonicalUrl={canonicalUrl} faqs={job.faqs} districtPin={pin} fallbackLocality={fallbackLocality} />
 
       <div className="shrink-0 z-40 w-full">
         <Header />

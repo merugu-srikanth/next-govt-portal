@@ -32,9 +32,11 @@ interface StructuredDataProps {
   faqs?: Array<{ question: string; answer: string }>;
   /** PIN of the district head post office, used when the notice gives no PIN. */
   districtPin?: string | null;
+  /** City the PIN belongs to when the notice names no district (state capital). */
+  fallbackLocality?: string;
 }
 
-export default function StructuredData({ job, canonicalUrl, faqs, districtPin }: StructuredDataProps) {
+export default function StructuredData({ job, canonicalUrl, faqs, districtPin, fallbackLocality }: StructuredDataProps) {
   const { settings } = useSiteSettings();
   const datePostedIso = toIsoDate(job.notificationDate) || '2026-01-01';
   const validThroughIso = toIsoDate(job.lastDateToApply);
@@ -72,7 +74,7 @@ export default function StructuredData({ job, canonicalUrl, faqs, districtPin }:
       address: {
         '@type': 'PostalAddress',
         ...(place && !/^(all india|anywhere in india|india)$/i.test(place) ? { streetAddress: place } : {}),
-        addressLocality: job.district || (job.state.includes('All India') ? 'New Delhi' : job.state[0]),
+        addressLocality: job.district || fallbackLocality || (job.state.includes('All India') ? 'New Delhi' : job.state[0]),
         ...(pin ? { postalCode: pin } : {}),
         addressRegion: job.state.join(', '),
         addressCountry: 'IN'
@@ -98,8 +100,10 @@ export default function StructuredData({ job, canonicalUrl, faqs, districtPin }:
       currency: 'INR',
       value: {
         '@type': 'QuantitativeValue',
-        minValue: salaryRange.min,
-        ...(salaryRange.max ? { maxValue: salaryRange.max } : {}),
+        // A range needs both ends; a single amount is a plain value (no missing maxValue warning)
+        ...(salaryRange.max && salaryRange.max > salaryRange.min
+          ? { minValue: salaryRange.min, maxValue: salaryRange.max }
+          : { value: salaryRange.min }),
         unitText: 'MONTH'
       }
     };
