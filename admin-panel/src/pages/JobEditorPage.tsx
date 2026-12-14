@@ -278,6 +278,7 @@ export const JobEditorPage: React.FC = () => {
                 <Field label="States" hint="Comma separated"><CommaInput value={job.state || []} onChange={(v) => set('state', v)} /></Field>
                 <Field label="District">{text('district')}</Field>
                 <Field label="Job location" ai={aiKey('jobLocation')}>{text('jobLocation')}</Field>
+                <Field label="PIN code" hint="6 digits of the work place. Optional: left empty, the district's post office PIN is used">{text('pinCode', 'text', 'e.g. 500001')}</Field>
                 <Field label="Status" hint="Becomes Closed automatically after the last date">
                   <select className={inputClass} value={job.status} onChange={(e) => set('status', e.target.value as JobNotification['status'])}>
                     <option>Open</option><option>Upcoming</option><option>Closed</option>
@@ -333,7 +334,7 @@ export const JobEditorPage: React.FC = () => {
               <Card title="Vacancies and pay">
                 <Grid>
                   <Field label="Total vacancies" hint="0 = not stated">{text('totalVacancies', 'number')}</Field>
-                  <Field label="Salary / pay scale" ai={aiKey('salary')}>{text('salary')}</Field>
+                  <Field label="Salary / pay scale" hint="Write the amount as in the notice, e.g. Rs. 25,000 - 40,000 per month. Google shows pay only when an amount is here" ai={aiKey('salary')}>{text('salary')}</Field>
                 </Grid>
               </Card>
               <Card title="Post-wise vacancies">

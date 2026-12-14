@@ -84,6 +84,7 @@ export interface JobNotification {
   noteHtml?: string;
   district?: string;
   jobLocation?: string;
+  pinCode?: string;
   imageUrl?: string;
   officialWebsite?: string;
   updates?: JobUpdates;

@@ -139,6 +139,8 @@ export interface JobNotification {
   noteHtml?: string;
   district?: string;
   jobLocation?: string;
+  /** 6 digit PIN of the place of work, for the Google JobPosting address. */
+  pinCode?: string;
   imageUrl?: string;
   marketing?: JobMarketing;
   origin?: 'manual' | 'bulk' | 'ai-scraper';

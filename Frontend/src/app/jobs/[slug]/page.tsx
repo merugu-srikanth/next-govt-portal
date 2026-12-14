@@ -191,20 +191,23 @@ export default async function JobDetailPage({ params }: JobPageProps) {
   );
 
   // PIN for the JobPosting address when the notice gives none (district head post office)
-  // No district in the notice: all-India → New Delhi (GPO), single state → its capital (static PIN)
+  // PIN for the JobPosting address, in order: admin's PIN field, PIN written in the notice, the
+  // district's post office, and last the state capital (or New Delhi), so it is never missing.
+  const givenPin = /^[1-9]\d{5}$/.test((job.pinCode || '').trim()) ? (job.pinCode as string).trim() : null;
   const hasPin = /\b[1-9]\d{2}\s?\d{3}\b/.test(job.jobLocation || '');
   const allIndia = (job.state ?? []).some((s) => /all india/i.test(s));
   const district = realDistrict(job.district);
-  // Several states and no district: the address shows the first state's capital
-  const capital = !district && !allIndia ? STATE_CAPITAL[(job.state?.[0] ?? '').toLowerCase()] : undefined;
-  const pin = hasPin
-    ? null
-    : district
-      ? (await districtPin(district, allIndia ? undefined : job.state?.[0])) ?? cityPin(district)
-      : allIndia
-        ? NEW_DELHI_PIN
-        : capital?.pin ?? null;
-  const fallbackLocality = !district && !hasPin && capital && pin ? capital.city : undefined;
+  let pin = givenPin;
+  let fallbackLocality: string | undefined;
+  if (!pin && !hasPin) {
+    if (district) pin = (await districtPin(district, allIndia ? undefined : job.state?.[0])) ?? cityPin(district);
+    if (!pin) {
+      const capital = allIndia ? undefined : STATE_CAPITAL[(job.state?.[0] ?? '').toLowerCase().replace(/ & /g, ' and ')];
+      pin = capital?.pin ?? NEW_DELHI_PIN;
+      // The address then names the city the PIN belongs to; the street line still says the real place
+      fallbackLocality = capital?.city ?? 'New Delhi';
+    }
+  }
 
   // How much of the application period has passed
   const startIso = toIsoDate(job.applyStartDate) || toIsoDate(job.notificationDate);

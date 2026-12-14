@@ -25,7 +25,9 @@ export const STATE_CAPITAL: Record<string, { city: string; pin: string }> = {
   'tamil nadu': { city: 'Chennai', pin: '600001' }, telangana: { city: 'Hyderabad', pin: '500001' },
   tripura: { city: 'Agartala', pin: '799001' }, 'uttar pradesh': { city: 'Lucknow', pin: '226001' },
   uttarakhand: { city: 'Dehradun', pin: '248001' }, 'west bengal': { city: 'Kolkata', pin: '700001' },
-  delhi: { city: 'New Delhi', pin: '110001' }, 'jammu and kashmir': { city: 'Srinagar', pin: '190001' },
+  delhi: { city: 'New Delhi', pin: '110001' },
+  'andaman and nicobar islands': { city: 'Port Blair', pin: '744101' }, lakshadweep: { city: 'Kavaratti', pin: '682555' },
+  'dadra and nagar haveli and daman and diu': { city: 'Daman', pin: '396210' }, 'jammu and kashmir': { city: 'Srinagar', pin: '190001' },
   'jammu & kashmir': { city: 'Srinagar', pin: '190001' }, ladakh: { city: 'Leh', pin: '194101' },
   puducherry: { city: 'Puducherry', pin: '605001' }, chandigarh: { city: 'Chandigarh', pin: '160017' }
 };
