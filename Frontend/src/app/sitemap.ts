@@ -6,6 +6,7 @@ import {
   fetchPublicPages,
   fetchPublicSettings,
   fetchPublicStates,
+  filterByPost,
   filterByState,
   MIN_JOBS_FOR_POST_PAGE,
   type PublicJobNotification
@@ -120,7 +121,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     routes.push(entry(`/jobs-by-state/${slug}`, newest(filterByState(indexable, slug).jobs)));
   }
   for (const p of bySlug(taxonomies.posts)) {
-    if (p.count < MIN_JOBS_FOR_POST_PAGE) continue;
+    // Same count the page itself uses to decide noindex
+    if (filterByPost(indexable, p.slug).jobs.length < MIN_JOBS_FOR_POST_PAGE) continue;
     routes.push(entry(`/jobs-by-post/${p.slug}`, newest(indexable.filter((j) => (j.postNames || []).includes(p.name)))));
   }
 

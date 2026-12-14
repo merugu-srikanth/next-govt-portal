@@ -50,6 +50,13 @@ const DISTRICT_ALIASES: Record<string, string> = {
   gurugram: 'Gurgaon', mysuru: 'Mysore', belagavi: 'Belgaum', kalaburagi: 'Gulbarga', sambhal: 'Sambhal'
 };
 
+/** Main PIN of districts that have no post office of the same name (the district headquarters town). */
+const DISTRICT_PINS: Record<string, string> = {
+  navimumbai: '400703', kamrupmetropolitan: '781001', southandaman: '744101', dakshindinajpur: '733101',
+  imphalwest: '795001', durg: '491001', khordha: '751001', sakti: '495689', kalahandi: '766001',
+  thoothukudi: '628001', annamayya: '516269'
+};
+
 interface PostOffice { BranchType: string; District: string; State: string; Pincode: string }
 
 async function lookup(name: string): Promise<PostOffice[]> {
@@ -68,6 +75,7 @@ export async function districtPin(district: string | undefined, state: string | 
   const key = `${d}|${state || ''}`.toLowerCase();
   if (cache.has(key)) return cache.get(key) ?? null;
   const norm = (s: string) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z]/g, '');
+  if (DISTRICT_PINS[norm(d)]) return DISTRICT_PINS[norm(d)];
   try {
     const alias = DISTRICT_ALIASES[norm(d)];
     let offices = await lookup(d);
