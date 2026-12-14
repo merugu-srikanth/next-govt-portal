@@ -14,7 +14,7 @@ const TITLE = 'Government Internships 2026';
 const DESCRIPTION = 'Open government, PSU and research internships with stipend, eligibility, last date and official apply links.';
 
 async function loadJobs() {
-  const jobs = await fetchPublicJobs({ limit: 250 });
+  const jobs = await fetchPublicJobs();
   return jobs.filter(isInternship);
 }
 

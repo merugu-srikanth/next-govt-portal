@@ -184,6 +184,12 @@ export async function fetchPublicSettings(): Promise<SiteSettingsData> {
   };
 }
 
+/** Every published job: category pages and the sitemap must see the same full list. */
+export const ALL_JOBS_LIMIT = 1000;
+
+/** A "jobs by post" page is indexed and listed only when it groups at least this many jobs. */
+export const MIN_JOBS_FOR_POST_PAGE = 2;
+
 export async function fetchPublicJobs(params?: {
   query?: string;
   department?: string;
@@ -193,6 +199,8 @@ export async function fetchPublicJobs(params?: {
   isWalkIn?: boolean;
   update?: 'admitCard' | 'answerKey' | 'result' | 'syllabus' | 'interview';
   limit?: number;
+  /** Fail the page (500, Google retries later) instead of showing an empty list when the API is down. */
+  required?: boolean;
 }): Promise<PublicJobNotification[]> {
   const sp = new URLSearchParams();
   if (params?.query) sp.set('query', params.query);
@@ -202,9 +210,11 @@ export async function fetchPublicJobs(params?: {
   if (params?.status) sp.set('status', params.status);
   if (params?.isWalkIn !== undefined) sp.set('isWalkIn', String(params.isWalkIn));
   if (params?.update) sp.set('update', params.update);
-  sp.set('limit', String(params?.limit || 250));
+  sp.set('limit', String(params?.limit || ALL_JOBS_LIMIT));
 
   const data = await fetchJson<PublicJobNotification[]>(`/public/jobs?${sp.toString()}`);
+  // An API outage must not look like "no jobs": that would noindex or 404 real pages.
+  if (!data && params?.required) throw new Error('Job service is temporarily unavailable');
   return (data || []).map(slimJob);
 }
 

@@ -35,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function QualificationsDirectoryPage() {
-  const allJobs = await fetchPublicJobs({ limit: 250 });
+  const allJobs = await fetchPublicJobs();
   const { qualifications } = computeTaxonomies(allJobs);
   const list = [...qualifications].sort((a, b) => b.count - a.count);
 

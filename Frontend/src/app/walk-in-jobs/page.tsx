@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function WalkInJobsPage() {
   const [jobs, settings] = await Promise.all([
-    fetchPublicJobs({ isWalkIn: true, limit: 250 }),
+    fetchPublicJobs({ isWalkIn: true }),
     fetchPublicSettings()
   ]);
   const guide = getWalkInEditorialGuide();

@@ -7,6 +7,7 @@ import {
   fetchPublicSettings,
   fetchPublicStates,
   filterByState,
+  MIN_JOBS_FOR_POST_PAGE,
   type PublicJobNotification
 } from '@/lib/api-client';
 import { isApprenticeship, isInternship } from '@/lib/programs';
@@ -14,8 +15,6 @@ import { toIsoDate } from '@/lib/site-config';
 
 export const dynamic = 'force-dynamic';
 
-/** A "jobs by post" page is listed only when it groups at least this many jobs (single-job pages add little). */
-const MIN_JOBS_FOR_POST_PAGE = 2;
 
 /** Pages that are always served by the app itself (CMS pages with these slugs are not listed twice). */
 const APP_PAGES = ['about', 'contact', 'editorial-policy', 'disclaimer', 'privacy-policy', 'terms-and-conditions'];
@@ -102,6 +101,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Listing pages with at least one job.
   for (const d of bySlug(taxonomies.departments)) {
+    if (d.slug === 'others') continue; // catch-all group: noindex
     routes.push(entry(`/jobs-by-department/${d.slug}`, newest(indexable.filter((j) => j.department === d.name))));
   }
   for (const q of bySlug(taxonomies.qualifications)) {

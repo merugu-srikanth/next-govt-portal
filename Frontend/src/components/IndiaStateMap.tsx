@@ -100,7 +100,7 @@ export default function IndiaStateMap({ jobs }: { jobs: JobNotification[] }) {
       series.mapPolygons.template.events.on('click', (ev) => {
         const item = ev.target.dataItem as { get(key: 'id'): unknown } | undefined;
         const st = MAP_STATES.find((m) => m.amId === item?.get('id'));
-        if (st) router.push(`/govt-jobs?state=${st.slug}`);
+        if (st) router.push(`/jobs-by-state/${st.slug}`);
       });
 
       series.mapPolygons.template.states.create('hover', { fill: am5.color(saffron) });
@@ -160,7 +160,7 @@ export default function IndiaStateMap({ jobs }: { jobs: JobNotification[] }) {
         <ul>
           {MAP_STATES.map((st) => (
             <li key={st.slug}>
-              <Link href={`/govt-jobs?state=${st.slug}`} prefetch={false}>
+              <Link href={`/jobs-by-state/${st.slug}`} prefetch={false}>
                 {st.name} government jobs ({counts.get(st.slug) || 0})
               </Link>
             </li>

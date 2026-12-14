@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: QualificationPageProps): Prom
   const { qual } = await params;
   const [settings, allJobs] = await Promise.all([
     fetchPublicSettings(),
-    fetchPublicJobs({ limit: 250 })
+    fetchPublicJobs({ required: true })
   ]);
   const { name } = filterByQualification(allJobs, qual);
   const title = `Govt Jobs for ${name} 2026 – Eligible Vacancies, Salary & Apply Links`;
@@ -48,7 +48,7 @@ export default async function QualificationPage({ params }: QualificationPagePro
   const { qual } = await params;
   const [settings, allJobs] = await Promise.all([
     fetchPublicSettings(),
-    fetchPublicJobs({ limit: 250 })
+    fetchPublicJobs({ required: true })
   ]);
   const { name, jobs } = filterByQualification(allJobs, qual);
 

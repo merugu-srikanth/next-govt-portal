@@ -14,7 +14,7 @@ const TITLE = 'Apprenticeships 2026: ITI, Diploma & Graduate Apprentice';
 const DESCRIPTION = 'Open PSU, railway and government apprentice notices for ITI, diploma and graduate candidates, with seats, stipend, last date and official links.';
 
 async function loadJobs() {
-  const jobs = await fetchPublicJobs({ limit: 250 });
+  const jobs = await fetchPublicJobs();
   return jobs.filter(isApprenticeship);
 }
 

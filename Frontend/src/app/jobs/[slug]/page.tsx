@@ -12,7 +12,7 @@ import JobFacts from '@/components/JobFacts';
 import InfoTable from '@/components/InfoTable';
 import ImportantLinks from '@/components/ImportantLinks';
 import StructuredData from '@/components/StructuredData';
-import { districtPin, NEW_DELHI_PIN, STATE_CAPITAL, cityPin } from '@/lib/pincode';
+import { districtPin, NEW_DELHI_PIN, STATE_CAPITAL, cityPin, realDistrict } from '@/lib/pincode';
 import AdSlot from '@/components/AdSlot';
 import ShareBar from '@/components/ShareBar';
 import JobCard from '@/components/JobCard';
@@ -49,7 +49,10 @@ export async function generateMetadata({ params }: JobPageProps): Promise<Metada
 
   const { job } = result;
   const seo = job.seo || {};
-  const rawTitle = (seo.metaTitle || job.title).replace(/\b1 Posts\b/, '1 Post');
+  // A stored meta title cut mid-year ("… Jobs 202") loses that tail
+  const rawTitle = (seo.metaTitle || job.title)
+    .replace(/\s+(?:Jobs|Recruitment)\s+(?:2|20|202)$/, '')
+    .replace(/\b1 Posts\b/, '1 Post');
   const abbr = (job.orgAbbreviation || '').trim();
   let baseTitle =
     abbr && !rawTitle.toLowerCase().includes(abbr.toLowerCase()) ? `${abbr} ${rawTitle}` : rawTitle;
@@ -60,7 +63,7 @@ export async function generateMetadata({ params }: JobPageProps): Promise<Metada
       ? baseTitle.replace(/( – \d+ Posts?)$/, ` Recruitment ${year}$1`)
       : `${baseTitle} Recruitment ${year}`;
   }
-  const fitted = fitTitle(baseTitle, settings.branding.brandName);
+  const fitted = fitTitle(baseTitle, settings.branding.brandName, true);
   const title = fitted.full;
   const description = fitDescription(seo.metaDescription || job.overview || job.title, 157);
   const canonicalUrl = buildAbsoluteUrl(
@@ -191,15 +194,17 @@ export default async function JobDetailPage({ params }: JobPageProps) {
   // No district in the notice: all-India → New Delhi (GPO), single state → its capital (static PIN)
   const hasPin = /\b[1-9]\d{2}\s?\d{3}\b/.test(job.jobLocation || '');
   const allIndia = (job.state ?? []).some((s) => /all india/i.test(s));
-  const capital = !job.district && !allIndia && job.state?.length === 1 ? STATE_CAPITAL[job.state[0].toLowerCase()] : undefined;
+  const district = realDistrict(job.district);
+  // Several states and no district: the address shows the first state's capital
+  const capital = !district && !allIndia ? STATE_CAPITAL[(job.state?.[0] ?? '').toLowerCase()] : undefined;
   const pin = hasPin
     ? null
-    : job.district
-      ? (await districtPin(job.district, job.state?.[0])) ?? cityPin(job.district)
+    : district
+      ? (await districtPin(district, allIndia ? undefined : job.state?.[0])) ?? cityPin(district)
       : allIndia
         ? NEW_DELHI_PIN
         : capital?.pin ?? null;
-  const fallbackLocality = !job.district && !hasPin && capital && pin ? capital.city : undefined;
+  const fallbackLocality = !district && !hasPin && capital && pin ? capital.city : undefined;
 
   // How much of the application period has passed
   const startIso = toIsoDate(job.applyStartDate) || toIsoDate(job.notificationDate);

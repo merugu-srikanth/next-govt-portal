@@ -12,7 +12,8 @@ function cutAtWord(text: string, max: number): string {
   return (space > max * 0.6 ? cut.slice(0, space) : text.slice(0, max)).replace(/[\s,;:–—|-]+$/, '');
 }
 
-export function fitTitle(base: string, brand: string): { title: string | { absolute: string }; full: string } {
+/** keepDetail: job pages, where the words after a dash tell sibling posts apart. */
+export function fitTitle(base: string, brand: string, keepDetail = false): { title: string | { absolute: string }; full: string } {
   const clean = base.replace(/\s+/g, ' ').replace(/[\s,]+$/, '').trim();
   const withBrand = (t: string) => `${t} | ${brand}`;
 
@@ -20,7 +21,7 @@ export function fitTitle(base: string, brand: string): { title: string | { absol
   if (clean.length <= MAX && clean.length >= 40) return { title: { absolute: clean }, full: clean };
 
   // Drop trailing parts after a separator ("Main part – extra words")
-  const parts = clean.split(SEPARATORS);
+  const parts = keepDetail ? [clean] : clean.split(SEPARATORS);
   for (let n = parts.length - 1; n >= 1; n--) {
     const head = parts.slice(0, n).join(' – ').trim();
     if (head.length < 20) break;

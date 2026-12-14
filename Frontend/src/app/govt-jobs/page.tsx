@@ -56,7 +56,7 @@ export default async function GovtJobsPage({
   const initialState = typeof state === 'string' ? state.toLowerCase().trim() : '';
   const [jobs, cmsPage, settings] = await Promise.all([
     // A state picked on the map shows all of that state's notifications; the plain page lists open ones.
-    fetchPublicJobs(initialState ? { limit: 250 } : { status: 'Open', limit: 250 }),
+    fetchPublicJobs(initialState ? {} : { status: 'Open' }),
     fetchPublicPageBySlug('govt-jobs'),
     fetchPublicSettings()
   ]);

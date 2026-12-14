@@ -1,0 +1,18 @@
+name: SEO check
+
+# Every Monday (and on demand): crawl the live sitemap and fail if a page would be flagged by Search Console.
+on:
+  schedule:
+    - cron: '30 2 * * 1'
+  workflow_dispatch:
+
+jobs:
+  seo-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/seo-check.mjs

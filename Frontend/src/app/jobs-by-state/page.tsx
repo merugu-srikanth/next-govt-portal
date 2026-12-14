@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AllStatesPage() {
   const [allJobs, states] = await Promise.all([
-    fetchPublicJobs({ limit: 250 }),
+    fetchPublicJobs(),
     fetchPublicStates()
   ]);
   const guide = getStatesDirectoryEditorialGuide();

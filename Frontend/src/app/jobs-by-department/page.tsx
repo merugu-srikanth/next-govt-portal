@@ -47,7 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DepartmentsDirectoryPage() {
-  const allJobs = await fetchPublicJobs({ limit: 250 });
+  const allJobs = await fetchPublicJobs();
   const { departments } = computeTaxonomies(allJobs);
   const guide = getDepartmentsDirectoryEditorialGuide(departments.length);
 

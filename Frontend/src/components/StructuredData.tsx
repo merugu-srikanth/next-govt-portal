@@ -3,6 +3,7 @@
 import React from 'react';
 import { JobNotification } from '@/types/job';
 import { parseSalaryRange, toIsoDate } from '@/lib/site-config';
+import { realDistrict } from '@/lib/pincode';
 import { useSiteSettings } from './SiteSettingsProvider';
 
 /**
@@ -74,7 +75,7 @@ export default function StructuredData({ job, canonicalUrl, faqs, districtPin, f
       address: {
         '@type': 'PostalAddress',
         ...(place && !/^(all india|anywhere in india|india)$/i.test(place) ? { streetAddress: place } : {}),
-        addressLocality: job.district || fallbackLocality || (job.state.includes('All India') ? 'New Delhi' : job.state[0]),
+        addressLocality: realDistrict(job.district) || fallbackLocality || (job.state.includes('All India') ? 'New Delhi' : job.state[0]),
         ...(pin ? { postalCode: pin } : {}),
         addressRegion: job.state.join(', '),
         addressCountry: 'IN'

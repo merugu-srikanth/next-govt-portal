@@ -1,7 +1,7 @@
 /**
- * PIN code of the head post office of a district (India Post data via api.postalpincode.in).
- * Used only for the JobPosting address when the notice itself gives no PIN. Never guessed:
- * returns null when the district has no single matching head post office.
+ * PIN code of the main post office of a district (India Post data via api.postalpincode.in).
+ * Used only for the JobPosting address when the notice itself gives no PIN. Only real India Post PINs:
+ * returns null when India Post knows no office for the district.
  */
 const cache = new Map<string, string | null>();
 
@@ -38,29 +38,48 @@ export function cityPin(district: string | undefined): string | null {
   return hit?.pin ?? null;
 }
 
-export async function districtPin(district: string | undefined, state: string | undefined): Promise<string | null> {
+/** Placeholders the extractor writes when a notice names no real district. */
+export function realDistrict(district: string | undefined): string | undefined {
   const d = (district || '').trim();
-  if (!d || d.length < 3 || /all india|anywhere|various|multiple/i.test(d)) return null;
+  return d.length >= 3 && !/all india|anywhere|various|multiple|not (stated|specified|mentioned)|^n\/?a$/i.test(d) ? d : undefined;
+}
+
+/** Districts India Post still files under an older name or under their headquarters town. */
+const DISTRICT_ALIASES: Record<string, string> = {
+  thoothukudi: 'Tuticorin', annamayya: 'Rayachoti', prayagraj: 'Allahabad', ayodhya: 'Faizabad',
+  gurugram: 'Gurgaon', mysuru: 'Mysore', belagavi: 'Belgaum', kalaburagi: 'Gulbarga', sambhal: 'Sambhal'
+};
+
+interface PostOffice { BranchType: string; District: string; State: string; Pincode: string }
+
+async function lookup(name: string): Promise<PostOffice[]> {
+  const res = await fetch(`https://api.postalpincode.in/postoffice/${encodeURIComponent(name)}`, {
+    signal: AbortSignal.timeout(4000),
+    next: { revalidate: 60 * 60 * 24 * 30 }
+  } as RequestInit);
+  if (!res.ok) throw new Error(`PIN lookup ${res.status}`);
+  const body = (await res.json()) as Array<{ PostOffice?: PostOffice[] | null }>;
+  return body?.[0]?.PostOffice ?? [];
+}
+
+export async function districtPin(district: string | undefined, state: string | undefined): Promise<string | null> {
+  const d = realDistrict(district);
+  if (!d) return null;
   const key = `${d}|${state || ''}`.toLowerCase();
   if (cache.has(key)) return cache.get(key) ?? null;
-  let pin: string | null = null;
+  const norm = (s: string) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z]/g, '');
   try {
-    const res = await fetch(`https://api.postalpincode.in/postoffice/${encodeURIComponent(d)}`, {
-      signal: AbortSignal.timeout(3000),
-      next: { revalidate: 60 * 60 * 24 * 30 }
-    } as RequestInit);
-    if (res.ok) {
-      const body = (await res.json()) as Array<{ PostOffice?: Array<{ BranchType: string; District: string; State: string; Pincode: string }> | null }>;
-      const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
-      const heads = (body?.[0]?.PostOffice ?? []).filter(
-        (p) => p.BranchType === 'Head Post Office' && norm(p.District) === norm(d) && (!state || norm(p.State) === norm(state))
-      );
-      const pins = [...new Set(heads.map((p) => p.Pincode))];
-      if (pins.length === 1) pin = pins[0];
-    }
+    const alias = DISTRICT_ALIASES[norm(d)];
+    let offices = await lookup(d);
+    if (!offices.length && alias) offices = await lookup(alias);
+    const inState = offices.filter((p) => !state || norm(p.State) === norm(state));
+    const inDistrict = inState.filter((p) => [d, alias].some((n) => n && norm(p.District) === norm(n)));
+    // Head post office first, else any office of the district, else an office carrying its name.
+    const pool = [inDistrict.filter((p) => p.BranchType === 'Head Post Office'), inDistrict, inState].find((l) => l.length) ?? [];
+    const pin = pool.map((p) => p.Pincode).sort()[0] ?? null;
+    cache.set(key, pin);
+    return pin;
   } catch {
-    pin = null;
+    return null; // not cached: try again on the next request
   }
-  cache.set(key, pin);
-  return pin;
 }

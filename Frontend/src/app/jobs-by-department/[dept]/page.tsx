@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: DepartmentPageProps): Promise
   const { dept } = await params;
   const [settings, allJobs] = await Promise.all([
     fetchPublicSettings(),
-    fetchPublicJobs({ limit: 250 })
+    fetchPublicJobs({ required: true })
   ]);
   const { name, jobs } = resolveDepartment(allJobs, dept);
   const title = `${name} Recruitment 2026 – Latest Vacancies, Syllabus & Apply Online`;
@@ -59,7 +59,7 @@ export async function generateMetadata({ params }: DepartmentPageProps): Promise
     description,
     alternates: { canonical: canonicalUrl },
     // No open jobs right now: keep the page useful for visitors but out of the index.
-    ...(jobs.length === 0 ? { robots: { index: false, follow: true } } : {}),
+    ...(jobs.length === 0 || dept === 'others' ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: `${name} Recruitment 2026 | ${settings.branding.brandName}`,
       description,
@@ -74,7 +74,7 @@ export default async function DepartmentPage({ params }: DepartmentPageProps) {
   const { dept } = await params;
   const [settings, allJobs] = await Promise.all([
     fetchPublicSettings(),
-    fetchPublicJobs({ limit: 250 })
+    fetchPublicJobs({ required: true })
   ]);
   const { name, jobs, known } = resolveDepartment(allJobs, dept);
 

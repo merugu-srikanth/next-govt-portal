@@ -60,7 +60,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const [jobs, states, homePage, settings, trending] = await Promise.all([
-    fetchPublicJobs({ limit: 250 }),
+    fetchPublicJobs(),
     fetchPublicStates(),
     fetchPublicPageBySlug('home'),
     fetchPublicSettings(),

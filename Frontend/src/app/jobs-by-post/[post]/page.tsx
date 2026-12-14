@@ -7,7 +7,8 @@ import {
   buildAbsoluteUrl,
   fetchPublicJobs,
   fetchPublicSettings,
-  filterByPost
+  filterByPost,
+  MIN_JOBS_FOR_POST_PAGE
 } from '@/lib/api-client';
 import ArchiveLayout from '@/components/ArchiveLayout';
 import SiteStructuredData from '@/components/SiteStructuredData';
@@ -23,9 +24,9 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
   const { post } = await params;
   const [settings, allJobs] = await Promise.all([
     fetchPublicSettings(),
-    fetchPublicJobs({ limit: 250 })
+    fetchPublicJobs({ required: true })
   ]);
-  const { name } = filterByPost(allJobs, post);
+  const { name, jobs } = filterByPost(allJobs, post);
   const title = `${name} Recruitment 2026 – Job Profile, Eligibility & Apply Online`;
   const description = `Find active government notifications hiring for ${name} posts in 2026. Review educational eligibility, pay scale, selection pipeline, and verified official links.`;
   const canonicalUrl = buildAbsoluteUrl(settings.seo.siteUrl, `/jobs-by-post/${post}`);
@@ -34,6 +35,8 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
     title: fitTitle(title, settings.branding.brandName).title,
     description,
     alternates: { canonical: canonicalUrl },
+    // One job only: the page repeats the job page, so keep it for visitors but out of the index.
+    ...(jobs.length < MIN_JOBS_FOR_POST_PAGE ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: `${name} Recruitment 2026 | ${settings.branding.brandName}`,
       description,
@@ -48,7 +51,7 @@ export default async function PostPage({ params }: PostPageProps) {
   const { post } = await params;
   const [settings, allJobs] = await Promise.all([
     fetchPublicSettings(),
-    fetchPublicJobs({ limit: 250 })
+    fetchPublicJobs({ required: true })
   ]);
   const { name, jobs } = filterByPost(allJobs, post);
 

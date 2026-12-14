@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: StatePageProps): Promise<Meta
   const [settings, states, allJobs] = await Promise.all([
     fetchPublicSettings(),
     fetchPublicStates(),
-    fetchPublicJobs({ limit: 250 })
+    fetchPublicJobs({ required: true })
   ]);
 
   if (stateSlug === 'all-india') {
@@ -87,7 +87,7 @@ export default async function StatePage({ params }: StatePageProps) {
   const [settings, states, allJobs] = await Promise.all([
     fetchPublicSettings(),
     fetchPublicStates(),
-    fetchPublicJobs({ limit: 250 })
+    fetchPublicJobs({ required: true })
   ]);
 
   if (stateSlug === 'all-india') {
