@@ -10,7 +10,8 @@ import {
   FileText,
   Palette,
   RefreshCw,
-  CheckCheck
+  CheckCheck,
+  ClipboardCopy
 } from 'lucide-react';
 import { cmsService } from '../services/cms.service';
 import { jobService } from '../services/job.service';
@@ -22,6 +23,7 @@ import { ExcelImportButton } from '../components/ExcelImportButton';
 import { exportReviewQueue } from '../lib/exports';
 import { useAuth } from '../context/AuthContext';
 import { confirmDialog, promptDialog } from '../components/Dialogs';
+import { reviewPrompt } from '../lib/review-prompt';
 
 export const ApprovalsPage: React.FC = () => {
   const [queue, setQueue] = useState<ApprovalsQueueData | null>(null);
@@ -95,6 +97,16 @@ export const ApprovalsPage: React.FC = () => {
     run(() => jobService.bulkDeleteJobs(picked));
   };
   const ownJobs = pendingJobs.filter((j) => j.origin !== 'ai-scraper');
+
+  const copyReviewPrompt = async () => {
+    const chosen = picked.length ? pendingJobs.filter((j) => picked.includes(j.id)) : shownJobs.slice(0, 5);
+    try {
+      await navigator.clipboard.writeText(reviewPrompt(chosen, window.location.origin));
+      showToast(`Prompt for ${chosen.length} job(s) copied. Paste it into Claude in Chrome.`);
+    } catch {
+      showToast('Could not copy. Click the page and try again.');
+    }
+  };
   const bulkCount = counts.totalPending - aiJobs.length;
 
   return (
@@ -122,6 +134,15 @@ export const ApprovalsPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={copyReviewPrompt}
+            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-bold cursor-pointer"
+            title="Copy the review instructions for Claude in Chrome (ticked jobs, or the first 5 pending)"
+          >
+            <ClipboardCopy className="w-4 h-4" />
+            {picked.length ? `Copy review prompt (${picked.length})` : 'Copy review prompt'}
+          </button>
           <ExcelButton onExport={exportReviewQueue} title="Every pending and rejected job (all pages), states, pages and settings" />
           <ExcelImportButton onDone={fetchQueue} />
           <button
