@@ -25,10 +25,25 @@ import { daysUntil, formatDate, hostName, jobSummary } from '@/lib/job-format';
 import {
   buildAbsoluteUrl,
   fetchPublicJobBySlug,
+  fetchPublicJobs,
   fetchPublicSettings,
+  filterByPost,
+  MIN_JOBS_FOR_POST_PAGE,
   slugify,
   qualificationSlug
 } from '@/lib/api-client';
+
+/**
+ * The job's own address for the canonical tag. A saved canonical that points to another /jobs/ page
+ * (usually the job's old slug, which now redirects back here) would make a loop, so it is ignored.
+ */
+function jobCanonicalPath(job: { slug: string; seo?: { canonicalUrl?: string } }): string {
+  const own = `/jobs/${job.slug}`;
+  const saved = job.seo?.canonicalUrl?.trim();
+  if (!saved) return own;
+  const path = saved.replace(/^https?:\/\/[^/]+/i, '').replace(/\/+$/, '');
+  return path.startsWith('/jobs/') && path !== own ? own : saved;
+}
 import { toIsoDate } from '@/lib/site-config';
 
 export const dynamic = 'force-dynamic';
@@ -68,7 +83,7 @@ export async function generateMetadata({ params }: JobPageProps): Promise<Metada
   const description = fitDescription(seo.metaDescription || job.overview || job.title, 157);
   const canonicalUrl = buildAbsoluteUrl(
     settings.seo.siteUrl,
-    seo.canonicalUrl || `/jobs/${job.slug}`
+    jobCanonicalPath(job)
   );
   const publishedIso = toIsoDate(job.notificationDate) || '2026-01-01';
   const modifiedIso = toIsoDate(job.lastUpdated);
@@ -127,9 +142,15 @@ export default async function JobDetailPage({ params }: JobPageProps) {
   const { job, relatedJobs } = result;
   const canonicalUrl = buildAbsoluteUrl(
     settings.seo.siteUrl,
-    job.seo?.canonicalUrl || `/jobs/${job.slug}`
+    jobCanonicalPath(job)
   );
   const closed = job.status === 'Closed';
+  // Link only post pages that are indexed (2+ jobs). One-job post pages are noindex, and linking them
+  // from every job only fills Search Console with "Excluded by noindex" URLs.
+  const allJobs = await fetchPublicJobs().catch(() => []);
+  const postLinks = job.postNames
+    .filter((p) => filterByPost(allJobs, slugify(p)).jobs.length >= MIN_JOBS_FOR_POST_PAGE)
+    .slice(0, 6);
   const daysLeft = closed ? null : daysUntil(job.lastDateToApply);
   const countdown =
     daysLeft === null || daysLeft < 0 ? '' : daysLeft === 0 ? 'Last day today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`;
@@ -547,7 +568,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
                   ...(job.department?.trim() ? [{ href: `/jobs-by-department/${slugify(job.department)}`, label: `${job.department} jobs` }] : []),
                   ...job.qualifications.map((q) => ({ href: `/jobs-by-qualification/${qualificationSlug(q)}`, label: `${q} jobs` })),
                   ...job.state.map((s) => ({ href: `/jobs-by-state/${slugify(s)}`, label: `Jobs in ${s}` })),
-                  ...job.postNames.slice(0, 6).map((p) => ({ href: `/jobs-by-post/${slugify(p)}`, label: p }))
+                  ...postLinks.map((p) => ({ href: `/jobs-by-post/${slugify(p)}`, label: p }))
                 ].map((tag) => (
                   <Link key={tag.href} href={tag.href} className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700">
                     {tag.label}

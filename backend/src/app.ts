@@ -62,6 +62,15 @@ app.use('/uploads', express.static(JsonStore.getUploadsDir()));
 // HTTP Request Logging
 app.use(requestLogger);
 
+// The API is not a website: keep every API address out of search results.
+app.use((_req: Request, res: Response, next) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+app.get('/robots.txt', (_req: Request, res: Response) => {
+  res.type('text/plain').send('User-agent: *\nDisallow: /\n');
+});
+
 // ==========================================
 // 1. Swagger / OpenAPI Documentation UI
 // ==========================================
