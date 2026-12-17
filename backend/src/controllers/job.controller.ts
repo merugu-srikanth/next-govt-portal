@@ -106,7 +106,7 @@ export class JobController {
       const renderedJobs =
         req.query.full === '1'
           ? jobs.map((j) => ({ ...JobView.renderDetail(j), structuredData: undefined }))
-          : JobView.renderList(jobs);
+          : JobView.renderAdminList(jobs);
 
       ApiResponseView.success(
         res,

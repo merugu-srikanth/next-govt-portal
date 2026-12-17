@@ -100,6 +100,10 @@ export interface JobNotification {
   origin?: 'manual' | 'bulk' | 'ai-scraper';
   ingest?: IngestMeta;
   quality?: QualityReport;
+  /** Admin lists only: share of SEO rules that pass, and what is missing. */
+  seoCheck?: { score: number; missing: string[] };
+  /** Admin lists only: how many of summary / description / note were humanised. */
+  humanised?: { done: number; total: number; pending: string[] };
   possibleDuplicates?: PossibleDuplicate[];
   /** Real visitor opens of the job page (admin lists only) */
   pageViews?: { total: number; today: number; last7: number };

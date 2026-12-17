@@ -36,6 +36,11 @@ export class AiRevisionModel {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
+  /** Every applied revision of one action (e.g. all applied "humanize" results). */
+  public static allApplied(action: AiAction): AiRevision[] {
+    return this.all().filter((r) => r.action === action && r.status === 'applied');
+  }
+
   public static find(id: string): AiRevision | undefined {
     return this.all().find((r) => r.id === id);
   }

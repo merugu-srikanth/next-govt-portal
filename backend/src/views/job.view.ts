@@ -1,5 +1,6 @@
 import { JobNotification } from '../types/job.types';
 import { checkQuality } from '../services/job-quality.service';
+import { checkHumanised, checkSeo, humanisedIndex } from '../services/job-review.service';
 
 export class JobView {
   /**
@@ -100,7 +101,7 @@ export class JobView {
   /** Removes review and source bookkeeping before anything reaches visitors. */
   public static renderPublic<T extends object>(rendered: T): T {
     const out = { ...rendered } as Record<string, unknown>;
-    for (const key of ['ingest', 'quality', 'hasLiveVersion', 'publishedSnapshot', 'submittedBy', 'submittedAt', 'approvedBy', 'rejectionReason', 'origin', 'sourceHistory', 'possibleDuplicates', 'pageViews']) {
+    for (const key of ['ingest', 'quality', 'seoCheck', 'humanised', 'hasLiveVersion', 'publishedSnapshot', 'submittedBy', 'submittedAt', 'approvedBy', 'rejectionReason', 'origin', 'sourceHistory', 'possibleDuplicates', 'pageViews']) {
       delete out[key];
     }
     return out as T;
@@ -108,5 +109,11 @@ export class JobView {
 
   public static renderList(jobs: JobNotification[]) {
     return jobs.map((j) => this.renderSummary(j));
+  }
+
+  /** Admin lists: adds how complete the SEO is and which long texts were humanised. Never sent to visitors. */
+  public static renderAdminList(jobs: JobNotification[]) {
+    const index = humanisedIndex();
+    return jobs.map((j) => ({ ...this.renderSummary(j), seoCheck: checkSeo(j), humanised: checkHumanised(j, index) }));
   }
 }

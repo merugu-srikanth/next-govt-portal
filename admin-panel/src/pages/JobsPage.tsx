@@ -24,6 +24,7 @@ import { integrationService } from '../services/integration.service';
 import { SITE_URL } from '../config';
 import { DeleteConfirmModal } from '../components/DeleteConfirmModal';
 import { BulkUploadModal } from '../components/BulkUploadModal';
+import { ReviewBadges } from '../components/ReviewBadges';
 import { ExcelButton } from '../components/ExcelButton';
 import { ExcelImportButton } from '../components/ExcelImportButton';
 import { useAuth } from '../context/AuthContext';
@@ -706,6 +707,7 @@ export const JobsPage: React.FC = () => {
                           {job.origin === 'ai-scraper' ? <span className="inline-flex items-center gap-0.5"><Bot className="w-3 h-3" />AI</span> : job.origin === 'bulk' ? 'Bulk' : 'Manual'}
                         </span>
                       </p>
+                      <div className="mt-1"><ReviewBadges job={job} /></div>
                     </td>
                     <td className="py-3.5 px-4 font-semibold text-slate-700">
                       <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">

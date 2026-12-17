@@ -52,13 +52,13 @@ export class ApprovalsController {
             settings: hasPendingSettings ? 1 : 0
           },
           pending: {
-            jobs: JobView.renderList(pendingJobs),
+            jobs: JobView.renderAdminList(pendingJobs),
             states: pendingStates,
             pages: pendingPages,
             settings: hasPendingSettings ? settingsState : null
           },
           rejected: {
-            jobs: JobView.renderList(rejectedJobs),
+            jobs: JobView.renderAdminList(rejectedJobs),
             states: rejectedStates,
             pages: rejectedPages,
             settings: settingsState.approvalStatus === 'rejected' ? settingsState : null
