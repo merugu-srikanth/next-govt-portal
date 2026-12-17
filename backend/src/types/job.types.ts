@@ -213,6 +213,8 @@ export interface JobNotification {
   submittedAt?: string;
   approvedBy?: string;
   approvedAt?: string;
+  /** When the job first went live on the website. Kept when later edits are re-approved. */
+  firstPublishedAt?: string;
   rejectionReason?: string;
 }
 

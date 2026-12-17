@@ -344,6 +344,11 @@ export default function Header({
                               ) : job.lastDateToApply ? (
                                 <span className="text-[10px] text-slate-500 font-medium">Last Date: {job.lastDateToApply}</span>
                               ) : null}
+                              {job.posted && (
+                                <span className="text-[10px] text-slate-400 font-medium" title={job.updated ? `Updated ${job.updated}` : undefined}>
+                                  Posted {job.posted}{job.updated ? ` • Updated ${job.updated}` : ''}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>

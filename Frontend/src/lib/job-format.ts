@@ -12,6 +12,25 @@ export function formatDate(value?: string): string {
   return `${Number(d)} ${MONTHS[Number(m) - 1] ?? m} ${y}`;
 }
 
+/** "17 Dec 2026, 6:14 pm" in India time, from an ISO timestamp. */
+export function formatDateTimeIST(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+/**
+ * When the job was posted on this website, and when its live version was last updated
+ * (only when that is at least an hour after posting).
+ */
+export function sitePostedUpdated(job: { publishedAt?: string; approvedAt?: string }): { posted: string; updated: string } {
+  const posted = job.publishedAt || job.approvedAt;
+  const approved = job.approvedAt;
+  const later = posted && approved && new Date(approved).getTime() - new Date(posted).getTime() > 3_600_000;
+  return { posted: formatDateTimeIST(posted), updated: later ? formatDateTimeIST(approved) : '' };
+}
+
 /** Whole days from today (India) to the given date; null when it is not a date. */
 export function daysUntil(value?: string): number | null {
   const iso = toIsoDate(value);

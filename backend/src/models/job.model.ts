@@ -321,7 +321,8 @@ function normalizeJobDefaults(
     submittedBy: raw.submittedBy || submittedBy,
     submittedAt: raw.submittedAt || nowIso,
     approvedBy: approvalStatus === 'approved' ? (raw.approvedBy || submittedBy) : undefined,
-    approvedAt: approvalStatus === 'approved' ? (raw.approvedAt || nowIso) : undefined
+    approvedAt: approvalStatus === 'approved' ? (raw.approvedAt || nowIso) : undefined,
+    firstPublishedAt: raw.firstPublishedAt || (approvalStatus === 'approved' ? raw.approvedAt || nowIso : undefined)
   };
 
   normalized.seo = buildAutoSeo(normalized, slug);
@@ -689,6 +690,13 @@ export class JobModel {
       publishedSnapshot: keepLive ? current.publishedSnapshot : undefined,
       approvedBy: status === 'approved' ? adminEmail : undefined,
       approvedAt: status === 'approved' ? new Date().toISOString() : undefined,
+      // First time on the website; re-approving an edit keeps the original date.
+      firstPublishedAt:
+        current.firstPublishedAt ||
+        current.publishedSnapshot?.firstPublishedAt ||
+        (current.approvalStatus === 'approved' ? current.approvedAt : undefined) ||
+        current.publishedSnapshot?.approvedAt ||
+        (status === 'approved' ? new Date().toISOString() : undefined),
       rejectionReason: status === 'rejected' ? rejectionReason || 'Rejected by admin' : undefined,
       ingest: current.ingest ? { ...current.ingest, reviewed: current.ingest.reviewed || status !== 'pending' } : undefined,
       sourceHistory: current.ingest ? withHistory(current, { event, by: adminEmail }) : current.sourceHistory

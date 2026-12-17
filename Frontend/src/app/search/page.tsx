@@ -89,6 +89,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                           <span key={u} className="rounded bg-amber-50 px-1.5 py-0.5 font-bold text-amber-800">{u}</span>
                         ))}
                         {j.lastDateToApply && <span className="text-slate-500">Last date: {j.lastDateToApply}</span>}
+                        {j.posted && <span className="text-slate-400">Posted {j.posted}{j.updated ? ` • Updated ${j.updated}` : ''}</span>}
                       </span>
                     </span>
                     <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />

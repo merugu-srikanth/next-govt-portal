@@ -21,7 +21,7 @@ import JobActionsBar from '@/components/JobActionsBar';
 import JobAlertsCta from '@/components/JobAlertsCta';
 import AgeCheck from '@/components/AgeCheck';
 import { buildJobArticle } from '@/lib/job-article';
-import { daysUntil, formatDate, hostName, jobSummary } from '@/lib/job-format';
+import { daysUntil, formatDate, hostName, jobSummary, sitePostedUpdated } from '@/lib/job-format';
 import {
   buildAbsoluteUrl,
   fetchPublicJobBySlug,
@@ -145,6 +145,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
     jobCanonicalPath(job)
   );
   const closed = job.status === 'Closed';
+  const sitePosted = sitePostedUpdated(job);
   // Link only post pages that are indexed (2+ jobs). One-job post pages are noindex, and linking them
   // from every job only fills Search Console with "Excluded by noindex" URLs.
   const allJobs = await fetchPublicJobs().catch(() => []);
@@ -300,8 +301,9 @@ export default async function JobDetailPage({ params }: JobPageProps) {
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
               <p>
-                {job.notificationDate && <>Notified {formatDate(job.notificationDate)}</>}
-                {job.lastUpdated && <> • Updated {formatDate(job.lastUpdated)}</>}
+                {job.notificationDate && <>Notified {formatDate(job.notificationDate)} • </>}
+                {sitePosted.posted ? <>Posted on {settings.branding.brandName}: {sitePosted.posted}</> : job.lastUpdated ? <>Updated {formatDate(job.lastUpdated)}</> : null}
+                {sitePosted.updated && <> • Updated {sitePosted.updated}</>}
                 {' '}• {readMinutes} min read
               </p>
               <JobActionsBar title={job.title} />

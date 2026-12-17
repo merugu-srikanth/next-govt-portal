@@ -5,6 +5,10 @@ import { DEFAULT_MARKETING, MarketingSettings } from '@/types/marketing';
 
 export interface PublicJobNotification extends JobNotification {
   seo?: SeoMetadata;
+  /** When the live version was approved (changes when an edit is re-approved). */
+  approvedAt?: string;
+  /** When the job first went live on this website. */
+  publishedAt?: string;
 }
 
 export const DEFAULT_PUBLIC_SETTINGS: SiteSettingsData = {
@@ -255,7 +259,6 @@ const DETAIL_ONLY_FIELDS = [
   'imageUrl',
   'viewsCount',
   'approvalStatus',
-  'approvedAt',
   'sourceAuthorityName',
   'walkInInterviewDate',
   'logoBg',

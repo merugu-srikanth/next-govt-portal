@@ -60,6 +60,8 @@ export class JobView {
       submittedAt: job.submittedAt,
       approvedBy: job.approvedBy,
       approvedAt: job.approvedAt,
+      /** First time on the website (falls back to the last approval for older jobs). */
+      publishedAt: job.firstPublishedAt || job.approvedAt,
       rejectionReason: job.rejectionReason,
       links: {
         apply: job.officialApplyUrl,
@@ -79,6 +81,7 @@ export class JobView {
       salaryDisplay: job.salaryDisplay || job.salary,
       officialNotificationPdf: job.officialNotificationPdf || job.notificationPdfUrl,
       approvalStatus: job.approvalStatus || 'approved',
+      publishedAt: job.firstPublishedAt || job.approvedAt,
       publishedSnapshot: undefined,
       quality: checkQuality(job),
       hasLiveVersion: Boolean(job.publishedSnapshot),

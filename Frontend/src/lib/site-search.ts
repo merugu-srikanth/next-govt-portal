@@ -1,3 +1,4 @@
+import { sitePostedUpdated } from '@/lib/job-format';
 import { fetchPublicJobs, fetchPublicStates, fetchPublicTaxonomies, qualificationSlug, slugify } from '@/lib/api-client';
 import type { PublicJobNotification } from '@/lib/api-client';
 
@@ -25,6 +26,9 @@ export interface SearchJob {
   totalVacancies?: number;
   /** Exam updates this notice has, e.g. "Admit Card out". */
   updates: string[];
+  /** When it was posted / last updated on this website (India time, readable). */
+  posted?: string;
+  updated?: string;
 }
 
 export interface SiteSearchResult {
@@ -101,7 +105,8 @@ function toSearchJob(j: PublicJobNotification): SearchJob {
     isNew: j.isNew,
     lastDateToApply: j.lastDateToApply,
     totalVacancies: j.totalVacancies,
-    updates
+    updates,
+    ...sitePostedUpdated(j)
   };
 }
 
