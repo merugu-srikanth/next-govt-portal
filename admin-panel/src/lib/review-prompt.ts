@@ -34,6 +34,12 @@ PER JOB
    - Posts and vacancies (total and post-wise), all dates, eligibility, experience, age and relaxation, pay, fee by category, selection, how to apply, location with PIN if printed, official website / PDF / apply links.
    - Short summary: 2-3 lines.
    - Full description: at least 300 words with headings: About the recruitment, Vacancy details, Who can apply, Pay, Important dates, How to apply, Selection.
+   - SYLLABUS / EXAM PATTERN: if the notice has a syllabus or exam pattern (often an Annexure near the end), add a heading "Syllabus / Exam Pattern" at the end of the Full description:
+     • One or two friendly lines first, e.g. "The preliminary written test is objective type with 200 questions at Intermediate standard. Here are the topics to prepare:"
+     • Then the syllabus EXACTLY as printed: same subjects, same order, same paper names, marks, number of questions, duration, standard and negative marking. Use a list (or a table for the exam pattern). Don't add, drop or reword topics.
+     • Copy any footnote too (e.g. "English questions are set in English only, even in the Telugu/Urdu paper").
+     • End with a note line: "Note: Syllabus and exam pattern as per the official notification dated DD-MM-YYYY (<Annexure name if given>). Always check the official notification before you prepare."
+     If the notice has no syllabus or exam pattern, skip this heading (don't write one yourself).
    - Important note: 2-3 cautions from the notice.
    - FAQs: 5 (last date, qualification, age limit, fee, how to apply), short factual answers.
 5. SEO:
@@ -48,7 +54,7 @@ PER JOB
    b. Paste into "Humanized result from Clever", click "Review result", then "Apply changes".
    c. If the text is too short for Clever, use "Humanize with the AI provider instead".
    d. If Clever asks for login / CAPTCHA / says limit reached: use "Humanize with the AI provider instead" for the rest of the jobs, note it once, continue.
-   e. After humanising, compare only numbers, dates, names, posts and fees with the facts you already read in step 2 (don't reopen the PDF). Fix any change. Keep headings and 300+ words.
+   e. After humanising, compare only numbers, dates, names, posts and fees with the facts you already read in step 2 (don't reopen the PDF). Fix any change. Keep headings and 300+ words. The Syllabus / Exam Pattern list and its Note line must stay exactly as printed: put them back if the humaniser changed them.
 7. Save draft. Read only the "Publish checklist" box. Fix red items, and amber items the notice allows. If score is 90+ and no red: Publish / Approve. Else leave pending and note why.
 8. Go back to the approvals page and take the next pending job you haven't handled yet in this session. Never open the same job twice.
 
