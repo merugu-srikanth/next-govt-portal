@@ -23,8 +23,8 @@ interface Env {
 const EDGE_TTL_SECONDS = 600;
 const VERSION_CHECK_MS = 15_000;
 
-let version: { v: string; checkedAt: number } | null = null;
-let versionRequest: Promise<string | null> | null = null;
+/** v = content version, okAt = last time the API confirmed it, checkedAt = last time any request asked. */
+let version: { v: string; okAt: number; checkedAt: number } | null = null;
 
 async function loadVersion(env: Env): Promise<string | null> {
   const api = (env.INTERNAL_API_URL || 'https://api.govtcareeralerts.com').replace(/\/+$/, '');
@@ -41,16 +41,26 @@ async function loadVersion(env: Env): Promise<string | null> {
   }
 }
 
-/** The API's content version, checked at most every 15 seconds per worker. */
+/**
+ * The API's content version, checked about every 15 seconds per worker.
+ * Each request awaits only its own fetch: Workers reject a promise that was created by another request
+ * ("created by a request that has since ended"), which showed visitors and Google a 500 page.
+ */
 async function contentVersion(env: Env): Promise<string | null> {
-  if (version && Date.now() - version.checkedAt < VERSION_CHECK_MS) return version.v;
-  versionRequest ??= loadVersion(env).finally(() => {
-    versionRequest = null;
-  });
-  const v = await versionRequest;
-  if (v) version = { v, checkedAt: Date.now() };
+  const now = Date.now();
+  const last = version;
+  if (last && now - last.checkedAt < VERSION_CHECK_MS) return last.v;
+  // Requests arriving during this check keep using the last known version
+  if (last) version = { ...last, checkedAt: now };
+  const v = await loadVersion(env);
+  if (v) {
+    version = { v, okAt: Date.now(), checkedAt: Date.now() };
+    return v;
+  }
   // API unreachable: keep using the last known version for a while rather than rendering every page.
-  return v ?? (version && Date.now() - version.checkedAt < 5 * 60_000 ? version.v : null);
+  if (last && now - last.okAt < 5 * 60_000) return last.v;
+  version = null;
+  return null;
 }
 
 /** Full page loads of public pages. Next's client-side navigation (RSC) requests and private paths are not cached. */
