@@ -62,7 +62,31 @@ export class PortalApi extends DurableObject<Env> {
           });
       }
       await started;
+      await this.syncAlarm();
     });
+  }
+
+  /** Wakes this object at the time of the next scheduled job (or clears the alarm when there is none). */
+  private async syncAlarm(): Promise<void> {
+    const { JobModel } = await import('../src/models/job.model');
+    const next = JobModel.nextScheduledAt();
+    const current = await this.ctx.storage.getAlarm();
+    if (next === null) {
+      if (current !== null) await this.ctx.storage.deleteAlarm();
+      return;
+    }
+    const at = Math.max(next, Date.now() + 1000);
+    if (current !== at) await this.ctx.storage.setAlarm(at);
+  }
+
+  /** Publishes the scheduled jobs that are due. Cloudflare retries this when it throws (e.g. MongoDB unreachable). */
+  async alarm(): Promise<void> {
+    await this.ready;
+    const { JobModel } = await import('../src/models/job.model');
+    const result = await JobModel.publishDue();
+    await JsonStore.flush();
+    console.log(`[schedule] published ${result.published.length}, failed ${result.failed.length}`);
+    await this.syncAlarm();
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -74,7 +98,10 @@ export class PortalApi extends DurableObject<Env> {
     const path = new URL(request.url).pathname;
     const readOnly = request.method === 'GET' || request.method === 'HEAD' || request.method === 'OPTIONS';
     if (readOnly || path === '/public/pageview') this.ctx.waitUntil(JsonStore.flush());
-    else await JsonStore.flush();
+    else {
+      await JsonStore.flush();
+      await this.syncAlarm();
+    }
     return response;
   }
 }

@@ -25,6 +25,7 @@ export class JobController {
         : ((req.query.approvalStatus as ApprovalStatus | 'all' | undefined) || 'all'),
       onlyApproved,
       origin: onlyApproved ? undefined : (req.query.origin as string | undefined),
+      program: req.query.program as string | undefined,
       isWalkIn:
         req.query.isWalkIn !== undefined
           ? req.query.isWalkIn === 'true'
@@ -287,6 +288,11 @@ export class JobController {
 
       const submittedBy = req.user?.email || 'admin';
       let job = await JobService.createJob(req.body, submittedBy, saveAsDraft ? 'draft' : 'pending');
+      if (req.body.scheduleFor) {
+        const s = await JobController.scheduleAfterSave(req, job, submittedBy);
+        ApiResponseView.created(res, JobView.renderDetail(s.job), s.message);
+        return;
+      }
       if (publishNow && JobController.canPublish(req)) {
         job = await JobController.publishAfterSave(job, submittedBy, req.body.confirmDuplicate === true);
       }
@@ -351,6 +357,13 @@ export class JobController {
         return;
       }
 
+      if (req.body?.scheduleFor) {
+        const s = await JobController.scheduleAfterSave(req, updatedJob, submittedBy);
+        ApiResponseView.success(res, JobView.renderDetail(s.job), undefined, s.message);
+        return;
+      }
+      // The editor's other buttons remove a schedule; edits from Excel keep it
+      if (req.body?.cancelSchedule) updatedJob = (await JobModel.cancelSchedule(updatedJob.id)) || updatedJob;
       if (req.body?.publishNow && JobController.canPublish(req)) {
         updatedJob = await JobController.publishAfterSave(updatedJob, submittedBy, req.body.confirmDuplicate === true);
       }
@@ -471,6 +484,25 @@ export class JobController {
 
   private static canPublish(req: AuthenticatedRequest): boolean {
     return req.user?.role === 'superadmin' || req.user?.role === 'admin';
+  }
+
+  /** Saves the publish time right after saving; when the checks fail the job stays pending and unscheduled. */
+  private static async scheduleAfterSave(
+    req: AuthenticatedRequest,
+    job: JobNotification,
+    email: string
+  ): Promise<{ job: JobNotification; message: string }> {
+    const plain = (await JobModel.cancelSchedule(job.id)) || job;
+    if (!JobController.canPublish(req)) return { job: plain, message: 'Saved for approval, but not scheduled: your role cannot publish' };
+    try {
+      const done = (await JobModel.schedule(job.id, String(req.body.scheduleFor), email, req.body.confirmDuplicate === true)) || plain;
+      const when = new Date(done.scheduledAt || '').toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+      return { job: done, message: `Scheduled. It goes live by itself on ${when} (India time)` };
+    } catch (error) {
+      if (error instanceof PublishBlockedError) return { job: plain, message: `Saved, but not scheduled: ${error.issues.join('; ')}` };
+      if (error instanceof PossibleDuplicateError) return { job: plain, message: `Saved, but not scheduled: ${error.message}` };
+      throw error;
+    }
   }
 
   /** Publishes right after saving; if required details are missing the job stays unpublished. */

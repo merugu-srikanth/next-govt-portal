@@ -10,6 +10,8 @@ export interface JobFilterParams {
   status?: string;
   approvalStatus?: ApprovalStatus | 'all';
   origin?: string;
+  /** regular | internship | apprenticeship | walk-in */
+  program?: string;
   page?: number;
   limit?: number;
   sortBy?: string;
@@ -41,6 +43,7 @@ export const jobService = {
     if (params.status) searchParams.append('status', params.status);
     if (params.approvalStatus) searchParams.append('approvalStatus', params.approvalStatus);
     if (params.origin) searchParams.append('origin', params.origin);
+    if (params.program) searchParams.append('program', params.program);
     if (params.state) searchParams.append('state', params.state);
     if (params.added) searchParams.append('added', params.added);
     if (params.page) searchParams.append('page', params.page.toString());
@@ -124,6 +127,7 @@ export const jobService = {
     if (params.status) sp.append('status', params.status);
     if (params.approvalStatus) sp.append('approvalStatus', params.approvalStatus);
     if (params.origin) sp.append('origin', params.origin);
+    if (params.program) sp.append('program', params.program);
     if (params.state) sp.append('state', params.state);
     if (params.added) sp.append('added', params.added);
     return api.get<Array<{ vacancies: number; jobs: number }>>(`/admin/jobs/vacancy-counts?${sp.toString()}`);

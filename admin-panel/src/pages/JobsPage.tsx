@@ -25,6 +25,7 @@ import { SITE_URL } from '../config';
 import { DeleteConfirmModal } from '../components/DeleteConfirmModal';
 import { BulkUploadModal } from '../components/BulkUploadModal';
 import { ReviewBadges } from '../components/ReviewBadges';
+import { ScheduleBadge } from '../components/SchedulePicker';
 import { ExcelButton } from '../components/ExcelButton';
 import { ExcelImportButton } from '../components/ExcelImportButton';
 import { useAuth } from '../context/AuthContext';
@@ -54,6 +55,7 @@ export const JobsPage: React.FC = () => {
   const [posts, setPosts] = useState(''); // '' = any number of posts
   const [sortBy, setSortBy] = useState(''); // '' = newest first
   const [origin, setOrigin] = useState(''); // '' = every source
+  const [program, setProgram] = useState(''); // '' = every type
   const [stateFilter, setStateFilter] = useState('');
   const [added, setAdded] = useState(''); // '' = any time
   const [report, setReport] = useState<JobReport | null>(null);
@@ -90,16 +92,18 @@ export const JobsPage: React.FC = () => {
     status: status === 'All' ? undefined : status,
     approvalStatus: approvalFilter,
     origin: origin || undefined,
+    program: program || undefined,
     state: stateFilter || undefined,
     added: added || undefined
   });
-  const activeFilters = [searchQuery.trim(), department !== 'All Departments', status !== 'All', posts !== '', origin, stateFilter, added].filter(Boolean).length;
+  const activeFilters = [searchQuery.trim(), department !== 'All Departments', status !== 'All', posts !== '', origin, program, stateFilter, added].filter(Boolean).length;
   const clearFilters = () => {
     setSearchQuery('');
     setDepartment('All Departments');
     setStatus('All');
     setPosts('');
     setOrigin('');
+    setProgram('');
     setStateFilter('');
     setAdded('');
     setCurrentPage(1);
@@ -112,7 +116,7 @@ export const JobsPage: React.FC = () => {
       .then((r) => setPostCounts(r.data || []))
       .catch(() => setPostCounts([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery, department, status, approvalFilter, currentPage, origin, stateFilter, added]);
+  }, [searchQuery, department, status, approvalFilter, currentPage, origin, program, stateFilter, added]);
 
   const fetchJobs = async () => {
     setLoading(true);
@@ -137,7 +141,7 @@ export const JobsPage: React.FC = () => {
 
   useEffect(() => {
     fetchJobs();
-  }, [searchQuery, department, status, approvalFilter, currentPage, posts, sortBy, origin, stateFilter, added]);
+  }, [searchQuery, department, status, approvalFilter, currentPage, posts, sortBy, origin, program, stateFilter, added]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -563,6 +567,22 @@ export const JobsPage: React.FC = () => {
         </select>
 
         <select
+          aria-label="Job type"
+          value={program}
+          onChange={(e) => {
+            setProgram(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">All types</option>
+          <option value="regular">Regular jobs</option>
+          <option value="internship">Internships</option>
+          <option value="apprenticeship">Apprenticeships</option>
+          <option value="walk-in">Walk-in jobs</option>
+        </select>
+
+        <select
           value={origin}
           onChange={(e) => {
             setOrigin(e.target.value);
@@ -727,7 +747,7 @@ export const JobsPage: React.FC = () => {
                         {job.pageViews?.today ?? 0} today · {job.pageViews?.last7 ?? 0} in 7d
                       </p>
                     </td>
-                    <td className="py-3.5 px-4">{renderApprovalBadge(job.approvalStatus)}</td>
+                    <td className="py-3.5 px-4">{job.scheduledAt ? <ScheduleBadge job={job} /> : <>{renderApprovalBadge(job.approvalStatus)}<ScheduleBadge job={job} /></>}</td>
                     <td className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1">
                         {job.approvalStatus !== 'approved' && (

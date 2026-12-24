@@ -102,6 +102,9 @@ export interface JobNotification {
   quality?: QualityReport;
   /** When the job first went live; its URL slug is locked from then on. */
   firstPublishedAt?: string;
+  /** Pending job that goes live by itself at this time (ISO). */
+  scheduledAt?: string;
+  scheduleError?: string;
   /** Admin lists only: share of SEO rules that pass, and what is missing. */
   seoCheck?: { score: number; missing: string[] };
   /** Admin lists only: how many of summary / description / note were humanised. */

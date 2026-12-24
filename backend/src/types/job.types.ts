@@ -215,6 +215,13 @@ export interface JobNotification {
   approvedAt?: string;
   /** When the job first went live on the website. Kept when later edits are re-approved. */
   firstPublishedAt?: string;
+  /** Pending job that goes live by itself at this time (ISO), and who scheduled it. */
+  scheduledAt?: string;
+  scheduledBy?: string;
+  /** The admin saw the duplicate warning and chose to publish anyway. */
+  scheduledDespiteDuplicate?: boolean;
+  /** Why the last scheduled publish did not happen; cleared by the next schedule or approval. */
+  scheduleError?: string;
   rejectionReason?: string;
 }
 
@@ -227,6 +234,8 @@ export interface JobQueryFilters {
   approvalStatus?: ApprovalStatus | 'all';
   onlyApproved?: boolean;
   origin?: string;
+  /** regular | internship | apprenticeship | walk-in */
+  program?: string;
   isWalkIn?: boolean;
   minSalary?: number;
   maxSalary?: number;

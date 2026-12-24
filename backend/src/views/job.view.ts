@@ -63,6 +63,8 @@ export class JobView {
       /** First time on the website (falls back to the last approval for older jobs). */
       publishedAt: job.firstPublishedAt || job.approvedAt,
       rejectionReason: job.rejectionReason,
+      scheduledAt: job.scheduledAt,
+      scheduleError: job.scheduleError,
       links: {
         apply: job.officialApplyUrl,
         pdf: job.officialNotificationPdf || job.notificationPdfUrl,
@@ -104,7 +106,7 @@ export class JobView {
   /** Removes review and source bookkeeping before anything reaches visitors. */
   public static renderPublic<T extends object>(rendered: T): T {
     const out = { ...rendered } as Record<string, unknown>;
-    for (const key of ['ingest', 'quality', 'seoCheck', 'humanised', 'hasLiveVersion', 'publishedSnapshot', 'submittedBy', 'submittedAt', 'approvedBy', 'rejectionReason', 'origin', 'sourceHistory', 'possibleDuplicates', 'pageViews']) {
+    for (const key of ['ingest', 'quality', 'seoCheck', 'humanised', 'hasLiveVersion', 'publishedSnapshot', 'submittedBy', 'submittedAt', 'approvedBy', 'rejectionReason', 'scheduledAt', 'scheduledBy', 'scheduledDespiteDuplicate', 'scheduleError', 'origin', 'sourceHistory', 'possibleDuplicates', 'pageViews']) {
       delete out[key];
     }
     return out as T;

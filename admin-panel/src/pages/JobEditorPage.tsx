@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, CheckCircle2, ExternalLink, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, ExternalLink, XCircle } from 'lucide-react';
 import { jobService } from '../services/job.service';
 import { integrationService } from '../services/integration.service';
 import { useAuth } from '../context/AuthContext';
@@ -13,6 +13,7 @@ import { SITE_URL } from '../config';
 import { AiJobContext, AiFieldProps } from '../components/AiTools';
 import { AiKind } from '../services/ai.service';
 import { confirmDialog } from '../components/Dialogs';
+import { ScheduleBadge, SchedulePicker, formatIST } from '../components/SchedulePicker';
 
 type Draft = Partial<JobNotification>;
 
@@ -61,6 +62,7 @@ export const JobEditorPage: React.FC = () => {
   const [loading, setLoading] = useState(Boolean(id));
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   // AI history of a job that is not saved yet is kept under this temporary id
@@ -122,7 +124,7 @@ export const JobEditorPage: React.FC = () => {
     />
   );
 
-  const save = async (mode: 'draft' | 'submit' | 'publish') => {
+  const save = async (mode: 'draft' | 'submit' | 'publish' | 'schedule', scheduleFor?: string) => {
     if (!job.title?.trim()) {
       setMessage({ ok: false, text: 'Title is required.' });
       setTab('Basics');
@@ -130,7 +132,11 @@ export const JobEditorPage: React.FC = () => {
     }
     const lookalikes = job.possibleDuplicates?.filter((d) => d.approvalStatus !== 'rejected') || [];
     let confirmDuplicate = false;
-    if (mode === 'publish' && job.origin === 'ai-scraper' && lookalikes.length) {
+    if (mode !== 'schedule' && job.scheduledAt) {
+      const what = mode === 'publish' ? 'Publish it now instead' : mode === 'draft' ? 'Save as draft' : 'Send for approval';
+      if (!(await confirmDialog({ title: 'Remove the schedule?', message: `This job is scheduled for ${formatIST(job.scheduledAt)}. "${what}" removes that schedule.`, confirmText: what, tone: 'warning' }))) return;
+    }
+    if ((mode === 'publish' || mode === 'schedule') && job.origin === 'ai-scraper' && lookalikes.length) {
       if (!(await confirmDialog({ title: 'Possible duplicate', message: `It looks like "${lookalikes[0].title}".\n\nPublish it anyway as a separate job?`, confirmText: 'Publish anyway', tone: 'warning' }))) return;
       confirmDuplicate = true;
     }
@@ -149,12 +155,15 @@ export const JobEditorPage: React.FC = () => {
       faqs: (job.faqs || []).filter((r) => r.question && r.answer),
       ageLimit: job.minAge && job.maxAge ? `${job.minAge}–${job.maxAge} years` : job.ageLimit,
       saveAsDraft: mode === 'draft',
-      publishNow: mode === 'publish'
+      publishNow: mode === 'publish',
+      ...(mode === 'schedule' ? { scheduleFor } : { cancelSchedule: true })
     };
     try {
       const res = job.id ? await jobService.updateJob(job.id, payload) : await jobService.createJob(payload);
-      setMessage({ ok: !res.message?.includes('not published'), text: res.message || 'Saved' });
+      const blocked = /not (published|scheduled)/.test(res.message || '');
+      setMessage({ ok: !blocked, text: res.message || 'Saved' });
       setDirty(false);
+      if (!blocked) setScheduling(false);
       if (id) await load(res.data.id);
       else navigate(`/jobs/${res.data.id}/edit`, { replace: true });
     } catch (e) {
@@ -205,6 +214,7 @@ export const JobEditorPage: React.FC = () => {
               {job.hasLiveVersion && ' • previous approved version is live'}
               {dirty && ' • unsaved changes'}
             </p>
+            <ScheduleBadge job={job} />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -213,6 +223,11 @@ export const JobEditorPage: React.FC = () => {
               View live <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}
+          {canPublish && (
+            <button type="button" disabled={saving} aria-expanded={scheduling} className={`${buttonClass.plain} inline-flex items-center gap-1.5`} onClick={() => setScheduling((v) => !v)}>
+              <CalendarClock className="w-3.5 h-3.5 text-violet-600" /> {job.scheduledAt ? 'Change schedule' : 'Schedule'}
+            </button>
+          )}
           <button type="button" disabled={saving} className={buttonClass.plain} onClick={() => save('draft')}>Save draft</button>
           <button type="button" disabled={saving} className={buttonClass.primary} onClick={() => save('submit')}>Submit for approval</button>
           {canPublish && (
@@ -220,6 +235,10 @@ export const JobEditorPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {scheduling && canPublish && (
+        <SchedulePicker key={job.scheduledAt || 'new'} value={job.scheduledAt} lastDate={job.lastDateToApply} saving={saving} onClose={() => setScheduling(false)} onSchedule={(iso) => save('schedule', iso)} />
+      )}
 
       {message && (
         <div role="status" className={`p-3 rounded-xl text-xs font-semibold border ${message.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-700'}`}>

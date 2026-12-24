@@ -23,6 +23,7 @@ function viewsOf(j: JobNotification, map: Map<string, JobViews>): JobViews {
 }
 import { JsonStore } from '../utils/json-store';
 import { canonicalStates, stateKey } from '../utils/states';
+import { inProgram, isApprenticeship, isInternship, JOB_PROGRAMS, JobProgram } from '../utils/job-programs';
 import { addedAt, istDay } from '../utils/job-dates';
 
 const JOBS_FILE = 'jobs.json';
@@ -30,6 +31,7 @@ const JOBS_FILE = 'jobs.json';
 /** Fields only the server may set; never accepted from a request body. */
 const SERVER_FIELDS = [
   'id', 'approvalStatus', 'approvedBy', 'approvedAt', 'submittedBy', 'submittedAt',
+  'firstPublishedAt', 'publishedAt', 'scheduledAt', 'scheduledBy', 'scheduledDespiteDuplicate', 'scheduleError', 'scheduleFor', 'cancelSchedule',
   'rejectionReason', 'publishedSnapshot', 'ingest', 'origin', 'viewsCount',
   'sourceHistory', 'possibleDuplicates', 'confirmDuplicate', 'saveAsDraft', 'publishNow', 'relatedJobs', 'structuredData', 'canonicalUrl', 'quality', 'hasLiveVersion', 'links', 'pageViews'
 ];
@@ -337,6 +339,21 @@ export function hasPublicAddress(job: Partial<JobNotification>): boolean {
   return job.approvalStatus === 'approved' || Boolean(job.publishedSnapshot) || Boolean(job.firstPublishedAt);
 }
 
+function withoutSchedule(job: JobNotification): JobNotification {
+  const { scheduledAt: _a, scheduledBy: _b, scheduledDespiteDuplicate: _d, scheduleError: _e, ...rest } = job;
+  return rest;
+}
+
+const isScheduled = (job: JobNotification): boolean => job.approvalStatus === 'pending' && Boolean(job.scheduledAt);
+
+/** True when the last date to apply (India) is already over at the given time. */
+function lastDateOver(job: JobNotification, time: number): boolean {
+  const last = toIsoDate(job.lastDateToApply);
+  return Boolean(last) && String(last) < new Date(time + 5.5 * 3_600_000).toISOString().slice(0, 10);
+}
+
+const MAX_SCHEDULE_DAYS = 90;
+
 /** Slugs in use now or in the past: a new job never takes an address another job had. */
 function usedSlugs(jobs: JobNotification[]): Set<string> {
   return new Set(jobs.flatMap((j) => [j.slug, ...(j.previousSlugs || []), j.publishedSnapshot?.slug].filter((x): x is string => !!x)));
@@ -425,6 +442,10 @@ export class JobModel {
 
     if (filters.origin) {
       result = result.filter((j) => (j.origin || 'manual') === filters.origin);
+    }
+
+    if (filters.program && (JOB_PROGRAMS as readonly string[]).includes(filters.program)) {
+      result = result.filter((j) => inProgram(j, filters.program as JobProgram));
     }
 
     if (!filters.onlyApproved && filters.approvalStatus && filters.approvalStatus !== 'all') {
@@ -695,7 +716,7 @@ export class JobModel {
       status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : status === 'draft' ? 'unpublished' : 'submitted';
     const keepLive = status === 'rejected' || (status === 'pending' && current.approvalStatus !== 'approved');
     const updated: JobNotification = {
-      ...current,
+      ...withoutSchedule(current),
       approvalStatus: status,
       publishedSnapshot: keepLive ? current.publishedSnapshot : undefined,
       approvedBy: status === 'approved' ? adminEmail : undefined,
@@ -716,6 +737,77 @@ export class JobModel {
     return { ...updated };
   }
 
+  /** Publish a pending job by itself at a later time. The same checks as "Publish now" run now and again at that time. */
+  public static async schedule(id: string, at: string, adminEmail: string, confirmDuplicate = false): Promise<JobNotification | null> {
+    const jobs = this.loadJobs();
+    const index = jobs.findIndex((j) => j.id === id);
+    if (index === -1) return null;
+    const current = jobs[index];
+    const time = new Date(at).getTime();
+    const issues = [...checkQuality(current).blocking];
+    if (!Number.isFinite(time)) issues.push('Schedule date and time are not valid');
+    else if (time < Date.now()) issues.push('Schedule time must be in the future');
+    else if (time > Date.now() + MAX_SCHEDULE_DAYS * 86_400_000) issues.push(`Schedule time must be within ${MAX_SCHEDULE_DAYS} days`);
+    else if (lastDateOver(current, time)) issues.push('The last date to apply is before the schedule time');
+    if (issues.length) throw new PublishBlockedError(current.title, issues);
+    if (current.origin === 'ai-scraper' && !confirmDuplicate) {
+      const duplicates = findPossibleDuplicates(current, jobs).filter((d) => d.approvalStatus !== 'rejected');
+      if (duplicates.length) throw new PossibleDuplicateError(duplicates);
+    }
+    jobs[index] = {
+      ...withoutSchedule(current),
+      approvalStatus: 'pending',
+      publishedSnapshot: snapshotOf(current),
+      scheduledAt: new Date(time).toISOString(),
+      scheduledBy: adminEmail,
+      ...(confirmDuplicate ? { scheduledDespiteDuplicate: true } : {})
+    };
+    this.saveJobs(jobs);
+    return { ...jobs[index] };
+  }
+
+  public static async cancelSchedule(id: string): Promise<JobNotification | null> {
+    const jobs = this.loadJobs();
+    const index = jobs.findIndex((j) => j.id === id);
+    if (index === -1) return null;
+    if (jobs[index].scheduledAt || jobs[index].scheduleError) {
+      jobs[index] = withoutSchedule(jobs[index]);
+      this.saveJobs(jobs);
+    }
+    return { ...jobs[index] };
+  }
+
+  /** Time (ms) of the earliest scheduled job, or null. */
+  public static nextScheduledAt(): number | null {
+    const times = this.readJobs().filter(isScheduled).map((j) => new Date(j.scheduledAt as string).getTime());
+    return times.length ? Math.min(...times) : null;
+  }
+
+  /** Publishes every scheduled job whose time has come. A job that no longer passes the checks stays pending with the reason. */
+  public static async publishDue(now = Date.now()): Promise<{ published: string[]; failed: string[] }> {
+    const out = { published: [] as string[], failed: [] as string[] };
+    const due = this.loadJobs().filter((j) => isScheduled(j) && new Date(j.scheduledAt as string).getTime() <= now);
+    for (const job of due) {
+      try {
+        if (lastDateOver(job, now)) throw new PublishBlockedError(job.title, ['The last date to apply has passed']);
+        await this.setApproval(job.id, 'approved', job.scheduledBy || 'admin', undefined, job.scheduledDespiteDuplicate === true);
+        out.published.push(job.id);
+      } catch (error) {
+        const reason =
+          error instanceof PublishBlockedError ? error.issues.join('; ')
+          : error instanceof PossibleDuplicateError ? 'possible duplicate, publish it individually'
+          : null;
+        if (reason === null) throw error;
+        const jobs = this.loadJobs();
+        const index = jobs.findIndex((j) => j.id === job.id);
+        jobs[index] = { ...withoutSchedule(jobs[index]), scheduleError: `Scheduled publish did not happen: ${reason}` };
+        this.saveJobs(jobs);
+        out.failed.push(job.id);
+      }
+    }
+    return out;
+  }
+
   public static async bulkSetApproval(
     ids: string[],
     status: ApprovalStatus,
@@ -725,6 +817,12 @@ export class JobModel {
     const out: BulkApprovalResult = { count: 0, skipped: [] };
     for (const id of ids) {
       try {
+        // "Approve all / selected" must not publish a scheduled job early; open the job to publish it now
+        const waiting = status === 'approved' ? this.readJobs().find((j) => (j.id === id || j.slug === id) && isScheduled(j)) : undefined;
+        if (waiting) {
+          out.skipped.push({ id, title: waiting.title, reason: 'scheduled for later' });
+          continue;
+        }
         if (await this.setApproval(id, status, adminEmail, rejectionReason)) out.count++;
       } catch (error) {
         const title = this.loadJobs().find((j) => j.id === id || j.slug === id)?.title || id;
@@ -1000,8 +1098,8 @@ export class JobModel {
       // Same rules as the website's Walk-in / Internships / Apprenticeships pages, so menus can hide empty ones.
       programs: {
         walkIn: jobs.filter((j) => Boolean(j.isWalkIn)).length,
-        internships: jobs.filter((j) => /interns?|internships?/i.test([j.title, ...(j.postNames || [])].join(' | '))).length,
-        apprenticeships: jobs.filter((j) => /apprentice(s|ship|ships)?/i.test([j.title, ...(j.postNames || [])].join(' | '))).length
+        internships: jobs.filter(isInternship).length,
+        apprenticeships: jobs.filter(isApprenticeship).length
       }
     };
   }

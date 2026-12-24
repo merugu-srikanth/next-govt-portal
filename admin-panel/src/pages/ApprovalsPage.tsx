@@ -24,6 +24,7 @@ import { exportReviewQueue } from '../lib/exports';
 import { useAuth } from '../context/AuthContext';
 import { confirmDialog, promptDialog } from '../components/Dialogs';
 import { ReviewBadges } from '../components/ReviewBadges';
+import { ScheduleBadge } from '../components/SchedulePicker';
 import { reviewPrompt } from '../lib/review-prompt';
 
 export const ApprovalsPage: React.FC = () => {
@@ -97,7 +98,7 @@ export const ApprovalsPage: React.FC = () => {
     if (typed?.trim().toUpperCase() !== 'DELETE') return;
     run(() => jobService.bulkDeleteJobs(picked));
   };
-  const ownJobs = pendingJobs.filter((j) => j.origin !== 'ai-scraper');
+  const ownJobs = pendingJobs.filter((j) => j.origin !== 'ai-scraper' && !j.scheduledAt);
 
   const copyReviewPrompt = async () => {
     const chosen = picked.length ? pendingJobs.filter((j) => picked.includes(j.id)) : shownJobs.slice(0, 5);
@@ -332,7 +333,7 @@ export const ApprovalsPage: React.FC = () => {
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     {job.organization} • {job.department} • {job.totalVacancies} Posts • SEO: {job.seo?.metaTitle || 'Auto'}
                   </p>
-                  <div className="mt-1"><ReviewBadges job={job} /></div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1"><ReviewBadges job={job} /><ScheduleBadge job={job} /></div>
                   {job.quality?.blocking.length ? <p className="text-[11px] text-rose-600 font-semibold">{job.quality.blocking.join('; ')}</p> : null}
                   <DuplicateWarning items={job.possibleDuplicates} />
                 </div>
