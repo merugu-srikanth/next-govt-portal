@@ -48,7 +48,9 @@ app.use(
     origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)),
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
-    credentials: true
+    credentials: true,
+    // Browsers remember the permission check for 2 hours; without this every admin request needed two trips
+    maxAge: 7200
   })
 );
 

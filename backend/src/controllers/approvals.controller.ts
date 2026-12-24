@@ -10,7 +10,8 @@ import { JobView } from '../views/job.view';
 export class ApprovalsController {
   /**
    * GET /admin/approvals
-   * Centralized queue of all pending and rejected items across Jobs, States, Pages, and Site Theme/SEO
+   * Centralized queue of pending items across Jobs, States, Pages, and Site Theme/SEO, plus rejected
+   * states and pages (rejected jobs are on the Jobs page)
    */
   public static async getApprovalsQueue(
     _req: AuthenticatedRequest,
@@ -18,10 +19,7 @@ export class ApprovalsController {
     next: NextFunction
   ): Promise<void> {
     try {
-      const [{ jobs: pendingJobs }, { jobs: rejectedJobs }] = await Promise.all([
-        JobModel.find({ approvalStatus: 'pending', limit: 200 }),
-        JobModel.find({ approvalStatus: 'rejected', limit: 100 })
-      ]);
+      const { jobs: pendingJobs } = await JobModel.find({ approvalStatus: 'pending', limit: 1000 });
 
       const [pendingStates, rejectedStates, pendingPages, rejectedPages, settingsState] =
         await Promise.all([
@@ -58,7 +56,6 @@ export class ApprovalsController {
             settings: hasPendingSettings ? settingsState : null
           },
           rejected: {
-            jobs: JobView.renderAdminList(rejectedJobs),
             states: rejectedStates,
             pages: rejectedPages,
             settings: settingsState.approvalStatus === 'rejected' ? settingsState : null

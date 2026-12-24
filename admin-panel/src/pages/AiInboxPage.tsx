@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bot, ExternalLink, RefreshCw } from 'lucide-react';
 import { jobService } from '../services/job.service';
@@ -9,6 +9,9 @@ import { buttonClass, inputClass } from '../components/form';
 import { ExcelButton } from '../components/ExcelButton';
 import { ExcelImportButton } from '../components/ExcelImportButton';
 import { exportJobs } from '../lib/exports';
+import { useLive } from '../lib/use-live';
+import { useMore } from '../lib/use-more';
+import { CardListSkeleton } from '../components/skeletons';
 import { confirmDialog } from '../components/Dialogs';
 
 type View = 'pending' | 'duplicates' | 'updates' | 'draft' | 'approved' | 'rejected';
@@ -25,35 +28,26 @@ const inView = (j: JobNotification, v: View) => {
 export const AiInboxPage: React.FC = () => {
   const { user } = useAuth();
   const canPublish = user?.role === 'superadmin' || user?.role === 'admin';
-  const [jobs, setJobs] = useState<JobNotification[]>([]);
+  const { data, loading, error, reload, change } = useLive(() => jobService.getAllJobs({ origin: 'ai-scraper', approvalStatus: 'all' }));
+  const jobs = data || [];
   const [view, setView] = useState<View>('pending');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const res = await jobService.getJobs({ origin: 'ai-scraper', approvalStatus: 'all', limit: 500 });
-      setJobs(res.data);
-      setSelected([]);
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'Could not load');
-    } finally {
-      setLoading(false);
-    }
+  const load = () => {
+    setSelected([]);
+    return reload();
   };
 
-  useEffect(() => {
-    load();
-  }, []);
-
-  const act = async (work: () => Promise<{ message?: string }>) => {
+  /** Moves the jobs to their new tab at once, while the server saves. */
+  const act = async (work: () => Promise<{ message?: string }>, ids: string[], next: ApprovalStatus) => {
+    const undo = change((list) => list.map((j) => (ids.includes(j.id) ? { ...j, approvalStatus: next } : j)));
     try {
       const res = await work();
       setMessage(res.message || 'Done');
     } catch (e) {
+      undo();
       setMessage(e instanceof Error ? e.message : 'Failed');
     }
     await load();
@@ -62,11 +56,12 @@ export const AiInboxPage: React.FC = () => {
   const bulk = async (status: ApprovalStatus) => {
     const approve = status === 'approved';
     if (!(await confirmDialog({ title: `${approve ? 'Approve and publish' : 'Reject'} ${selected.length} job(s)?`, confirmText: approve ? 'Approve & publish' : 'Reject', tone: approve ? 'success' : 'danger' }))) return;
-    act(() => jobService.bulkUpdateApproval(selected, status));
+    act(() => jobService.bulkUpdateApproval(selected, status), selected, status);
   };
 
   const q = search.toLowerCase();
   const shown = jobs.filter((j) => inView(j, view) && (!q || `${j.title} ${j.organization}`.toLowerCase().includes(q)));
+  const { visible, more } = useMore(shown, `${view}|${q}`);
 
   return (
     <div className="space-y-4">
@@ -110,14 +105,14 @@ export const AiInboxPage: React.FC = () => {
       )}
 
       {loading ? (
-        <p className="text-xs text-slate-400 py-16 text-center">Loading…</p>
+        <CardListSkeleton rows={6} />
       ) : shown.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-2xl py-16 text-center text-xs text-slate-500">
-          Nothing here. In the AI scraping tool, open Jobs and choose “Send to Govt Portal”.
+          {error || 'Nothing here.'} In the AI scraping tool, open Jobs and choose “Send to Govt Portal”.
         </div>
       ) : (
         <div className="space-y-2">
-          {shown.map((j) => (
+          {visible.map((j) => (
             <article key={j.id} className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-start gap-3">
               {canPublish && (
                 <input type="checkbox" aria-label={`Select ${j.title}`} className="mt-1" checked={selected.includes(j.id)} onChange={() => setSelected((s) => (s.includes(j.id) ? s.filter((x) => x !== j.id) : [...s, j.id]))} />
@@ -143,20 +138,21 @@ export const AiInboxPage: React.FC = () => {
                 )}
                 <Link className={buttonClass.plain} to={`/jobs/${j.id}/edit`}>Review</Link>
                 {j.approvalStatus === 'draft' && !canPublish && (
-                  <button type="button" className={buttonClass.primary} onClick={() => act(() => jobService.submit(j.id))}>Submit</button>
+                  <button type="button" className={buttonClass.primary} onClick={() => act(() => jobService.submit(j.id), [j.id], 'pending')}>Submit</button>
                 )}
                 {canPublish && j.approvalStatus !== 'approved' && (
-                  <button type="button" disabled={Boolean(j.quality?.blocking.length)} className={buttonClass.success} onClick={() => act(() => jobService.updateApproval(j.id, 'approved'))}>Approve</button>
+                  <button type="button" disabled={Boolean(j.quality?.blocking.length)} className={buttonClass.success} onClick={() => act(() => jobService.updateApproval(j.id, 'approved'), [j.id], 'approved')}>Approve</button>
                 )}
                 {canPublish && (j.approvalStatus === 'pending' || j.approvalStatus === 'draft') && (
-                  <button type="button" className={buttonClass.danger} onClick={() => act(() => jobService.updateApproval(j.id, 'rejected', 'Rejected by admin'))}>Reject</button>
+                  <button type="button" className={buttonClass.danger} onClick={() => act(() => jobService.updateApproval(j.id, 'rejected', 'Rejected by admin'), [j.id], 'rejected')}>Reject</button>
                 )}
                 {canPublish && j.approvalStatus === 'approved' && (
-                  <button type="button" className={buttonClass.danger} onClick={() => act(() => jobService.updateApproval(j.id, 'draft'))}>Unpublish</button>
+                  <button type="button" className={buttonClass.danger} onClick={() => act(() => jobService.updateApproval(j.id, 'draft'), [j.id], 'draft')}>Unpublish</button>
                 )}
               </div>
             </article>
           ))}
+          {more}
         </div>
       )}
     </div>

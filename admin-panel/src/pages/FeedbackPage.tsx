@@ -1,32 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CheckCircle, MessageSquareText, RefreshCw, Star, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import { feedbackService, PageFeedback } from '../services/feedback.service';
-import { confirmDialog } from '../components/Dialogs';
+import { confirmDialog, notify } from '../components/Dialogs';
+import { useLive } from '../lib/use-live';
+import { CardListSkeleton } from '../components/skeletons';
 
 const SITE = 'https://govtcareeralerts.com';
 
 /** Visitor feedback and reviews sent from the "Was this page helpful?" box on every public page. */
 export const FeedbackPage: React.FC = () => {
-  const [items, setItems] = useState<PageFeedback[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, loading, reload: load, change } = useLive(() => feedbackService.list());
+  const items = useMemo(() => data || [], [data]);
   const [filter, setFilter] = useState<'all' | 'new' | 'negative'>('all');
   const [query, setQuery] = useState('');
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      const res = await feedbackService.list();
-      setItems(res.data || []);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-  }, []);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -44,13 +30,20 @@ export const FeedbackPage: React.FC = () => {
   const no = items.filter((f) => f.helpful === 'no').length;
 
   const markRead = async (f: PageFeedback) => {
-    await feedbackService.setStatus(f.id, f.status === 'new' ? 'read' : 'new');
-    setItems((all) => all.map((x) => (x.id === f.id ? { ...x, status: f.status === 'new' ? 'read' : 'new' } : x)));
+    const status = f.status === 'new' ? 'read' : 'new';
+    const undo = change((all) => all.map((x) => (x.id === f.id ? { ...x, status } : x)));
+    await feedbackService.setStatus(f.id, status).catch((e) => {
+      undo();
+      notify.error(e instanceof Error ? e.message : 'Could not save');
+    });
   };
   const remove = async (f: PageFeedback) => {
     if (!(await confirmDialog({ title: 'Delete this feedback permanently?', confirmText: 'Delete', tone: 'danger' }))) return;
-    await feedbackService.remove(f.id);
-    setItems((all) => all.filter((x) => x.id !== f.id));
+    const undo = change((all) => all.filter((x) => x.id !== f.id));
+    await feedbackService.remove(f.id).catch((e) => {
+      undo();
+      notify.error(e instanceof Error ? e.message : 'Could not delete');
+    });
   };
 
   const pill = (key: typeof filter, label: string) => (
@@ -106,7 +99,7 @@ export const FeedbackPage: React.FC = () => {
       </div>
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading…</p>
+        <CardListSkeleton />
       ) : shown.length === 0 ? (
         <p className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No feedback yet.</p>
       ) : (

@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { CardListSkeleton } from './skeletons';
+import { useMore } from '../lib/use-more';
 import { Check, ExternalLink, Loader2, Sparkles, X } from 'lucide-react';
 import { api } from '../services/api';
 import { jobService } from '../services/job.service';
@@ -43,6 +45,7 @@ export const AiUpdatesInbox: React.FC<{ jobs: JobNotification[]; canPublish: boo
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
+  /** A decided suggestion leaves the list at once; the fresh list follows. */
   const load = () =>
     api
       .get<AiUpdateSuggestion[]>('/admin/exam-update-inbox?status=pending')
@@ -80,7 +83,8 @@ export const AiUpdatesInbox: React.FC<{ jobs: JobNotification[]; canPublish: boo
         await api.patch(`/admin/exam-update-inbox/${s.id}`, { status: 'rejected' });
         setMessage({ ok: true, text: 'Rejected. Nothing changed on the website.' });
       }
-      await load();
+      setItems((list) => list?.filter((x) => x.id !== s.id) || null);
+      void load();
     } catch (e) {
       setMessage({ ok: false, text: e instanceof Error ? e.message : 'Could not save' });
     } finally {
@@ -88,8 +92,10 @@ export const AiUpdatesInbox: React.FC<{ jobs: JobNotification[]; canPublish: boo
     }
   };
 
+  const { visible, more } = useMore(items || [], '', 10);
+
   if (error) return <p className="text-xs text-rose-700">{error}</p>;
-  if (!items) return null;
+  if (!items) return <CardListSkeleton rows={2} />;
 
   return (
     <div className="bg-white rounded-2xl border border-violet-200 p-4 space-y-3">
@@ -115,7 +121,7 @@ export const AiUpdatesInbox: React.FC<{ jobs: JobNotification[]; canPublish: boo
               </tr>
             </thead>
             <tbody>
-              {items.map((s) => {
+              {visible.map((s) => {
                 const selected = choice[s.id] ?? s.jobId ?? '';
                 const others = jobs.filter((j) => !s.candidates.some((c) => c.id === j.id));
                 return (
@@ -161,6 +167,7 @@ export const AiUpdatesInbox: React.FC<{ jobs: JobNotification[]; canPublish: boo
               })}
             </tbody>
           </table>
+          {more}
         </div>
       )}
     </div>

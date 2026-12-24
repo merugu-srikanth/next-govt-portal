@@ -1,29 +1,42 @@
-import React from 'react';
+import React, { lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { SuperAdminRoute } from './routes/SuperAdminRoute';
 import { AdminLayout } from './layouts/AdminLayout';
 import { LoginPage } from './pages/LoginPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { ApprovalsPage } from './pages/ApprovalsPage';
-import { JobsPage } from './pages/JobsPage';
-import { JobEditorPage } from './pages/JobEditorPage';
-import { AiInboxPage } from './pages/AiInboxPage';
-import { MarketingPage } from './pages/MarketingPage';
-import { IntegrationsPage } from './pages/IntegrationsPage';
-import { StatesPage } from './pages/StatesPage';
-import { PagesSeoPage } from './pages/PagesSeoPage';
-import { BrandingThemePage } from './pages/BrandingThemePage';
-import { InquiriesPage } from './pages/InquiriesPage';
-import { FeedbackPage } from './pages/FeedbackPage';
-import { SubscribersPage } from './pages/SubscribersPage';
-import { UsersPage } from './pages/UsersPage';
-import { UpdatesPage } from './pages/UpdatesPage';
-import { ReportsPage } from './pages/ReportsPage';
 import { DialogHost } from './components/Dialogs';
 
+/** Each page is its own small file, so the panel opens without downloading all of them. */
+const loaders: Array<() => Promise<unknown>> = [];
+const page = (load: () => Promise<{ default: React.ComponentType }>) => {
+  loaders.push(load);
+  return lazy(load);
+};
+const DashboardPage = page(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const ApprovalsPage = page(() => import('./pages/ApprovalsPage').then((m) => ({ default: m.ApprovalsPage })));
+const JobsPage = page(() => import('./pages/JobsPage').then((m) => ({ default: m.JobsPage })));
+const JobEditorPage = page(() => import('./pages/JobEditorPage').then((m) => ({ default: m.JobEditorPage })));
+const AiInboxPage = page(() => import('./pages/AiInboxPage').then((m) => ({ default: m.AiInboxPage })));
+const MarketingPage = page(() => import('./pages/MarketingPage').then((m) => ({ default: m.MarketingPage })));
+const IntegrationsPage = page(() => import('./pages/IntegrationsPage').then((m) => ({ default: m.IntegrationsPage })));
+const StatesPage = page(() => import('./pages/StatesPage').then((m) => ({ default: m.StatesPage })));
+const PagesSeoPage = page(() => import('./pages/PagesSeoPage').then((m) => ({ default: m.PagesSeoPage })));
+const BrandingThemePage = page(() => import('./pages/BrandingThemePage').then((m) => ({ default: m.BrandingThemePage })));
+const InquiriesPage = page(() => import('./pages/InquiriesPage').then((m) => ({ default: m.InquiriesPage })));
+const FeedbackPage = page(() => import('./pages/FeedbackPage').then((m) => ({ default: m.FeedbackPage })));
+const SubscribersPage = page(() => import('./pages/SubscribersPage').then((m) => ({ default: m.SubscribersPage })));
+const UsersPage = page(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
+const UpdatesPage = page(() => import('./pages/UpdatesPage').then((m) => ({ default: m.UpdatesPage })));
+const ReportsPage = page(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
+
 export const App: React.FC = () => {
+  // Fetch the other pages quietly once this one is showing, so the next click opens at once
+  useEffect(() => {
+    const timer = window.setTimeout(() => loaders.forEach((load) => load().catch(() => {})), 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <BrowserRouter>
       <AuthProvider>

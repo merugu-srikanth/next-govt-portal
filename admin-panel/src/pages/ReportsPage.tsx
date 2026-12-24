@@ -19,6 +19,8 @@ import { jobService } from '../services/job.service';
 import type { JobReport } from '../types/report';
 import { CHART, DailyBars, DailyLine, Donut, HBars, KpiCard, Legend, Panel } from '../components/charts';
 import { SITE_URL } from '../config';
+import { useLive } from '../lib/use-live';
+import { ReportSkeleton } from '../components/skeletons';
 
 const ORIGIN_LABEL: Record<string, string> = { manual: 'Added by hand', bulk: 'Bulk upload', 'ai-scraper': 'AI scraper' };
 const fmt = (n: number) => n.toLocaleString('en-IN');
@@ -28,35 +30,25 @@ export const ReportsPage: React.FC = () => {
   const [department, setDepartment] = useState('');
   const [state, setState] = useState('');
   const [origin, setOrigin] = useState('');
-  const [report, setReport] = useState<JobReport | null>(null);
+  const { data, loading, refreshing, error, reload: load } = useLive(() => jobService.getReport({ days, department, state, origin }), [days, department, state, origin].join('|'));
+  // While another filter loads, the numbers on screen stay
+  const [report, setReport] = useState<JobReport | undefined>(data);
   const [lists, setLists] = useState<{ departments: string[]; states: string[] }>({ departments: [], states: [] });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [metric, setMetric] = useState<'jobs' | 'vacancies'>('jobs');
 
-  const load = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await jobService.getReport({ days, department, state, origin });
-      setReport(res.data);
-      // Keep the full choice lists from the unfiltered report
-      if (!department && !state && !origin) setLists({ departments: res.data.departments, states: res.data.states });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load the report');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    load();
+    if (!data) return;
+    setReport(data);
+    // Keep the full choice lists from the unfiltered report
+    if (!department && !state && !origin) setLists({ departments: data.departments, states: data.states });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [days, department, state, origin]);
+  }, [data]);
 
   const filtered = Boolean(department || state || origin);
   const r = report;
   const sumDaily = (key: 'added' | 'published') => (r ? r.daily.reduce((s, d) => s + d[key], 0) : 0);
+
+  if (loading && !r) return <ReportSkeleton />;
 
   return (
     <div className="space-y-5">
@@ -126,7 +118,7 @@ export const ReportsPage: React.FC = () => {
             title="Reload"
             className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer"
           >
-            <RefreshCw className={`w-4 h-4 text-slate-600 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 text-slate-600 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>

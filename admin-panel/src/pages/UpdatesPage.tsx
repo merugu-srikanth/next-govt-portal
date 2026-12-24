@@ -1,10 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Loader2, Pencil } from 'lucide-react';
+import { ExternalLink, Pencil } from 'lucide-react';
 import { jobService } from '../services/job.service';
 import { useAuth } from '../context/AuthContext';
 import { JobNotification, JobUpdates, UPDATE_KINDS, UpdateKind } from '../types';
 import { UpdatesEditor, statusChip } from '../components/UpdatesEditor';
+import { useLive } from '../lib/use-live';
+import { useMore } from '../lib/use-more';
+import { TablePageSkeleton } from '../components/skeletons';
 import { AiUpdatesInbox } from '../components/AiUpdatesInbox';
 import { buttonClass, inputClass } from '../components/form';
 import { SITE_URL } from '../config';
@@ -18,25 +21,15 @@ type Filter = 'all' | 'missing' | `${UpdateKind}:${'released' | 'not_released'}`
 export const UpdatesPage: React.FC = () => {
   const { user } = useAuth();
   const canPublish = user?.role === 'superadmin' || user?.role === 'admin';
-  const [jobs, setJobs] = useState<JobNotification[] | null>(null);
-  const [error, setError] = useState('');
+  const { data, error, reload: load } = useLive(() => jobService.getAllJobs({ approvalStatus: 'all', sortBy: 'latest' }));
+  // Jobs visitors can see: approved ones, and live ones with edits waiting for review
+  const jobs = useMemo(() => data?.filter((j) => j.approvalStatus === 'approved' || j.hasLiveVersion), [data]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState<JobUpdates>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-
-  const load = () =>
-    jobService
-      .getJobs({ approvalStatus: 'all', limit: 500, sortBy: 'latest' })
-      // Jobs visitors can see: approved ones, and live ones with edits waiting for review
-      .then((r) => setJobs(r.data.filter((j) => j.approvalStatus === 'approved' || j.hasLiveVersion)))
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load jobs'));
-
-  useEffect(() => {
-    load();
-  }, []);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -48,6 +41,7 @@ export const UpdatesPage: React.FC = () => {
       return j.updates?.[kind]?.status === status;
     });
   }, [jobs, query, filter]);
+  const { visible, more } = useMore(shown, `${filter}|${query}`);
 
   const open = (job: JobNotification) => {
     setOpenId(openId === job.id ? null : job.id);
@@ -114,7 +108,7 @@ export const UpdatesPage: React.FC = () => {
 
       {message && <div role="status" className={`p-3 rounded-xl text-xs font-semibold border ${message.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-700'}`}>{message.text}</div>}
       {error && <p className="text-xs text-rose-700">{error}</p>}
-      {!jobs && !error && <div className="flex justify-center py-10"><Loader2 className="w-5 h-5 animate-spin text-slate-400" /></div>}
+      {!jobs && !error && <TablePageSkeleton bare />}
 
       {jobs && (
         <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
@@ -129,7 +123,7 @@ export const UpdatesPage: React.FC = () => {
             </thead>
             <tbody>
               {shown.length === 0 && <tr><td colSpan={UPDATE_KINDS.length + 3} className="p-6 text-center text-slate-400">No jobs match.</td></tr>}
-              {shown.map((j) => (
+              {visible.map((j) => (
                 <React.Fragment key={j.id}>
                   <tr className="border-t border-slate-100 align-top">
                     <td className="p-3 max-w-[340px]">
@@ -162,6 +156,7 @@ export const UpdatesPage: React.FC = () => {
               ))}
             </tbody>
           </table>
+          {more}
         </div>
       )}
     </div>

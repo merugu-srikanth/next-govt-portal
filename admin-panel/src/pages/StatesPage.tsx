@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   MapPin,
   Plus,
@@ -18,14 +18,21 @@ import { ApprovalStatus, StateInfo } from '../types';
 import { BulkUploadModal } from '../components/BulkUploadModal';
 import { ExcelButton } from '../components/ExcelButton';
 import { exportStates } from '../lib/exports';
+import { useDebounced, useLive } from '../lib/use-live';
+import { TableRowsSkeleton } from '../components/skeletons';
+import { notify } from '../components/Dialogs';
 
 const REGIONS: StateInfo['region'][] = ['South', 'North', 'West', 'East', 'Central', 'North-East', 'UT'];
 
 export const StatesPage: React.FC = () => {
-  const [states, setStates] = useState<StateInfo[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [approvalFilter, setApprovalFilter] = useState<ApprovalStatus | 'all'>('all');
+  const query = useDebounced(search.trim());
+  const { data, loading, reload: fetchStates, change } = useLive(
+    () => stateService.getStates({ search: query || undefined, approvalStatus: approvalFilter }),
+    `${approvalFilter}|${query}`
+  );
+  const states = data || [];
   const [toast, setToast] = useState<string | null>(null);
 
   // Modal state
@@ -39,24 +46,18 @@ export const StatesPage: React.FC = () => {
     setTimeout(() => setToast(null), 3500);
   };
 
-  const fetchStates = async () => {
-    setLoading(true);
+  /** Shows the change at once, saves it, then loads the fresh list. */
+  const act = async (edit: (list: StateInfo[]) => StateInfo[], work: () => Promise<unknown>, done: string) => {
+    const undo = change(edit);
     try {
-      const res = await stateService.getStates({
-        search: search.trim() || undefined,
-        approvalStatus: approvalFilter
-      });
-      setStates(res.data || []);
+      await work();
+      showToast(done);
+      fetchStates();
     } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
+      undo();
+      notify.error(err instanceof Error ? err.message : 'Could not save');
     }
   };
-
-  useEffect(() => {
-    fetchStates();
-  }, [search, approvalFilter]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -190,11 +191,7 @@ export const StatesPage: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
-                    Loading states...
-                  </td>
-                </tr>
+                <TableRowsSkeleton cols={6} />
               ) : (
                 states.map((st) => (
                   <tr key={st.slug} className="hover:bg-slate-50/70">
@@ -241,11 +238,7 @@ export const StatesPage: React.FC = () => {
                         {st.approvalStatus !== 'approved' && (
                           <button
                             type="button"
-                            onClick={async () => {
-                              await stateService.updateApproval(st.slug, 'approved');
-                              showToast(`Approved ${st.name}`);
-                              fetchStates();
-                            }}
+                            onClick={() => act((l) => l.map((x) => (x.slug === st.slug ? { ...x, approvalStatus: 'approved' as const } : x)), () => stateService.updateApproval(st.slug, 'approved'), `Approved ${st.name}`)}
                             className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer inline-flex items-center gap-1"
                           >
                             <Check className="w-3 h-3" /> Approve
@@ -263,11 +256,7 @@ export const StatesPage: React.FC = () => {
                         </button>
                         <button
                           type="button"
-                          onClick={async () => {
-                            await stateService.deleteState(st.slug);
-                            showToast(`Deleted ${st.name}`);
-                            fetchStates();
-                          }}
+                          onClick={() => act((l) => l.filter((x) => x.slug !== st.slug), () => stateService.deleteState(st.slug), `Deleted ${st.name}`)}
                           className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

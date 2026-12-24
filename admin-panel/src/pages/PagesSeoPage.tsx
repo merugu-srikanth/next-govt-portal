@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   FileText,
   Plus,
@@ -15,11 +15,14 @@ import {
 import { cmsService } from '../services/cms.service';
 import { ApprovalStatus, CmsPageContent } from '../types';
 import { BulkUploadModal } from '../components/BulkUploadModal';
+import { useLive } from '../lib/use-live';
+import { CardGridSkeleton } from '../components/skeletons';
+import { notify } from '../components/Dialogs';
 
 export const PagesSeoPage: React.FC = () => {
-  const [pages, setPages] = useState<CmsPageContent[]>([]);
-  const [loading, setLoading] = useState(true);
   const [approvalFilter, setApprovalFilter] = useState<ApprovalStatus | 'all'>('all');
+  const { data, loading, reload: fetchPages, change } = useLive(() => cmsService.getPages(approvalFilter), approvalFilter);
+  const pages = data || [];
   const [editing, setEditing] = useState<Partial<CmsPageContent> | null>(null);
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -30,21 +33,18 @@ export const PagesSeoPage: React.FC = () => {
     setTimeout(() => setToast(null), 3500);
   };
 
-  const fetchPages = async () => {
-    setLoading(true);
+  /** Shows the change at once, saves it, then loads the fresh list. */
+  const act = async (edit: (list: CmsPageContent[]) => CmsPageContent[], work: () => Promise<unknown>, done: string) => {
+    const undo = change(edit);
     try {
-      const res = await cmsService.getPages(approvalFilter);
-      setPages(res.data || []);
+      await work();
+      showToast(done);
+      fetchPages();
     } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
+      undo();
+      notify.error(err instanceof Error ? err.message : 'Could not save');
     }
   };
-
-  useEffect(() => {
-    fetchPages();
-  }, [approvalFilter]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,7 +143,7 @@ export const PagesSeoPage: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {loading ? (
-          <div className="col-span-2 py-12 text-center text-xs text-slate-400">Loading pages...</div>
+          <CardGridSkeleton cards={6} />
         ) : (
           pages.map((page) => (
             <div
@@ -195,11 +195,7 @@ export const PagesSeoPage: React.FC = () => {
                   {page.approvalStatus !== 'approved' && (
                     <button
                       type="button"
-                      onClick={async () => {
-                        await cmsService.updateApproval(page.id, 'approved');
-                        showToast(`Approved & published /${page.slug}`);
-                        fetchPages();
-                      }}
+                      onClick={() => act((l) => l.map((x) => (x.id === page.id ? { ...x, approvalStatus: 'approved' as const } : x)), () => cmsService.updateApproval(page.id, 'approved'), `Approved & published /${page.slug}`)}
                       className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Check className="w-3 h-3" /> Approve
@@ -215,11 +211,7 @@ export const PagesSeoPage: React.FC = () => {
                   {page.pageType === 'custom' && (
                     <button
                       type="button"
-                      onClick={async () => {
-                        await cmsService.deletePage(page.id);
-                        showToast(`Deleted /${page.slug}`);
-                        fetchPages();
-                      }}
+                      onClick={() => act((l) => l.filter((x) => x.id !== page.id), () => cmsService.deletePage(page.id), `Deleted /${page.slug}`)}
                       className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

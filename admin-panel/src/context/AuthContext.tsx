@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AdminUser } from '../types';
+import { api } from '../services/api';
 import { authService } from '../services/auth.service';
 
 interface AuthContextType {
@@ -67,6 +68,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await authService.logout();
     } finally {
+      api.forget();
       setToken(null);
       setUser(null);
       setIsLoading(false);

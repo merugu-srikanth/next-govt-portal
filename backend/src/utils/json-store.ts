@@ -199,6 +199,28 @@ export class JsonStore {
     }
   }
 
+  private static shared = new Map<string, { version: string; value: readonly unknown[] }>();
+
+  /**
+   * The same list for every reader until the file is saved again, so it is parsed once and not on every request.
+   * READ ONLY: never change the list or its items. Code that edits uses read(), which gives its own copy.
+   */
+  public static readShared<T>(fileName: string, initializer: () => T[]): readonly T[] {
+    const version = () => {
+      if (this.db) return this.cache.get(fileName);
+      const file = path.join(DATA_DIR, fileName);
+      if (!fs.existsSync(file)) return undefined;
+      const { mtimeMs, size } = fs.statSync(file);
+      return `${mtimeMs}-${size}`;
+    };
+    const now = version();
+    const hit = this.shared.get(fileName);
+    if (hit && now !== undefined && hit.version === now) return hit.value as readonly T[];
+    const value = Object.freeze(this.read<T[]>(fileName, initializer));
+    this.shared.set(fileName, { version: version() ?? '', value });
+    return value;
+  }
+
   private static keepDailyCopy(filePath: string, fileName: string): void {
     if (!fs.existsSync(filePath)) return;
     const dir = path.join(DATA_DIR, 'backups', new Date().toISOString().slice(0, 10));
@@ -215,11 +237,13 @@ export class JsonStore {
   public static write<T>(fileName: string, data: T): void {
     if (this.PUBLIC_FILES.has(fileName)) this.contentVersion = Date.now();
     if (this.db) {
-      this.cache.set(fileName, JSON.stringify(data));
-      const snapshot = JSON.parse(JSON.stringify(data));
+      const json = JSON.stringify(data);
+      this.cache.set(fileName, json);
       this.queue = this.queue
-        .then(() => this.persist(fileName, snapshot))
+        .then(() => this.persist(fileName, JSON.parse(json)))
         .catch((e) => console.error(`[store] MongoDB save of ${fileName} failed (retried on next save):`, e));
+      // Cloudflare Workers have no disk for the backup copy below
+      if (this.assetStore) return;
     }
 
     try {

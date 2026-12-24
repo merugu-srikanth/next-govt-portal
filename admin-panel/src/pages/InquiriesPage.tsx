@@ -1,37 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { MessageSquare, CheckCircle, Clock, Mail, RefreshCw } from 'lucide-react';
 import { contactService } from '../services/contact.service';
-import { ContactMessage } from '../types';
 import { ExcelButton } from '../components/ExcelButton';
 import { exportInquiries } from '../lib/exports';
+import { notify } from '../components/Dialogs';
+import { useLive } from '../lib/use-live';
+import { CardListSkeleton } from '../components/skeletons';
 
 export const InquiriesPage: React.FC = () => {
-  const [inquiries, setInquiries] = useState<ContactMessage[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, loading, reload: fetchInquiries, change } = useLive(() => contactService.getInquiries());
+  const inquiries = data || [];
   const [filter, setFilter] = useState<'all' | 'pending' | 'resolved'>('all');
 
-  const fetchInquiries = async () => {
-    setLoading(true);
-    try {
-      const res = await contactService.getInquiries();
-      setInquiries(res.data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchInquiries();
-  }, []);
-
   const handleResolve = async (id: string) => {
+    const undo = change((all) => all.map((i) => (i.id === id ? { ...i, isResolved: true } : i)));
     try {
       await contactService.resolveInquiry(id);
       fetchInquiries();
     } catch (e) {
-      console.error(e);
+      undo();
+      notify.error(e instanceof Error ? e.message : 'Could not save');
     }
   };
 
@@ -102,10 +90,7 @@ export const InquiriesPage: React.FC = () => {
       {/* Messages List */}
       <div className="space-y-3">
         {loading ? (
-          <div className="py-16 text-center text-slate-400 bg-white rounded-3xl border border-slate-200/90">
-            <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            <p className="text-xs">Loading inquiries...</p>
-          </div>
+          <CardListSkeleton />
         ) : filteredInquiries.length > 0 ? (
           filteredInquiries.map((inq) => (
             <div

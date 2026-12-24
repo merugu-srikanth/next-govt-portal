@@ -43,6 +43,7 @@ adminRouter.delete('/users/:id', superOnly, AuthController.deleteUser);
 // ==========================================
 // 2. Admin Dashboard & Unified Approvals Queue
 // ==========================================
+adminRouter.get('/counts', AdminDashboardController.getCounts);
 adminRouter.get('/dashboard', AdminDashboardController.getDashboardStats);
 adminRouter.get('/approvals', ApprovalsController.getApprovalsQueue);
 adminRouter.post('/approvals/approve-all', superOnly, ApprovalsController.approveAllPending);

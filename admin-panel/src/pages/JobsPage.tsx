@@ -16,10 +16,11 @@ import {
   Clock,
   BellRing, Eye, Briefcase, Radio, FilePen, CalendarPlus, Rocket, Hourglass, Users, BarChart3, RotateCcw, Bot } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useDebounced, useLive } from '../lib/use-live';
+import { TableRowsSkeleton } from '../components/skeletons';
 import { KpiCard } from '../components/charts';
-import type { JobReport } from '../types/report';
 import { jobService } from '../services/job.service';
-import { ApprovalStatus, JobNotification, PaginationMeta } from '../types';
+import { ApprovalStatus, JobNotification } from '../types';
 import { integrationService } from '../services/integration.service';
 import { SITE_URL } from '../config';
 import { DeleteConfirmModal } from '../components/DeleteConfirmModal';
@@ -36,15 +37,7 @@ import { confirmDialog, promptDialog } from '../components/Dialogs';
 export const JobsPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const [departments, setDepartments] = useState<string[]>([]);
-
-  useEffect(() => {
-    integrationService.getMasters().then((r) => setDepartments(r.data.departments)).catch(() => {});
-  }, []);
-
-  const [jobs, setJobs] = useState<JobNotification[]>([]);
-  const [meta, setMeta] = useState<PaginationMeta | null>(null);
-  const [loading, setLoading] = useState(true);
+  const departments = useLive(() => integrationService.getMasters()).data?.departments || [];
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -58,16 +51,7 @@ export const JobsPage: React.FC = () => {
   const [program, setProgram] = useState(''); // '' = every type
   const [stateFilter, setStateFilter] = useState('');
   const [added, setAdded] = useState(''); // '' = any time
-  const [report, setReport] = useState<JobReport | null>(null);
-  const loadReport = () =>
-    jobService
-      .getReport({ days: 7 })
-      .then((r) => setReport(r.data))
-      .catch(() => {});
-  useEffect(() => {
-    loadReport();
-  }, []);
-  const [postCounts, setPostCounts] = useState<Array<{ vacancies: number; jobs: number }>>([]);
+  const { data: report, reload: loadReport } = useLive(() => jobService.getReport({ days: 7 }));
   const { user } = useAuth();
   const isSuper = user?.role === 'superadmin';
   const [bulkDeleting, setBulkDeleting] = useState(false);
@@ -86,8 +70,9 @@ export const JobsPage: React.FC = () => {
     if (searchParams.get('action') === 'new') navigate('/jobs/new', { replace: true });
   }, [searchParams, navigate]);
 
+  const search = useDebounced(searchQuery.trim());
   const baseFilters = () => ({
-    query: searchQuery.trim() || undefined,
+    query: search || undefined,
     department: department === 'All Departments' ? undefined : department,
     status: status === 'All' ? undefined : status,
     approvalStatus: approvalFilter,
@@ -110,38 +95,40 @@ export const JobsPage: React.FC = () => {
   };
 
   // Choices for the Posts dropdown: only the numbers the current list really has
-  useEffect(() => {
-    jobService
-      .getVacancyCounts(baseFilters())
-      .then((r) => setPostCounts(r.data || []))
-      .catch(() => setPostCounts([]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery, department, status, approvalFilter, currentPage, origin, program, stateFilter, added]);
+  const { data: postCountData, reload: loadPostCounts } = useLive(() => jobService.getVacancyCounts(baseFilters()), JSON.stringify(baseFilters()));
+  const postCounts = postCountData || [];
 
-  const fetchJobs = async () => {
-    setLoading(true);
-    try {
-      const res = await jobService.getJobs({
-        ...baseFilters(),
-        vacancies: posts === '' ? undefined : Number(posts),
-        sortBy: sortBy || undefined,
-        page: currentPage,
-        limit: 12
-      });
-      setJobs(res.data);
-      if (res.meta) setMeta(res.meta);
-      setSelectedIds([]);
-      loadReport();
-    } catch (err) {
-      console.error('Failed to load jobs', err);
-    } finally {
-      setLoading(false);
-    }
+  const listFilters = {
+    ...baseFilters(),
+    vacancies: posts === '' ? undefined : Number(posts),
+    sortBy: sortBy || undefined,
+    page: currentPage,
+    limit: 12
+  };
+  const listKey = JSON.stringify(listFilters);
+  const { data: jobData, meta, loading, refreshing, error: loadError, reload: loadJobs, change } = useLive(() => jobService.getJobs(listFilters), listKey);
+  const jobs = jobData || [];
+  useEffect(() => setSelectedIds([]), [listKey]);
+
+  /** Fresh list and numbers in the background; what is on screen stays until they arrive. */
+  const fetchJobs = () => {
+    setSelectedIds([]);
+    void loadJobs();
+    void loadReport();
+    void loadPostCounts();
   };
 
-  useEffect(() => {
-    fetchJobs();
-  }, [searchQuery, department, status, approvalFilter, currentPage, posts, sortBy, origin, program, stateFilter, added]);
+  /** Shows the result of an action at once: new badge, or the row leaves a tab it no longer belongs to. */
+  const showStatus = (ids: string[], next: ApprovalStatus) => {
+    const stays = approvalFilter === 'all' || approvalFilter === next;
+    const gone = stays ? 0 : jobs.filter((j) => ids.includes(j.id)).length;
+    return change(
+      (list) => (stays ? list.map((j) => (ids.includes(j.id) ? { ...j, approvalStatus: next, scheduledAt: undefined } : j)) : list.filter((j) => !ids.includes(j.id))),
+      (m) => ({ ...m, totalItems: Math.max(0, m.totalItems - gone) })
+    );
+  };
+  const showDeleted = (ids: string[]) =>
+    change((list) => list.filter((j) => !ids.includes(j.id)), (m) => ({ ...m, totalItems: Math.max(0, m.totalItems - ids.length) }));
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -151,11 +138,13 @@ export const JobsPage: React.FC = () => {
   const handleEdit = (job: JobNotification) => navigate(`/jobs/${job.id}/edit`);
 
   const handleApproval = async (id: string, nextStatus: ApprovalStatus) => {
+    const undo = showStatus([id], nextStatus);
     try {
       await jobService.updateApproval(id, nextStatus);
       showToast(`Job ${nextStatus} successfully`);
       fetchJobs();
     } catch (err) {
+      undo();
       showToast(err instanceof Error ? err.message : 'Failed');
     }
   };
@@ -163,12 +152,14 @@ export const JobsPage: React.FC = () => {
   const handleBulkApproval = async (nextStatus: ApprovalStatus) => {
     if (selectedIds.length === 0) return;
     if (selectedIds.length > jobs.length && !(await confirmDialog({ title: `${nextStatus === 'approved' ? 'Approve' : 'Reject'} all ${selectedIds.length} selected jobs?`, message: 'This includes jobs on other pages.', confirmText: nextStatus === 'approved' ? 'Approve all' : 'Reject all', tone: nextStatus === 'approved' ? 'success' : 'danger' }))) return;
+    const undo = showStatus(selectedIds, nextStatus);
     try {
       const res = await jobService.bulkUpdateApproval(selectedIds, nextStatus);
       showToast(res.message || 'Done');
       fetchJobs();
     } catch (err) {
-      console.error(err);
+      undo();
+      showToast(err instanceof Error ? err.message : 'Failed');
     }
   };
 
@@ -177,12 +168,14 @@ export const JobsPage: React.FC = () => {
     const typed = await promptDialog({ title: `Permanently delete ${selectedIds.length} selected job(s)?`, message: 'This cannot be undone. Live jobs disappear from the website. Type DELETE to confirm.', match: 'DELETE', confirmText: 'Delete', tone: 'danger' });
     if (typed?.trim().toUpperCase() !== 'DELETE') return;
     setBulkDeleting(true);
+    const undo = showDeleted(selectedIds);
     try {
       const res = await jobService.bulkDeleteJobs(selectedIds);
       showToast(res.message || `Deleted ${res.data?.count ?? 0} jobs`);
       setSelectedIds([]);
       fetchJobs();
     } catch (err) {
+      undo();
       showToast(err instanceof Error ? err.message : 'Delete failed');
     } finally {
       setBulkDeleting(false);
@@ -206,9 +199,10 @@ export const JobsPage: React.FC = () => {
       await jobService.deleteJob(jobToDelete.id);
       showToast(`Deleted ${jobToDelete.title}`);
       setJobToDelete(null);
+      showDeleted([jobToDelete.id]);
       fetchJobs();
     } catch (e) {
-      console.error(e);
+      showToast(e instanceof Error ? e.message : 'Delete failed');
     } finally {
       setDeleteLoading(false);
     }
@@ -694,14 +688,9 @@ export const JobsPage: React.FC = () => {
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className={`divide-y divide-slate-100 transition-opacity ${refreshing && !loading ? 'opacity-90' : ''}`}>
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
-                    <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                    <span>Loading recruitments...</span>
-                  </td>
-                </tr>
+                <TableRowsSkeleton cols={7} checkbox />
               ) : jobs.length > 0 ? (
                 jobs.map((job) => (
                   <tr key={job.id} className="hover:bg-slate-50/70 transition">
@@ -804,7 +793,7 @@ export const JobsPage: React.FC = () => {
               ) : (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-400">
-                    No recruitments match your filters.
+                    {loadError || 'No recruitments match your filters.'}
                   </td>
                 </tr>
               )}

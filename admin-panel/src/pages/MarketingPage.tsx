@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { integrationService } from '../services/integration.service';
 import { MarketingSettings } from '../types';
 import { Card, Field, Grid, buttonClass, inputClass } from '../components/form';
+import { FormSkeleton } from '../components/skeletons';
 
 export const MarketingPage: React.FC = () => {
   const [m, setM] = useState<MarketingSettings | null>(null);
@@ -12,7 +13,7 @@ export const MarketingPage: React.FC = () => {
     integrationService.getMarketing().then((r) => setM(r.data)).catch((e) => setMessage({ ok: false, text: e.message }));
   }, []);
 
-  if (!m) return <p className="text-xs text-slate-500 py-20 text-center">{message?.text || 'Loading…'}</p>;
+  if (!m) return message ? <p className="text-xs text-slate-500 py-20 text-center">{message.text}</p> : <FormSkeleton />;
 
   const input = (group: keyof MarketingSettings, key: string, label: string, placeholder = '', type = 'text') => (
     <Field label={label}>

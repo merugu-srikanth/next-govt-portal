@@ -1,6 +1,6 @@
 import { searchJobs } from '../utils/job-search';
 import { IngestMeta, JobNotification, JobQueryFilters, JobUpdates, PossibleDuplicate, SourceEvent, UPDATE_KINDS, UpdateStatus } from '../types/job.types';
-import { compareJobs, duplicateKeys, findPossibleDuplicates, normUrl } from '../services/duplicate.service';
+import { compareJobs, duplicateKeys, findPossibleDuplicates, normUrl, storedKeys } from '../services/duplicate.service';
 import { AutomationModel } from './automation.model';
 import { cleanHtml, cleanText, cleanUrl } from '../utils/sanitize';
 import { isPastDate, toIsoDate, todayIST } from '../utils/dates';
@@ -80,7 +80,7 @@ function withEffectiveStatus(job: JobNotification): JobNotification {
 }
 
 /** What visitors see: the approved job, or the last approved version of an edited one. */
-function publicVersions(jobs: JobNotification[]): JobNotification[] {
+function publicVersions(jobs: readonly JobNotification[]): JobNotification[] {
   return jobs
     .map((j) => (j.approvalStatus === 'approved' ? j : j.publishedSnapshot))
     .filter((j): j is JobNotification => Boolean(j) && isPublishable(j as JobNotification));
@@ -412,6 +412,22 @@ export class JobModel {
     });
   }
 
+  private static tidied: readonly JobNotification[] | null = null;
+
+  /** Every job, for reading only: one list shared by all requests until something is saved. */
+  private static sharedJobs(): readonly JobNotification[] {
+    const load = () => JsonStore.readShared<JobNotification>(JOBS_FILE, () => this.readJobs());
+    let jobs = load();
+    if (jobs !== this.tidied) {
+      if (jobs.some((j) => isWeakSlug(j.slug) && !hasPublicAddress(j))) {
+        this.loadJobs(); // gives those slugs a proper address and saves
+        jobs = load();
+      }
+      this.tidied = jobs;
+    }
+    return jobs;
+  }
+
   private static saveJobs(jobs: JobNotification[]): void {
     JsonStore.write(JOBS_FILE, jobs);
   }
@@ -430,14 +446,14 @@ export class JobModel {
 
   /** Every job (all approval states) with its effective Open/Upcoming/Closed status, for reports. */
   public static allWithStatus(): JobNotification[] {
-    return this.loadJobs().map(withEffectiveStatus);
+    return this.sharedJobs().map(withEffectiveStatus);
   }
 
   public static async find(filters: JobQueryFilters = {}): Promise<{
     jobs: JobNotification[];
     meta: PaginationMeta;
   }> {
-    const all = this.loadJobs();
+    const all = this.sharedJobs();
     let result = (filters.onlyApproved ? publicVersions(all) : all).map(withEffectiveStatus);
 
     if (filters.origin) {
@@ -580,7 +596,7 @@ export class JobModel {
     identifier: string,
     onlyApproved = false
   ): Promise<JobNotification | null> {
-    const jobs = this.loadJobs();
+    const jobs = this.sharedJobs();
     const norm = identifier.toLowerCase().trim();
     const job = (onlyApproved ? publicVersions(jobs) : jobs).find(
       (j) => j.id === identifier || j.slug.toLowerCase() === norm
@@ -700,6 +716,21 @@ export class JobModel {
     confirmDuplicate = false
   ): Promise<JobNotification | null> {
     const jobs = this.loadJobs();
+    const updated = this.applyApproval(jobs, id, status, adminEmail, rejectionReason, confirmDuplicate);
+    if (!updated) return null;
+    this.saveJobs(jobs);
+    return { ...updated };
+  }
+
+  /** Changes the approval inside `jobs` without saving. */
+  private static applyApproval(
+    jobs: JobNotification[],
+    id: string,
+    status: ApprovalStatus,
+    adminEmail: string,
+    rejectionReason?: string,
+    confirmDuplicate = false
+  ): JobNotification | null {
     const index = jobs.findIndex((j) => j.id === id || j.slug === id);
     if (index === -1) return null;
 
@@ -733,8 +764,7 @@ export class JobModel {
       sourceHistory: current.ingest ? withHistory(current, { event, by: adminEmail }) : current.sourceHistory
     };
     jobs[index] = updated;
-    this.saveJobs(jobs);
-    return { ...updated };
+    return updated;
   }
 
   /** Publish a pending job by itself at a later time. The same checks as "Publish now" run now and again at that time. */
@@ -779,14 +809,14 @@ export class JobModel {
 
   /** Time (ms) of the earliest scheduled job, or null. */
   public static nextScheduledAt(): number | null {
-    const times = this.readJobs().filter(isScheduled).map((j) => new Date(j.scheduledAt as string).getTime());
+    const times = this.sharedJobs().filter(isScheduled).map((j) => new Date(j.scheduledAt as string).getTime());
     return times.length ? Math.min(...times) : null;
   }
 
   /** Publishes every scheduled job whose time has come. A job that no longer passes the checks stays pending with the reason. */
   public static async publishDue(now = Date.now()): Promise<{ published: string[]; failed: string[] }> {
     const out = { published: [] as string[], failed: [] as string[] };
-    const due = this.loadJobs().filter((j) => isScheduled(j) && new Date(j.scheduledAt as string).getTime() <= now);
+    const due = this.sharedJobs().filter((j) => isScheduled(j) && new Date(j.scheduledAt as string).getTime() <= now);
     for (const job of due) {
       try {
         if (lastDateOver(job, now)) throw new PublishBlockedError(job.title, ['The last date to apply has passed']);
@@ -815,22 +845,25 @@ export class JobModel {
     rejectionReason?: string
   ): Promise<BulkApprovalResult> {
     const out: BulkApprovalResult = { count: 0, skipped: [] };
+    // One load and one save for the whole selection
+    const jobs = this.loadJobs();
     for (const id of ids) {
       try {
         // "Approve all / selected" must not publish a scheduled job early; open the job to publish it now
-        const waiting = status === 'approved' ? this.readJobs().find((j) => (j.id === id || j.slug === id) && isScheduled(j)) : undefined;
+        const waiting = status === 'approved' ? jobs.find((j) => (j.id === id || j.slug === id) && isScheduled(j)) : undefined;
         if (waiting) {
           out.skipped.push({ id, title: waiting.title, reason: 'scheduled for later' });
           continue;
         }
-        if (await this.setApproval(id, status, adminEmail, rejectionReason)) out.count++;
+        if (this.applyApproval(jobs, id, status, adminEmail, rejectionReason)) out.count++;
       } catch (error) {
-        const title = this.loadJobs().find((j) => j.id === id || j.slug === id)?.title || id;
+        const title = jobs.find((j) => j.id === id || j.slug === id)?.title || id;
         if (error instanceof PublishBlockedError) out.skipped.push({ id, title, reason: error.issues.join('; ') });
         else if (error instanceof PossibleDuplicateError) out.skipped.push({ id, title, reason: 'possible duplicate, approve it individually' });
         else throw error;
       }
     }
+    if (out.count) this.saveJobs(jobs);
     return out;
   }
 
@@ -843,8 +876,8 @@ export class JobModel {
     source: string,
     records: { externalId: string; data: Partial<JobNotification>; urls: string[] }[]
   ): { externalId: string; state: 'new' | 'in_portal' | 'duplicate' | 'deleted'; approvalStatus?: string; reviewed?: boolean; title?: string }[] {
-    const jobs = this.loadJobs();
-    const keyed = jobs.map((j) => ({ j, keys: duplicateKeys(j), source: normUrl(j.ingest?.sourceUrl) }));
+    const jobs = this.sharedJobs();
+    const keyed = jobs.map((j) => ({ j, keys: storedKeys(j), source: normUrl(j.ingest?.sourceUrl) }));
     return records.map(({ externalId, data, urls }) => {
       const own = jobs.find((j) => j.ingest?.externalId === externalId && j.ingest.source === source);
       if (own)
@@ -1039,7 +1072,7 @@ export class JobModel {
   }
 
   public static async getTaxonomies(onlyApproved = true) {
-    const allJobs = this.loadJobs();
+    const allJobs = this.sharedJobs();
     const jobs = (onlyApproved ? publicVersions(allJobs) : allJobs).map(withEffectiveStatus);
 
     const deptMap = new Map<string, number>();

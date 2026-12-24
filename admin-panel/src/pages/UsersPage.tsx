@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Users, ShieldCheck, Clock, Plus, Pencil, Trash2, Ban, CheckCircle2, X, Lock } from 'lucide-react';
 import { authService } from '../services/auth.service';
 import { useAuth } from '../context/AuthContext';
 import { AdminUser } from '../types';
 import { confirmDialog } from '../components/Dialogs';
+import { useLive } from '../lib/use-live';
+import { CardGridSkeleton } from '../components/skeletons';
 
 type Role = AdminUser['role'];
 
@@ -28,28 +30,12 @@ const EMPTY: FormState = { name: '', email: '', role: 'editor', password: '' };
 
 export const UsersPage: React.FC = () => {
   const { user: me } = useAuth();
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, loading, error: loadError, reload: load } = useLive(() => authService.getUsers());
+  const users = data || [];
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await authService.getUsers();
-      setUsers(res.data);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const flash = (msg: string) => {
     setNotice(msg);
@@ -130,15 +116,12 @@ export const UsersPage: React.FC = () => {
       </div>
 
       {notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800">{notice}</div>}
-      {error && !form && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700">{error}</div>}
+      {(error || loadError) && !form && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700">{error || loadError}</div>}
 
       {/* Admin Users Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {loading ? (
-          <div className="col-span-2 py-16 text-center text-slate-400 bg-white rounded-3xl border border-slate-200">
-            <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            <p className="text-xs">Loading admin team...</p>
-          </div>
+          <CardGridSkeleton cards={4} />
         ) : (
           users.map((u) => (
             <div

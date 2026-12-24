@@ -57,6 +57,15 @@ export const jobService = {
     return api.get<JobNotification[]>(endpoint);
   },
 
+  /** Every matching job. The API sends at most 500 at a time. */
+  async getAllJobs(params: JobFilterParams = {}): Promise<ApiResponse<JobNotification[]>> {
+    const first = await this.getJobs({ ...params, page: 1, limit: 500 });
+    const rest = await Promise.all(
+      Array.from({ length: Math.max(0, (first.meta?.totalPages || 1) - 1) }, (_, i) => this.getJobs({ ...params, page: i + 2, limit: 500 }))
+    );
+    return { ...first, data: [first, ...rest].flatMap((r) => r.data) };
+  },
+
   async getJobById(id: string): Promise<ApiResponse<JobNotification>> {
     return api.get<JobNotification>(`/admin/jobs/${id}`);
   },

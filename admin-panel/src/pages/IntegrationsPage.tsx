@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FormSkeleton } from '../components/skeletons';
 import { integrationService } from '../services/integration.service';
 import { AutomationSettings, Masters } from '../types';
 import { Card, Field, Grid, LinesInput, buttonClass, inputClass } from '../components/form';
@@ -31,7 +32,7 @@ export const IntegrationsPage: React.FC = () => {
     }
   };
 
-  if (!settings || !masters) return <p className="text-xs text-slate-500 py-20 text-center">{message || 'Loading…'}</p>;
+  if (!settings || !masters) return message ? <p className="text-xs text-slate-500 py-20 text-center">{message}</p> : <FormSkeleton />;
 
   return (
     <div className="space-y-4 max-w-4xl">

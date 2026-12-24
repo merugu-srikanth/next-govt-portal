@@ -6,17 +6,61 @@ import { ContactModel } from '../models/contact.model';
 import { SubscriptionModel } from '../models/subscription.model';
 import { CmsPageModel } from '../models/cms-page.model';
 import { SiteSettingsModel } from '../models/site-settings.model';
+import { FeedbackModel } from '../models/feedback.model';
+import { ExamUpdateInboxModel } from '../models/exam-update-inbox.model';
+import { UserModel } from '../models/user.model';
 import { ApiResponseView } from '../views/api-response.view';
 import { JobView } from '../views/job.view';
 
 export class AdminDashboardController {
+  /** GET /admin/counts: the small numbers beside the sidebar links. */
+  public static async getCounts(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const jobs = JobModel.allWithStatus();
+      const approval = (j: (typeof jobs)[number]) => j.approvalStatus || 'approved';
+      const [states, pendingStates, pages, pendingPages, settings, inquiries, feedback, subscribers] = await Promise.all([
+        StateModel.find({}),
+        StateModel.find({ approvalStatus: 'pending' }),
+        CmsPageModel.findAll(),
+        CmsPageModel.findAll('pending'),
+        SiteSettingsModel.getAdminState(),
+        ContactModel.find(),
+        FeedbackModel.list(),
+        SubscriptionModel.find()
+      ]);
+      const pendingJobs = jobs.filter((j) => approval(j) === 'pending');
+      const rated = feedback.filter((f) => f.rating);
+      ApiResponseView.success(res, {
+        jobs: jobs.length,
+        liveJobs: jobs.filter((j) => approval(j) === 'approved').length,
+        draftJobs: jobs.filter((j) => approval(j) === 'draft').length,
+        review: pendingJobs.length + pendingStates.length + pendingPages.length + (settings.approvalStatus === 'pending' && settings.pending ? 1 : 0),
+        aiPending: pendingJobs.filter((j) => j.origin === 'ai-scraper').length,
+        examUpdates: ExamUpdateInboxModel.countPending(),
+        states: states.length,
+        pages: pages.length,
+        inquiries: inquiries.length,
+        openInquiries: inquiries.filter((i) => !i.isResolved).length,
+        feedback: feedback.length,
+        newFeedback: feedback.filter((f) => f.status === 'new').length,
+        ratings: rated.length,
+        averageRating: rated.length ? Math.round((rated.reduce((s, f) => s + (f.rating || 0), 0) / rated.length) * 10) / 10 : null,
+        ...(req.user?.role === 'superadmin'
+          ? { subscribers: subscribers.length, team: (await UserModel.findAll()).length }
+          : {})
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   public static async getDashboardStats(
     _req: AuthenticatedRequest,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
-      const { jobs } = await JobModel.find({ limit: 500 });
+      const { jobs } = await JobModel.find({ limit: 5000 });
       const taxonomies = await JobModel.getTaxonomies(false);
       const statesStats = await StateModel.getStatistics(false);
       const inquiries = await ContactModel.find();

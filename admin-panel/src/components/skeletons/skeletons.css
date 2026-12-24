@@ -1,0 +1,12 @@
+.sk-bone {
+  background: linear-gradient(90deg, #e8edf4 25%, #f6f8fb 45%, #e8edf4 65%);
+  background-size: 300% 100%;
+  animation: sk-slide 1.3s linear infinite;
+}
+@keyframes sk-slide {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-bone { animation: none; }
+}

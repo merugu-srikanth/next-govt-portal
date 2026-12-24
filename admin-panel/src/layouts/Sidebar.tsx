@@ -21,8 +21,7 @@ import {
   CalendarCheck, BarChart3, Pencil, Check, X } from 'lucide-react';
 import { API_URL, SITE_URL } from '../config';
 import { useAuth } from '../context/AuthContext';
-import { cmsService } from '../services/cms.service';
-import { api } from '../services/api';
+import { api, CHANGED_EVENT } from '../services/api';
 
 type AdminUi = { sidebarTitle: string; sidebarSubtitle: string };
 const UI_DEFAULTS: AdminUi = { sidebarTitle: 'Govt Career Alerts', sidebarSubtitle: 'Control & Verification Console' };
@@ -35,12 +34,21 @@ const cachedUi = (): AdminUi => {
   }
 };
 
+/** Answer of GET /admin/counts. subscribers and team are sent to the super admin only. */
+type Counts = {
+  jobs: number; liveJobs: number; draftJobs: number; review: number; aiPending: number; examUpdates: number;
+  states: number; pages: number; inquiries: number; openInquiries: number; feedback: number; newFeedback: number;
+  ratings: number; averageRating: number | null; subscribers?: number; team?: number;
+};
+/** todo = waiting for you (yellow); total = how many there are (grey). */
+type NavItem = { to: string; label: string; icon: React.ElementType; todo?: number; total?: number; note?: string; hint?: string };
+
 const SUPERADMIN_PATHS = ['/branding', '/subscribers', '/users', '/marketing', '/integrations'];
 
 export const Sidebar: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [pendingCount, setPendingCount] = useState<number>(0);
+  const [counts, setCounts] = useState<Counts | null>(null);
   // Sidebar name: admin panel only (the public site never reads it)
   const [ui, setUi] = useState<AdminUi>(cachedUi);
   const [editing, setEditing] = useState(false);
@@ -77,12 +85,24 @@ export const Sidebar: React.FC = () => {
   };
 
   useEffect(() => {
-    cmsService
-      .getApprovalsQueue()
-      .then((res) => {
-        setPendingCount(res.data?.counts?.totalPending || 0);
-      })
-      .catch(() => {});
+    let timer = 0;
+    const load = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        api.get<Counts>('/admin/counts').then((res) => setCounts(res.data)).catch(() => {});
+      }, 50);
+    };
+    const onFocus = () => document.visibilityState === 'visible' && load();
+    load();
+    window.addEventListener(CHANGED_EVENT, load);
+    document.addEventListener('visibilitychange', onFocus);
+    const every = window.setInterval(onFocus, 120_000);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(every);
+      window.removeEventListener(CHANGED_EVENT, load);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -90,23 +110,24 @@ export const Sidebar: React.FC = () => {
     navigate('/login');
   };
 
-  const navGroups = [
+  const c = counts;
+  const navGroups: Array<{ title: string; items: NavItem[] }> = [
     {
       title: 'Overview',
       items: [
         { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
         { to: '/reports', label: 'Reports', icon: BarChart3 },
-        { to: '/approvals', label: 'Review Queue', icon: CheckSquare, badge: pendingCount }
+        { to: '/approvals', label: 'Review Queue', icon: CheckSquare, todo: c?.review, total: c?.review, hint: 'Waiting for review' }
       ]
     },
     {
       title: 'Content',
       items: [
-        { to: '/jobs', label: 'Jobs', icon: Briefcase },
-        { to: '/ai-inbox', label: 'AI Inbox', icon: Bot },
-        { to: '/updates', label: 'Exam Updates', icon: CalendarCheck },
-        { to: '/states', label: 'States & PSCs', icon: MapPin },
-        { to: '/pages', label: 'Pages & Page SEO', icon: FileText }
+        { to: '/jobs', label: 'Jobs', icon: Briefcase, total: c?.jobs, hint: c ? `${c.liveJobs} live, ${c.draftJobs} drafts, ${c.jobs} in all` : undefined },
+        { to: '/ai-inbox', label: 'AI Inbox', icon: Bot, todo: c?.aiPending, total: c?.aiPending, hint: 'AI jobs waiting for review' },
+        { to: '/updates', label: 'Exam Updates', icon: CalendarCheck, todo: c?.examUpdates, total: c?.examUpdates, hint: 'AI suggestions waiting' },
+        { to: '/states', label: 'States & PSCs', icon: MapPin, total: c?.states },
+        { to: '/pages', label: 'Pages & Page SEO', icon: FileText, total: c?.pages }
       ]
     },
     {
@@ -119,16 +140,16 @@ export const Sidebar: React.FC = () => {
     {
       title: 'Audience',
       items: [
-        { to: '/inquiries', label: 'Inquiries', icon: MessageSquare },
-        { to: '/feedback', label: 'Page Feedback', icon: MessageSquareText },
-        { to: '/subscribers', label: 'Subscribers', icon: BellRing }
+        { to: '/inquiries', label: 'Inquiries', icon: MessageSquare, todo: c?.openInquiries, total: c?.inquiries, hint: c ? `${c.openInquiries} open of ${c.inquiries}` : undefined },
+        { to: '/feedback', label: 'Page Feedback', icon: MessageSquareText, todo: c?.newFeedback, total: c?.feedback, note: c?.averageRating ? `★ ${c.averageRating}` : undefined, hint: c ? `${c.newFeedback} new of ${c.feedback}, ${c.ratings} ratings` : undefined },
+        { to: '/subscribers', label: 'Subscribers', icon: BellRing, total: c?.subscribers }
       ]
     },
     {
       title: 'Settings',
       items: [
         { to: '/integrations', label: 'AI Source & Categories', icon: Plug },
-        { to: '/users', label: 'Team', icon: Users }
+        { to: '/users', label: 'Team', icon: Users, total: c?.team }
       ]
     }
   ];
@@ -210,12 +231,13 @@ export const Sidebar: React.FC = () => {
           return (
             <div key={group.title} className="space-y-1 pb-2">
               <div className="px-3 pt-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{group.title}</div>
-              {items.map((item: { to: string; label: string; icon: React.ElementType; badge?: number }) => {
+              {items.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
               key={item.to}
               to={item.to}
+              title={item.hint}
               className={({ isActive }) =>
                 `flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 group ${
                   isActive
@@ -228,13 +250,16 @@ export const Sidebar: React.FC = () => {
                 <Icon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
                 <span className="truncate">{item.label}</span>
               </div>
-              {item.badge !== undefined && item.badge > 0 ? (
-                <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-900 font-black text-[10px] leading-none">
-                  {item.badge}
-                </span>
-              ) : (
-                <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-              )}
+              <span className="flex items-center gap-1.5 shrink-0 tabular-nums text-[10px] leading-none">
+                {item.note && <span className="font-bold text-amber-300">{item.note}</span>}
+                {item.todo ? (
+                  <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-900 font-black">{item.todo.toLocaleString('en-IN')}</span>
+                ) : item.total !== undefined ? (
+                  <span className="px-1.5 py-0.5 rounded-full bg-white/10 text-slate-200 font-bold">{item.total.toLocaleString('en-IN')}</span>
+                ) : (
+                  <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                )}
+              </span>
             </NavLink>
           );
         })}

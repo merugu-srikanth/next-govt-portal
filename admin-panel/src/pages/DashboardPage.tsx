@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   Briefcase,
@@ -14,49 +14,31 @@ import {
 } from 'lucide-react';
 import { dashboardService } from '../services/dashboard.service';
 import { contactService } from '../services/contact.service';
-import { DashboardStats } from '../types';
 import { StatCard } from '../components/StatCard';
 import { SITE_URL } from '../config';
+import { notify } from '../components/Dialogs';
+import { useLive } from '../lib/use-live';
+import { DashboardSkeleton } from '../components/skeletons';
 
 export const DashboardPage: React.FC = () => {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchStats = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await dashboardService.getStats();
-      setStats(res.data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load dashboard data');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchStats();
-  }, []);
+  const { data: stats, loading, error, reload: fetchStats, change } = useLive(() => dashboardService.getStats());
 
   const handleResolveInquiry = async (id: string) => {
+    const undo = change((d) => ({
+      ...d,
+      summary: { ...d.summary, pendingInquiries: Math.max(0, d.summary.pendingInquiries - 1) },
+      recentInquiries: d.recentInquiries.map((i) => (i.id === id ? { ...i, isResolved: true } : i))
+    }));
     try {
       await contactService.resolveInquiry(id);
       fetchStats();
     } catch (e) {
-      console.error(e);
+      undo();
+      notify.error(e instanceof Error ? e.message : 'Could not save');
     }
   };
 
-  if (loading && !stats) {
-    return (
-      <div className="py-24 flex flex-col items-center justify-center space-y-3">
-        <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs font-semibold text-slate-500">Loading admin metrics...</p>
-      </div>
-    );
-  }
+  if (loading) return <DashboardSkeleton />;
 
   if (error && !stats) {
     return (

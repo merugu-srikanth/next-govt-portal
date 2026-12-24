@@ -91,6 +91,41 @@ export function duplicateKeys(job: Partial<JobNotification>): Keys {
   };
 }
 
+const keyCache = new WeakMap<object, Keys>();
+
+/** duplicateKeys of a stored job, worked out once per loaded job (saved jobs are replaced, not changed in place). */
+export function storedKeys(job: JobNotification): Keys {
+  let keys = keyCache.get(job);
+  if (!keys) keyCache.set(job, (keys = duplicateKeys(job)));
+  return keys;
+}
+
+type Index = Map<string, number[]>;
+const indexCache = new WeakMap<readonly JobNotification[], Index>();
+
+/** Two jobs can only match when they share the organization, the apply link or the PDF (see compareJobs). */
+const sharedFacts = (k: Keys) => [k.org && `o:${k.org}`, k.apply && `a:${k.apply}`, k.pdf && `p:${k.pdf}`].filter(Boolean) as string[];
+
+/** Jobs worth comparing, in list order. The lookup table is kept for the shared (frozen) list only. */
+function candidates(keys: Keys, all: readonly JobNotification[]): readonly JobNotification[] {
+  if (!Object.isFrozen(all)) return all;
+  let index = indexCache.get(all);
+  if (!index) {
+    index = new Map();
+    for (let i = 0; i < all.length; i++) {
+      for (const fact of sharedFacts(storedKeys(all[i]))) {
+        const list = index.get(fact);
+        if (list) list.push(i);
+        else index.set(fact, [i]);
+      }
+    }
+    indexCache.set(all, index);
+  }
+  const found = new Set<number>();
+  for (const fact of sharedFacts(keys)) for (const i of index.get(fact) || []) found.add(i);
+  return [...found].sort((a, b) => a - b).map((i) => all[i]);
+}
+
 function similarity(a: Set<string>, b: Set<string>): number {
   if (!a.size || !b.size) return 0;
   let shared = 0;
@@ -134,12 +169,12 @@ export function compareJobs(a: Keys, b: Keys): { level: 'exact' | 'possible' | '
   return { level: 'possible', reasons };
 }
 
-export function findPossibleDuplicates(job: JobNotification, all: JobNotification[], max = 5): PossibleDuplicate[] {
+export function findPossibleDuplicates(job: JobNotification, all: readonly JobNotification[], max = 5): PossibleDuplicate[] {
   const keys = duplicateKeys(job);
   const found: PossibleDuplicate[] = [];
-  for (const other of all) {
+  for (const other of candidates(keys, all)) {
     if (other.id === job.id) continue;
-    const match = compareJobs(keys, duplicateKeys(other));
+    const match = compareJobs(keys, storedKeys(other));
     if (match.level === 'none') continue;
     found.push({
       id: other.id,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DuplicateWarning } from '../components/DuplicateWarning';
 import {
@@ -18,6 +18,9 @@ import { jobService } from '../services/job.service';
 import { stateService } from '../services/state.service';
 import { settingsService } from '../services/settings.service';
 import { ApprovalsQueueData } from '../types';
+import { useLive } from '../lib/use-live';
+import { useMore } from '../lib/use-more';
+import { QueueSkeleton } from '../components/skeletons';
 import { ExcelButton } from '../components/ExcelButton';
 import { ExcelImportButton } from '../components/ExcelImportButton';
 import { exportReviewQueue } from '../lib/exports';
@@ -28,8 +31,7 @@ import { ScheduleBadge } from '../components/SchedulePicker';
 import { reviewPrompt } from '../lib/review-prompt';
 
 export const ApprovalsPage: React.FC = () => {
-  const [queue, setQueue] = useState<ApprovalsQueueData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: queue, loading, error, reload: fetchQueue, change } = useLive(() => cmsService.getApprovalsQueue());
   const [toast, setToast] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [posts, setPosts] = useState(''); // '' = any number of posts
@@ -41,62 +43,54 @@ export const ApprovalsPage: React.FC = () => {
     setTimeout(() => setToast(null), 6000);
   };
 
+  /** The decided items leave the queue at once, while the server saves. */
+  const leaveQueue = (gone: { jobs?: string[]; states?: string[]; pages?: string[]; settings?: boolean }) => (q: ApprovalsQueueData): ApprovalsQueueData => {
+    const jobs = q.pending.jobs.filter((j) => !gone.jobs?.includes(j.id));
+    const states = q.pending.states.filter((s) => !gone.states?.includes(s.slug));
+    const pages = q.pending.pages.filter((p) => !gone.pages?.includes(p.id));
+    const settings = gone.settings ? null : q.pending.settings;
+    const left = { jobs: jobs.length, states: states.length, pages: pages.length, settings: gone.settings ? 0 : q.counts.settings };
+    return { ...q, pending: { jobs, states, pages, settings }, counts: { ...left, totalPending: left.jobs + left.states + left.pages + left.settings } };
+  };
+
   /** Runs an approval action and shows what the server answered. */
-  const run = async (work: () => Promise<{ message?: string }>) => {
+  const run = async (work: () => Promise<{ message?: string }>, gone?: Parameters<typeof leaveQueue>[0], done?: string) => {
+    const undo = gone ? change(leaveQueue(gone)) : undefined;
+    setPicked([]);
     try {
       const res = await work();
-      showToast(res.message || 'Done');
+      showToast(done || res.message || 'Done');
     } catch (err) {
+      undo?.();
       showToast(err instanceof Error ? err.message : 'Failed');
     }
-    setPicked([]);
     await fetchQueue();
   };
-
-  const fetchQueue = async () => {
-    setLoading(true);
-    try {
-      const res = await cmsService.getApprovalsQueue();
-      setQueue(res.data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchQueue();
-  }, []);
 
   const handleApproveAll = async () => {
     if (!(await confirmDialog({ title: 'Approve and publish all pending items?', message: 'AI scraped jobs are not included.', confirmText: 'Approve all', tone: 'success' }))) return;
     run(() => cmsService.approveAllPending());
   };
 
-  if (loading && !queue) {
-    return (
-      <div className="py-24 flex flex-col items-center justify-center space-y-3">
-        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs font-semibold text-slate-500">Loading Admin Approvals Queue...</p>
-      </div>
-    );
-  }
+  const pendingJobs = queue?.pending.jobs || [];
+  const shownJobs = posts === '' ? pendingJobs : pendingJobs.filter((j) => (Number(j.totalVacancies) || 0) === Number(posts));
+  const { visible: visibleJobs, more: moreJobs } = useMore(shownJobs, posts);
+
+  if (loading) return <QueueSkeleton />;
+  if (!queue) return <p className="py-20 text-center text-xs text-rose-700">{error}</p>;
 
   const counts = queue?.counts || { totalPending: 0, jobs: 0, states: 0, pages: 0, settings: 0 };
-  const pendingJobs = queue?.pending.jobs || [];
   const pendingStates = queue?.pending.states || [];
   const pendingPages = queue?.pending.pages || [];
   const pendingSettings = queue?.pending.settings || null;
   const aiJobs = pendingJobs.filter((j) => j.origin === 'ai-scraper');
   // Posts dropdown: only the numbers the queue really has
   const postCounts = [...pendingJobs.reduce((m, j) => m.set(Number(j.totalVacancies) || 0, (m.get(Number(j.totalVacancies) || 0) || 0) + 1), new Map<number, number>())].sort((a, b) => a[0] - b[0]);
-  const shownJobs = posts === '' ? pendingJobs : pendingJobs.filter((j) => (Number(j.totalVacancies) || 0) === Number(posts));
   const allShownPicked = shownJobs.length > 0 && shownJobs.every((j) => picked.includes(j.id));
   const deletePicked = async () => {
     const typed = await promptDialog({ title: `Permanently delete ${picked.length} selected job(s)?`, message: 'This cannot be undone. Type DELETE to confirm.', match: 'DELETE', confirmText: 'Delete', tone: 'danger' });
     if (typed?.trim().toUpperCase() !== 'DELETE') return;
-    run(() => jobService.bulkDeleteJobs(picked));
+    run(() => jobService.bulkDeleteJobs(picked), { jobs: picked });
   };
   const ownJobs = pendingJobs.filter((j) => j.origin !== 'ai-scraper' && !j.scheduledAt);
 
@@ -198,22 +192,14 @@ export const ApprovalsPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={async () => {
-                  await settingsService.approvePending();
-                  showToast('Website Branding, Colors, Logo, Favicon & SEO published live!');
-                  fetchQueue();
-                }}
+                onClick={() => run(() => settingsService.approvePending(), { settings: true }, 'Website Branding, Colors, Logo, Favicon & SEO published live!')}
                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
               >
                 Approve &amp; Go Live
               </button>
               <button
                 type="button"
-                onClick={async () => {
-                  await settingsService.rejectPending('Rejected in Approvals Queue');
-                  showToast('Branding draft rejected');
-                  fetchQueue();
-                }}
+                onClick={() => run(() => settingsService.rejectPending('Rejected in Approvals Queue'), { settings: true }, 'Branding draft rejected')}
                 className="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
               >
                 Reject
@@ -291,11 +277,11 @@ export const ApprovalsPage: React.FC = () => {
               )}
               {picked.length > 0 && (
                 <>
-                  <button type="button" onClick={async () => (await confirmDialog({ title: `Approve and publish ${picked.length} selected job(s)?`, confirmText: 'Approve & publish', tone: 'success' })) && run(() => jobService.bulkUpdateApproval(picked, 'approved'))}
+                  <button type="button" onClick={async () => (await confirmDialog({ title: `Approve and publish ${picked.length} selected job(s)?`, confirmText: 'Approve & publish', tone: 'success' })) && run(() => jobService.bulkUpdateApproval(picked, 'approved'), { jobs: picked })}
                     className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">
                     Approve selected ({picked.length})
                   </button>
-                  <button type="button" onClick={async () => (await confirmDialog({ title: `Reject ${picked.length} selected job(s)?`, confirmText: 'Reject', tone: 'danger' })) && run(() => jobService.bulkUpdateApproval(picked, 'rejected', 'Rejected by admin'))}
+                  <button type="button" onClick={async () => (await confirmDialog({ title: `Reject ${picked.length} selected job(s)?`, confirmText: 'Reject', tone: 'danger' })) && run(() => jobService.bulkUpdateApproval(picked, 'rejected', 'Rejected by admin'), { jobs: picked })}
                     className="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
                     Reject selected
                   </button>
@@ -308,7 +294,7 @@ export const ApprovalsPage: React.FC = () => {
                 </>
               )}
               {ownJobs.length > 0 && (
-                <button type="button" onClick={() => run(() => jobService.bulkUpdateApproval(ownJobs.map((j) => j.id), 'approved'))}
+                <button type="button" onClick={() => run(() => jobService.bulkUpdateApproval(ownJobs.map((j) => j.id), 'approved'), { jobs: ownJobs.map((j) => j.id) })}
                   className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
                   Approve manual jobs ({ownJobs.length})
                 </button>
@@ -317,7 +303,7 @@ export const ApprovalsPage: React.FC = () => {
           </div>
 
           <div className="divide-y divide-slate-100">
-            {shownJobs.map((job) => (
+            {visibleJobs.map((job) => (
               <div key={job.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div>
                   <div className="flex items-center gap-2">
@@ -341,14 +327,14 @@ export const ApprovalsPage: React.FC = () => {
                   <Link to={`/jobs/${job.id}/edit`} className="px-3 py-1.5 rounded-lg border border-slate-200 font-bold">Review</Link>
                   <button
                     type="button"
-                    onClick={() => run(() => jobService.updateApproval(job.id, 'approved'))}
+                    onClick={() => run(() => jobService.updateApproval(job.id, 'approved'), { jobs: [job.id] })}
                     className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
                   >
                     Approve
                   </button>
                   <button
                     type="button"
-                    onClick={() => run(() => jobService.updateApproval(job.id, 'rejected', 'Rejected by admin'))}
+                    onClick={() => run(() => jobService.updateApproval(job.id, 'rejected', 'Rejected by admin'), { jobs: [job.id] })}
                     className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold cursor-pointer"
                   >
                     Reject
@@ -357,6 +343,7 @@ export const ApprovalsPage: React.FC = () => {
               </div>
             ))}
           </div>
+          {moreJobs}
         </div>
       )}
 
@@ -372,14 +359,7 @@ export const ApprovalsPage: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={async () => {
-                await stateService.bulkUpdateApproval(
-                  pendingStates.map((s) => s.slug),
-                  'approved'
-                );
-                showToast(`Approved ${pendingStates.length} states`);
-                fetchQueue();
-              }}
+              onClick={() => run(() => stateService.bulkUpdateApproval(pendingStates.map((s) => s.slug), 'approved'), { states: pendingStates.map((s) => s.slug) }, `Approved ${pendingStates.length} states`)}
               className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
             >
               Approve All States
@@ -400,22 +380,14 @@ export const ApprovalsPage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={async () => {
-                      await stateService.updateApproval(st.slug, 'approved');
-                      showToast(`Approved state ${st.name}`);
-                      fetchQueue();
-                    }}
+                    onClick={() => run(() => stateService.updateApproval(st.slug, 'approved'), { states: [st.slug] }, `Approved state ${st.name}`)}
                     className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
                   >
                     Approve
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      await stateService.updateApproval(st.slug, 'rejected');
-                      showToast(`Rejected state ${st.name}`);
-                      fetchQueue();
-                    }}
+                    onClick={() => run(() => stateService.updateApproval(st.slug, 'rejected'), { states: [st.slug] }, `Rejected state ${st.name}`)}
                     className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold cursor-pointer"
                   >
                     Reject
@@ -439,14 +411,7 @@ export const ApprovalsPage: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={async () => {
-                await cmsService.bulkUpdateApproval(
-                  pendingPages.map((p) => p.id),
-                  'approved'
-                );
-                showToast(`Approved ${pendingPages.length} pages`);
-                fetchQueue();
-              }}
+              onClick={() => run(() => cmsService.bulkUpdateApproval(pendingPages.map((p) => p.id), 'approved'), { pages: pendingPages.map((p) => p.id) }, `Approved ${pendingPages.length} pages`)}
               className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
             >
               Approve All Pages
@@ -467,22 +432,14 @@ export const ApprovalsPage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={async () => {
-                      await cmsService.updateApproval(page.id, 'approved');
-                      showToast(`Approved page /${page.slug}`);
-                      fetchQueue();
-                    }}
+                    onClick={() => run(() => cmsService.updateApproval(page.id, 'approved'), { pages: [page.id] }, `Approved page /${page.slug}`)}
                     className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
                   >
                     Approve
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      await cmsService.updateApproval(page.id, 'rejected');
-                      showToast(`Rejected page /${page.slug}`);
-                      fetchQueue();
-                    }}
+                    onClick={() => run(() => cmsService.updateApproval(page.id, 'rejected'), { pages: [page.id] }, `Rejected page /${page.slug}`)}
                     className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold cursor-pointer"
                   >
                     Reject

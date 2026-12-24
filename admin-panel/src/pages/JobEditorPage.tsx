@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FormSkeleton } from '../components/skeletons';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, ExternalLink, XCircle } from 'lucide-react';
 import { jobService } from '../services/job.service';
@@ -183,7 +184,7 @@ export const JobEditorPage: React.FC = () => {
     }
   };
 
-  if (loading) return <p className="text-xs text-slate-500 py-20 text-center">Loading job…</p>;
+  if (loading) return <FormSkeleton />;
 
   const incoming = job.ingest?.incomingUpdate;
   const metaTitle = job.seo?.metaTitle || job.title || '';

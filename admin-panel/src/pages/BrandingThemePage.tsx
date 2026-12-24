@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FormSkeleton } from '../components/skeletons';
 import {
   Palette,
   Image as ImageIcon,
@@ -31,7 +32,6 @@ export const BrandingThemePage: React.FC = () => {
   };
 
   const fetchSettings = async () => {
-    setLoading(true);
     try {
       const res = await settingsService.getSettings();
       setSettingsState(res.data);
@@ -116,12 +116,7 @@ export const BrandingThemePage: React.FC = () => {
   };
 
   if (loading || !draft || !settingsState) {
-    return (
-      <div className="py-24 flex flex-col items-center justify-center space-y-3">
-        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs font-semibold text-slate-500">Loading Branding, Theme &amp; SEO Studio...</p>
-      </div>
-    );
+    return <FormSkeleton />;
   }
 
   const hasPending = settingsState.approvalStatus === 'pending' && Boolean(settingsState.pending);
