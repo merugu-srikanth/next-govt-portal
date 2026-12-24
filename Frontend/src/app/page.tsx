@@ -11,7 +11,7 @@ import {
   PublicJobNotification
 } from '@/lib/api-client';
 import PortalClient, { ExamRow, ExamRows } from '@/components/PortalClient';
-import { countByState, isAllIndia, toCardJob } from '@/lib/card-job';
+import { countByState, isAllIndia, isOpenJob, toCardJob } from '@/lib/card-job';
 import SiteStructuredData from '@/components/SiteStructuredData';
 import { getHomeEditorialGuide } from '@/lib/editorial-content';
 import { EditorialGuideData } from '@/components/EditorialGuideSection';
@@ -79,6 +79,7 @@ export default async function HomePage() {
   ]);
 
   const taxonomies = computeTaxonomies(jobs);
+  const openJobs = jobs.filter(isOpenJob);
   const totalVacancies = jobs.reduce((sum, j) => sum + (j.totalVacancies || 0), 0);
   const fallbackGuide = getHomeEditorialGuide(jobs.length, totalVacancies);
 
@@ -111,9 +112,11 @@ export default async function HomePage() {
         }))}
       />
       <PortalClient
-        initialJobs={jobs.slice(0, 6).map(toCardJob)}
+        initialJobs={openJobs.slice(0, 6).map(toCardJob)}
+        moreJobs={openJobs.slice(6, 14).map(toCardJob)}
         stats={{
           totalJobs: jobs.length,
+          openJobs: openJobs.length,
           totalVacancies,
           totalDepartments: taxonomies.departments.length,
           byState: countByState(jobs),

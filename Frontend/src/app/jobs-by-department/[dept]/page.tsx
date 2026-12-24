@@ -105,7 +105,7 @@ export default async function DepartmentPage({ params }: DepartmentPageProps) {
         jobs={jobs}
         canonicalUrl={canonicalUrl}
         editorialGuide={guide}
-        emptyStateMessage={`No ${name} notifications are open right now. New ones are added as soon as they are officially released — check All Govt Jobs below or turn on free job alerts.`}
+        emptyStateMessage={`No ${name} notifications are open right now. New ones are added as soon as they are officially released.`}
         relatedTaxonomies={[
           { label: 'Graduates', href: '/jobs-by-qualification/graduate' },
           { label: '10th Pass', href: '/jobs-by-qualification/10th-pass' },

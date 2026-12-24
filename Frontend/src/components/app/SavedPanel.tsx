@@ -1,5 +1,6 @@
 'use client';
 
+import AlertsLine from '@/components/app/AlertsLine';
 import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -50,6 +51,7 @@ export default function SavedPanel() {
             <b>No saved jobs yet</b>
             <p>Tap the bookmark on any job to keep it here. You do not need to log in.</p>
             <Link href="/govt-jobs" onClick={close} className="ga-wide">Browse all jobs</Link>
+            <AlertsLine onClick={close} />
           </div>
         ) : (
           <>

@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { BellRing, ArrowRight } from 'lucide-react';
+import { BellRing, ArrowRight, Check } from 'lucide-react';
 
 /** Invites candidates to the free job alerts page. `sidebar` = small card, `inline` = wide box on job pages. */
 export default function JobAlertsCta({ variant = 'inline' }: { variant?: 'sidebar' | 'inline' }) {
@@ -16,6 +16,16 @@ export default function JobAlertsCta({ variant = 'inline' }: { variant?: 'sideba
             Only jobs that match your qualification and state. Instant notification, no spam.
           </p>
         </div>
+        <ul className="ga-alert-points">
+          {[
+            'Choose your state, qualification and department',
+            'Get alerts on your phone, WhatsApp or email',
+            'Each alert opens the full job details with the last date',
+            'Stop the alerts any time you want'
+          ].map((t) => (
+            <li key={t}><Check aria-hidden /> {t}</li>
+          ))}
+        </ul>
         <Link
           href="/job-alerts"
           className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold rounded-xl shadow-xs transition"

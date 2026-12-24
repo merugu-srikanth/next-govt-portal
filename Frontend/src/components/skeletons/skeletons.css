@@ -1,0 +1,31 @@
+/* Loading skeletons. One light band moves over the whole screen: a single transform, so it stays smooth on slow phones. */
+.sk { display: block; flex: none; max-width: 100%; background: #dfe7f3; }
+.sk-screen { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: #f4f7fb; animation: sk-in .16s ease-out .08s both; }
+.sk-inline { position: relative; overflow: hidden; }
+.sk-screen::after, .sk-inline::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 32%, #ffffffa6 50%, transparent 68%); transform: translateX(-100%); animation: sk-move 1.35s ease-in-out infinite; will-change: transform; }
+.sk-desktop { display: none; }
+.sk-screen > .sk-mobile { display: grid; gap: 16px; padding: 18px 16px; }
+.sk-box { padding: 16px; border: 1px solid #e3eaf4; border-radius: 18px; background: #fff; }
+.sk-stack { display: grid; gap: 11px; align-content: start; }
+.sk-line { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; } .sk-apart { justify-content: space-between; }
+.sk-grow { flex: 1; min-width: 0; display: grid; gap: 8px; } .sk.sk-grow { display: block; }
+.sk-row { display: flex; align-items: center; gap: 13px; padding: 14px 0; border-bottom: 1px solid #e6ecf5; } .sk-row:last-child { border: 0; }
+.sk-end { display: grid; gap: 8px; justify-items: end; }
+.sk-grid { display: grid; gap: 10px; } .sk-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sk-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sk-cards { gap: 14px; }
+.sk-banner { display: grid; gap: 11px; padding: 20px; border-radius: 22px; background: linear-gradient(145deg, #0a2a66, #0a4fcb 80%); } .sk-banner .sk { background: #ffffff38; }
+.sk-top { margin: -18px -16px 0; border-radius: 0 0 22px 22px; }
+.sk-crumbs { gap: 12px; }
+@media (min-width: 600px) and (max-width: 1023.98px) { .sk-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) {
+  .sk-mobile, .sk-screen > .sk-mobile { display: none; } .sk-inline > .sk-desktop { display: block; }
+  .sk-screen > .sk-desktop { display: grid; gap: 20px; width: min(94%, 1218px); margin: 0 auto; padding-top: 26px; }
+  .sk-banner { padding: 30px 36px; min-height: 200px; align-content: center; } .sk-pad { padding: 30px 32px; }
+  .sk-text { display: grid; gap: 20px; width: 100%; max-width: 862px; margin: 0 auto; }
+  .sk-grid { gap: 14px; } .sk-gap { gap: 20px; }
+  .sk-split { display: grid; grid-template-columns: minmax(0, 1.84fr) minmax(315px, 1fr); gap: 20px; align-items: start; } .sk-aside { grid-template-columns: minmax(0, 1fr) 300px; }
+}
+@keyframes sk-in { from { opacity: 0; } }
+@keyframes sk-move { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .sk-screen, .sk-screen::after, .sk-inline::after { animation: none; } }
+@media print { .sk-screen { display: none; } }

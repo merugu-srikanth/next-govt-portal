@@ -1,3 +1,4 @@
+import AlertsLine from '@/components/app/AlertsLine';
 import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -51,6 +52,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               {total ? `${jobs.length} notification${jobs.length === 1 ? '' : 's'} and ${sections.length} section${sections.length === 1 ? '' : 's'} found.` : 'Nothing matched every word. Try fewer or different words, for example the post name or the organisation.'}
             </p>
           )}
+          {query && !total && <AlertsLine />}
         </section>
 
         {sections.length > 0 && (

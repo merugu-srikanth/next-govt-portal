@@ -1,5 +1,6 @@
 'use client';
 
+import { startPageLoad } from '@/components/skeletons/page-load';
 import { withProgramLinks } from '@/lib/programs';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
@@ -11,6 +12,9 @@ import { useSiteSettings } from './SiteSettingsProvider';
 import { normalizePath } from '@/lib/site-config';
 import { MENU_EVENT } from './app/BottomNav';
 import DesktopNav from './app/DesktopNav';
+import { InstallMenuItem } from './app/InstallApp';
+import { useAutoHideHeader } from '@/lib/use-auto-hide-header';
+import { isOpenJob } from '@/lib/card-job';
 import type { SearchJob, SearchSection, SiteSearchResult } from '@/lib/site-search';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -39,7 +43,12 @@ export default function Header({
   onSearchSubmit
 }: HeaderProps) {
   const router = useRouter();
+  const go = (href: string) => {
+    startPageLoad(href);
+    router.push(href);
+  };
   const pathname = usePathname() || '/';
+  useAutoHideHeader();
   const { settings, latestJobs } = useSiteSettings();
   const { branding, theme, hero, headerNav } = settings;
 
@@ -75,7 +84,7 @@ export default function Header({
   }
 
   const effectiveQuery = internalQuery;
-  const latestAlerts = useMemo(() => latestJobs.slice(0, 5), [latestJobs]);
+  const latestAlerts = useMemo(() => latestJobs.filter(isOpenJob).slice(0, 5), [latestJobs]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -147,9 +156,9 @@ export default function Header({
     if (onSearchSubmit) {
       onSearchSubmit();
     } else if (effectiveQuery.trim()) {
-      router.push(`/search?q=${encodeURIComponent(effectiveQuery.trim())}`);
+      go(`/search?q=${encodeURIComponent(effectiveQuery.trim())}`);
     } else {
-      router.push('/govt-jobs');
+      go('/govt-jobs');
     }
   };
 
@@ -166,7 +175,7 @@ export default function Header({
       if (isDropdownOpen && activeIndex >= 0 && dropdownLinks[activeIndex]) {
         e.preventDefault();
         setIsDropdownOpen(false);
-        router.push(dropdownLinks[activeIndex]);
+        go(dropdownLinks[activeIndex]);
       } else {
         e.preventDefault();
         executeSearchSubmit();
@@ -602,6 +611,7 @@ export default function Header({
             </div>
 
             <div className="space-y-1">
+              <InstallMenuItem className="ga-install-item" />
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 pb-1">
                 Explore Recruitments
               </p>

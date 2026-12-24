@@ -47,8 +47,13 @@ export function countByState(jobs: Pick<JobNotification, 'state'>[]): Record<str
   return counts;
 }
 
+/** Still taking applications (or opening soon). Closed jobs stay on their own pages and in All Jobs. */
+export const isOpenJob = (job: Pick<JobNotification, 'status'>) => job.status !== 'Closed';
+
 export interface HomeStats {
   totalJobs: number;
+  /** Jobs that are not closed. */
+  openJobs: number;
   totalVacancies: number;
   totalDepartments: number;
   /** Jobs per map state (slug). */

@@ -1,5 +1,6 @@
 'use client';
 
+import { startPageLoad } from '@/components/skeletons/page-load';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -81,7 +82,10 @@ export default function IndiaStateMap({ byState, allIndia }: { byState: Record<s
       series.mapPolygons.template.events.on('click', (ev) => {
         const item = ev.target.dataItem as { get(key: 'id'): unknown } | undefined;
         const st = MAP_STATES.find((m) => m.amId === item?.get('id'));
-        if (st) router.push(`/jobs-by-state/${st.slug}`);
+        if (!st) return;
+        const href = `/jobs-by-state/${st.slug}`;
+        startPageLoad(href);
+        router.push(href);
       });
 
       series.mapPolygons.template.states.create('hover', { fill: am5.color(saffron) });

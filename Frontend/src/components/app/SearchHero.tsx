@@ -1,5 +1,6 @@
 'use client';
 
+import { startPageLoad } from '@/components/skeletons/page-load';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -24,6 +25,10 @@ function Building() {
 /** Job search at the top of the home page. */
 export default function SearchHero({ onClosingSoon }: { onClosingSoon: () => void }) {
   const router = useRouter();
+  const go = (href: string) => {
+    startPageLoad(href);
+    router.push(href);
+  };
   const { taxonomies } = useSiteSettings();
   const [words, setWords] = useState('');
   const [state, setState] = useState('');
@@ -36,7 +41,7 @@ export default function SearchHero({ onClosingSoon }: { onClosingSoon: () => voi
     e.preventDefault();
     const s = states.find((x) => x.slug === state);
     const q = quals.find((x) => x.slug === qual);
-    router.push(findJobsHref(words, s ? { label: s.name, slug: s.slug } : null, q ?? null));
+    go(findJobsHref(words, s ? { label: s.name, slug: s.slug } : null, q ?? null));
   };
 
   return (

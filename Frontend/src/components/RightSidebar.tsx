@@ -5,36 +5,23 @@ import Link from 'next/link';
 import {
   Bell,
   Link2,
-  FileText,
-  Globe,
-  CheckCircle,
   Mail,
   ArrowRight,
   Pause,
-  Play,
-  Building,
-  Building2,
-  Train,
-  Landmark,
-  ShieldCheck
+  Play
 } from 'lucide-react';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { useSiteSettings } from './SiteSettingsProvider';
+import { quickLinkItems } from '@/lib/browse-links';
+import { formatDate } from '@/lib/job-format';
+import { departmentIcon } from '@/lib/portal-icons';
+import type { JobNotification } from '@/types/job';
 
-const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  FileText,
-  Building,
-  Building2,
-  Train,
-  Landmark,
-  ShieldCheck,
-  CheckCircle,
-  Globe
-};
-
-export default function RightSidebar() {
-  const { settings, latestJobs } = useSiteSettings();
+/** `jobs` = open jobs that the page does not list anywhere else. */
+export default function RightSidebar({ jobs }: { jobs: JobNotification[] }) {
+  const { settings, taxonomies } = useSiteSettings();
   const { rightQuickLinks, theme } = settings;
+  const quickLinks = quickLinkItems(rightQuickLinks, taxonomies);
 
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
@@ -44,9 +31,9 @@ export default function RightSidebar() {
 
   const updates = useMemo(
     () =>
-      latestJobs.slice(0, 7).map((job) => ({
-        title: job.totalVacancies ? `${job.title} (${job.totalVacancies.toLocaleString('en-IN')} Posts)` : job.title,
-        date: `Last Date: ${job.lastDateToApply}`,
+      jobs.map((job) => ({
+        title: job.totalVacancies && !/\bposts?\b/i.test(job.title) ? `${job.title} (${job.totalVacancies.toLocaleString('en-IN')} Post${job.totalVacancies === 1 ? '' : 's'})` : job.title,
+        date: job.lastDateToApply ? `Last date ${formatDate(job.lastDateToApply)}` : 'See notice for the last date',
         badge: job.isNew ? 'New' : job.status,
         badgeColor: job.isNew
           ? 'bg-rose-100 text-rose-700'
@@ -55,7 +42,7 @@ export default function RightSidebar() {
           : 'bg-blue-100 text-blue-800',
         href: `/jobs/${job.slug}`
       })),
-    [latestJobs]
+    [jobs]
   );
 
   const handleSubscribe = async (e: React.FormEvent) => {
@@ -116,7 +103,7 @@ export default function RightSidebar() {
             </button>
             <Link
               href="/govt-jobs"
-              className="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-0.5 group"
+              className="text-[11px] font-bold whitespace-nowrap text-blue-600 hover:text-blue-800 flex items-center gap-0.5 group"
             >
               <span>View All</span>
               <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
@@ -125,7 +112,7 @@ export default function RightSidebar() {
         </div>
 
         <div
-          className="relative h-[270px] overflow-hidden group"
+          className="ga-updates relative h-[270px] overflow-hidden group"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
@@ -175,24 +162,15 @@ export default function RightSidebar() {
           <h2 className="font-extrabold text-slate-900 text-sm">Quick Links</h2>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          {rightQuickLinks.map((link, idx) => {
-            const Icon = (link.icon && ICON_MAP[link.icon]) || FileText;
-            return (
-              <Link
-                key={idx}
-                href={link.href}
-                className="p-2.5 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-slate-300 hover:shadow-xs transition text-center flex flex-col items-center justify-center gap-1.5"
-              >
-                <div className={`p-2 rounded-lg ${link.color || 'text-blue-600 bg-blue-50'}`}>
-                  <Icon className="w-4 h-4" />
-                </div>
-                <span className="text-[10px] font-bold text-slate-800 leading-tight">
-                  {link.label}
-                </span>
-              </Link>
-            );
-          })}
+        <div className="ga-quick">
+          {quickLinks.map((link) => (
+            <Link key={link.href} href={link.href} prefetch={false}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={departmentIcon(link.label)} alt="" width={44} height={44} loading="lazy" decoding="async" className="ga-3d" />
+              <b>{link.label}</b>
+              {link.count ? <small>{link.count} jobs</small> : null}
+            </Link>
+          ))}
         </div>
       </div>
 

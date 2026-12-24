@@ -1,9 +1,10 @@
+import AlertsLine from '@/components/app/AlertsLine';
 import { fitTitle } from '@/lib/seo-title';
 import React from 'react';
 import { ogImages } from '@/lib/og';
 import Link from 'next/link';
 import { Metadata } from 'next';
-import { CalendarDays, ExternalLink, Info } from 'lucide-react';
+import { ArrowRight, CalendarDays, ExternalLink, Info } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Breadcrumbs from '@/components/Breadcrumbs';
@@ -68,13 +69,13 @@ export default async function ExamUpdatesPage({ cfg }: { cfg: ExamUpdateConfig }
         <section className="ga-exam-head rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">{cfg.heading}</h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">{cfg.intro}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="ga-related mt-4"><div>
             {OTHER_PAGES.filter((p) => p.href !== cfg.path).map((p) => (
-              <Link key={p.href} href={p.href} className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:text-blue-700">
-                {p.label}
+              <Link key={p.href} href={p.href} >
+                {p.label} <ArrowRight aria-hidden />
               </Link>
             ))}
-          </div>
+          </div></div>
         </section>
 
         <section aria-labelledby="released" className="space-y-3">
@@ -116,6 +117,7 @@ export default async function ExamUpdatesPage({ cfg }: { cfg: ExamUpdateConfig }
               })}
             </ul>
           )}
+          <AlertsLine />
         </section>
 
         {awaited.length > 0 && (

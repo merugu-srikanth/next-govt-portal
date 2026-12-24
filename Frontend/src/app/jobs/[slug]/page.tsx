@@ -283,8 +283,10 @@ export default async function JobDetailPage({ params }: JobPageProps) {
               <p data-aeo-summary="true" className="max-w-3xl text-[15px] leading-relaxed text-slate-600">{jobSummary(job)}</p>
             </div>
 
+            {/* Dates on the left, buttons on the right; stacked on narrow screens */}
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-8 empty:hidden">
             {passed !== null && (
-              <div className="max-w-2xl space-y-1.5">
+              <div className="w-full min-w-0 space-y-1.5 md:flex-1">
                 <div className="flex justify-between gap-3 text-xs font-semibold text-slate-500">
                   <span>Opened {formatDate(startIso as string)}</span>
                   <span>{closed ? 'Closed' : 'Closes'} {formatDate(job.lastDateToApply)}</span>
@@ -295,9 +297,10 @@ export default async function JobDetailPage({ params }: JobPageProps) {
               </div>
             )}
 
-            <div className="hidden gap-2 sm:flex sm:flex-wrap">
+            <div className="hidden shrink-0 gap-2 sm:flex">
               {applyButton('')}
               {pdfButton('')}
+            </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
@@ -318,10 +321,10 @@ export default async function JobDetailPage({ params }: JobPageProps) {
         <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0 space-y-5">
             {/* Mobile table of contents */}
-            <details className="rounded-2xl border border-slate-200 bg-white p-4 lg:hidden no-print">
-              <summary className="cursor-pointer text-sm font-bold">On this page</summary>
-              <ul className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                {sections.map((s) => <li key={s.id}><a className="text-blue-700" href={`#${s.id}`}>{s.label}</a></li>)}
+            <details open className="ga-toc lg:hidden no-print">
+              <summary>On this page</summary>
+              <ul>
+                {sections.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.label}</a></li>)}
               </ul>
             </details>
 

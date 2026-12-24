@@ -1,3 +1,4 @@
+import AlertsLine from '@/components/app/AlertsLine';
 import React from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
@@ -45,6 +46,7 @@ export default function NotFound() {
               <span>State Directory</span>
             </Link>
           </div>
+          <AlertsLine />
         </div>
       </main>
       <Footer />

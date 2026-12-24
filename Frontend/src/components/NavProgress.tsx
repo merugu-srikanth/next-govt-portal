@@ -2,30 +2,55 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { PageSkeleton } from './skeletons';
+import { PAGE_LOAD_EVENT } from './skeletons/page-load';
 
-/** Thin bar at the top as soon as a link on this site is tapped, until the new page is shown. */
+/**
+ * From the tap on a link of this site until the new page is shown: a thin bar at the top and a skeleton of that page.
+ * Done here and not with loading.tsx files: those send "200 OK" before the server knows that a page does not exist.
+ */
 export default function NavProgress() {
   const pathname = usePathname();
-  const [from, setFrom] = useState<string | null>(null);
-  const active = from !== null && from === pathname;
+  const [load, setLoad] = useState<{ from: string; to: string; top: number } | null>(null);
+  const active = load !== null && load.from === pathname;
 
   useEffect(() => {
+    const start = (href: string) => {
+      const to = new URL(href, window.location.href);
+      if (to.origin !== window.location.origin || to.pathname === window.location.pathname) return;
+      delete document.documentElement.dataset.nav; // bring the header back, see use-auto-hide-header.ts
+      const bar = document.querySelector('.ga-header')?.getBoundingClientRect();
+      setLoad({ from: window.location.pathname, to: to.pathname, top: bar ? Math.max(bar.bottom, bar.height) : 0 });
+    };
     const onClick = (e: MouseEvent) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.('a');
-      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
-      const to = new URL(a.href, window.location.href);
-      if (to.origin === window.location.origin && to.pathname !== window.location.pathname) setFrom(window.location.pathname);
+      if (!a?.href || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+      start(a.href);
     };
+    const onEvent = (e: Event) => start((e as CustomEvent<string>).detail);
+    // Coming back to a page the browser kept: nothing is loading any more
+    const onShow = (e: PageTransitionEvent) => e.persisted && setLoad(null);
     document.addEventListener('click', onClick, true);
-    return () => document.removeEventListener('click', onClick, true);
+    window.addEventListener(PAGE_LOAD_EVENT, onEvent);
+    window.addEventListener('pageshow', onShow);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener(PAGE_LOAD_EVENT, onEvent);
+      window.removeEventListener('pageshow', onShow);
+    };
   }, []);
 
   useEffect(() => {
     if (!active) return;
-    const t = setTimeout(() => setFrom(null), 12000);
+    const t = setTimeout(() => setLoad(null), 12000);
     return () => clearTimeout(t);
-  }, [active]);
+  }, [active, load]);
 
-  return active ? <div role="progressbar" aria-label="Loading page" className="nav-progress" /> : null;
+  return active ? (
+    <>
+      <div role="progressbar" aria-label="Loading page" className="nav-progress" />
+      <PageSkeleton path={load.to} top={load.top} />
+    </>
+  ) : null;
 }

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Bookmark, ChevronDown } from 'lucide-react';
 import { normalizePath } from '@/lib/site-config';
+import { InstallMenuItem } from './InstallApp';
 import { openSavedJobs, useSavedJobs } from '@/lib/saved-jobs';
 
 export interface NavLink {
@@ -51,6 +52,7 @@ function Menu({ label, groups, active, note }: { label: string; groups: { title?
           </div>
         ))}
         {note && <q>{note}</q>}
+        {note !== undefined && <InstallMenuItem className="ga-install-item" />}
       </div>
     </div>
   );

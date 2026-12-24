@@ -10,6 +10,8 @@ import './portal-ui.css';
 import { fetchPublicJobs, fetchPublicMarketing, fetchPublicSettings, fetchPublicTaxonomies } from '@/lib/api-client';
 import { AnalyticsScripts, AnnouncementBar, SocialLinks } from '@/components/Marketing';
 import ClickTracker from '@/components/ClickTracker';
+import { InstallCard } from '@/components/app/InstallApp';
+import { INSTALL_SCRIPT } from '@/lib/install-app';
 import NavProgress from '@/components/NavProgress';
 import BottomNav from '@/components/app/BottomNav';
 import SavedPanel from '@/components/app/SavedPanel';
@@ -139,6 +141,7 @@ export default async function RootLayout({
           color: theme.textPrimary
         }}
       >
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_SCRIPT }} />
         <AdsConsentFlag />
         {adsenseClientId && (
           <Script
@@ -162,6 +165,7 @@ export default async function RootLayout({
           <BottomNav />
           <SavedPanel />
           <JobAlertsPopup />
+          <InstallCard />
           <ConsentBanner />
         </SiteSettingsProvider>
       </body>

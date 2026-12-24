@@ -124,6 +124,26 @@ export default {
       });
     }
 
+    // The browser's permission check before each cross-site request (same answer as src/app.ts gives) is answered
+    // here, near the visitor. Browsers then remember it for 2 hours.
+    const origin = request.headers.get('origin');
+    if (request.method === 'OPTIONS' && origin && request.headers.has('access-control-request-method')) {
+      const allowed = `${env.CORS_ORIGIN || ''},${env.ADMIN_CORS_ORIGIN || ''}`.split(',').map((o) => o.trim());
+      if (allowed.includes(origin)) {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            'access-control-allow-origin': origin,
+            'access-control-allow-credentials': 'true',
+            'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+            'access-control-allow-headers': 'Content-Type,Authorization',
+            'access-control-max-age': '7200',
+            vary: 'Origin'
+          }
+        });
+      }
+    }
+
     // Rate limits key on the client IP: pass Cloudflare's verified visitor IP (and drop any client-sent one).
     const headers = new Headers(request.headers);
     headers.set('x-forwarded-for', request.headers.get('cf-connecting-ip') || '0.0.0.0');

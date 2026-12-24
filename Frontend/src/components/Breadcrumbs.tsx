@@ -29,16 +29,20 @@ export default function Breadcrumbs({ items }: BreadcrumbsProps) {
   };
 
   return (
-    <nav aria-label="Breadcrumb" className="my-4 no-print">
+    <nav aria-label="Breadcrumb" className="ga-crumbs my-4 no-print">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ol className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 font-medium">
+      <ol className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
         {fullItems.map((item, idx) => {
           const isLast = idx === fullItems.length - 1;
           return (
-            <li key={idx} className="flex items-center gap-1.5">
+            <li
+              key={idx}
+              // One line always: short steps stay whole, long ones are cut with "…"
+              className={`flex items-center gap-1.5 ${isLast ? 'min-w-0 flex-1' : idx > 0 && item.label.length > 16 ? 'min-w-0 shrink' : 'shrink-0'}`}
+            >
               {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
               {idx === 0 ? (
                 <Link
@@ -51,12 +55,13 @@ export default function Breadcrumbs({ items }: BreadcrumbsProps) {
               ) : item.href && !isLast ? (
                 <Link
                   href={normalizePath(item.href)}
-                  className="hover:text-blue-700 transition text-slate-600 line-clamp-1"
+                  className="hover:text-blue-700 transition text-slate-600 truncate"
+                  title={item.label}
                 >
                   {item.label}
                 </Link>
               ) : (
-                <span className="text-slate-900 font-semibold line-clamp-1 max-w-[200px] sm:max-w-md">
+                <span className="text-slate-900 font-semibold truncate" title={item.label} aria-current="page">
                   {item.label}
                 </span>
               )}

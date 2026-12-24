@@ -1,5 +1,6 @@
 'use client';
 
+import AlertsLine from '@/components/app/AlertsLine';
 import React, { useState, useMemo } from 'react';
 import { JobNotification } from '@/types/job';
 import Header from './Header';
@@ -12,14 +13,14 @@ import BottomStatsBar from './BottomStatsBar';
 import Footer from './Footer';
 import EditorialGuideSection, { EditorialGuideData } from './EditorialGuideSection';
 import Link from 'next/link';
-import { ArrowRight, ChevronRight, SearchX, ChevronDown } from 'lucide-react';
+import { ArrowRight, ChevronRight, SearchX } from 'lucide-react';
 import { toIsoDate } from '@/lib/site-config';
 import { useTodayEpochMs } from '@/lib/use-today';
 import { useSiteSettings } from './SiteSettingsProvider';
 import TrendingJobs from './TrendingJobs';
 import ListStatus from './ListStatus';
 import { useAllJobs } from '@/lib/use-all-jobs';
-import type { HomeStats } from '@/lib/card-job';
+import { isOpenJob, mapStateSlug, type HomeStats } from '@/lib/card-job';
 import { MAP_STATES } from '@/lib/india-states';
 import { qualificationItems } from '@/lib/browse-links';
 import { formatDate } from '@/lib/job-format';
@@ -68,6 +69,8 @@ const jobsHint = (n?: number) => (n ? `${n} job${n === 1 ? '' : 's'}` : undefine
 interface PortalClientProps {
   /** The newest jobs only; the full list downloads when a tab, state or search needs it. */
   initialJobs: JobNotification[];
+  /** The open jobs right after those, for "Important Updates". */
+  moreJobs: JobNotification[];
   stats: HomeStats;
   trendingJobs?: JobNotification[];
   examRows: ExamRows;
@@ -77,6 +80,7 @@ interface PortalClientProps {
 
 export default function PortalClient({
   initialJobs,
+  moreJobs,
   stats,
   trendingJobs = [],
   examRows,
@@ -88,7 +92,6 @@ export default function PortalClient({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeTab, setActiveTab] = useState<string>('latest');
   const [selectedState, setSelectedState] = useState<string>('');
-  const [showAllJobs, setShowAllJobs] = useState<boolean>(false);
   const [examTab, setExamTab] = useState<keyof ExamRows | null>(null);
   const nowMs = useTodayEpochMs();
   const { jobs: loadedJobs, ready, failed, load } = useAllJobs(initialJobs);
@@ -108,6 +111,9 @@ export default function PortalClient({
         if (!matchesTitle && !matchesOrg && !matchesDept && !matchesState && !matchesPost && !matchesQual) {
           return false;
         }
+      } else if (!isOpenJob(job)) {
+        // "Latest updates" lists open jobs only; a search still finds closed ones
+        return false;
       }
 
       if (selectedState && activeTab !== 'latest') {
@@ -147,26 +153,24 @@ export default function PortalClient({
   }, [loadedJobs, searchQuery, selectedState, activeTab, nowMs]);
 
   const displayedJobs = useMemo(() => {
-    if (activeTab === 'latest' && !searchQuery.trim() && !showAllJobs) {
+    if (activeTab === 'latest' && !searchQuery.trim()) {
       return filteredJobs.slice(0, 6);
     }
     return filteredJobs;
-  }, [filteredJobs, activeTab, searchQuery, showAllJobs]);
+  }, [filteredJobs, activeTab, searchQuery]);
 
-  const asOpened = activeTab === 'latest' && !searchQuery.trim() && !showAllJobs;
+  const asOpened = activeTab === 'latest' && !searchQuery.trim();
   const waiting = !asOpened && !ready;
-  // Hundreds of rows at once freeze a phone: 30 first, then 30 more per tap
-  const viewKey = `${activeTab}|${selectedState}|${searchQuery}|${showAllJobs}`;
-  const [more, setMore] = useState({ key: '', rows: 30 });
-  const rows = more.key === viewKey ? more.rows : 30;
+  // The home page shows a taste; the full list has its own page, opened with the same state or words
+  const stateSlug = selectedState && mapStateSlug(selectedState);
+  const moreHref = searchQuery.trim() ? `/search?q=${encodeURIComponent(searchQuery.trim())}` : `/govt-jobs${stateSlug ? `?state=${stateSlug}` : ''}`;
 
   const pickFilter = (id: string, jump = false) => {
     const f = JOB_FILTERS.find((x) => x.id === id) ?? JOB_FILTERS[0];
     setExamTab(null);
     setActiveTab(f.id);
     setSelectedState(f.state);
-    if (f.id === 'latest') setShowAllJobs(false);
-    else load();
+    if (f.id !== 'latest') load();
     if (jump) document.getElementById('updates')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const pickState = (st: string) => {
@@ -196,7 +200,7 @@ export default function PortalClient({
       className="min-h-screen w-full flex flex-col ga-page"
       style={{ backgroundColor: theme.pageBg || '#f4f7fb', color: theme.textPrimary || '#0f172a' }}
     >
-      <div className="sticky top-0 z-40 w-full bg-white shadow-2xs">
+      <div className="contents">
         <Header
           searchQuery={searchQuery}
           onSearchChange={(q) => {
@@ -300,9 +304,11 @@ export default function PortalClient({
           />
           </div>
 
-          <section className="ga-a-states">
-            <BrowseByState byState={stats.byState} allIndia={stats.allIndia} />
-          </section>
+          <div className="ga-a-states">
+            <section className="ga-states-box">
+              <BrowseByState byState={stats.byState} allIndia={stats.allIndia} />
+            </section>
+          </div>
 
           {hasTrending && (
             <div id="trending" className="ga-a-trending">
@@ -355,7 +361,7 @@ export default function PortalClient({
               <ListStatus failed={failed} onRetry={load} />
             ) : displayedJobs.length > 0 ? (
               <div className="space-y-2 ga-list" key={`${activeTab}${selectedState}`}>
-                {displayedJobs.slice(0, rows).map((job) => (
+                {displayedJobs.slice(0, 30).map((job) => (
                   <JobCardRow key={job.id} job={job} />
                 ))}
               </div>
@@ -381,34 +387,10 @@ export default function PortalClient({
               </div>
             )}
 
-            {!waiting && displayedJobs.length > rows && (
-              <div className="pt-1 text-center">
-                <button
-                  type="button"
-                  onClick={() => setMore({ key: viewKey, rows: rows + 30 })}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#0070f3] py-1 px-3 rounded-lg hover:bg-slate-50 transition cursor-pointer"
-                >
-                  <span>Show more ({displayedJobs.length - rows} more)</span>
-                  <ChevronDown className="w-3.5 h-3.5" />
-                </button>
-              </div>
+            {!waiting && displayedJobs.length > 0 && (
+              <Link href={moreHref} className="ga-wide">Show all govt jobs <ArrowRight aria-hidden /></Link>
             )}
-
-            {activeTab === 'latest' && !searchQuery.trim() && !showAllJobs && stats.totalJobs > 6 && (
-              <div className="pt-1 text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAllJobs(true);
-                    load();
-                  }}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#0070f3] py-1 px-3 rounded-lg hover:bg-slate-50 transition cursor-pointer"
-                >
-                  <span>View More Recruitments ({stats.totalJobs - 6} more)</span>
-                  <ChevronDown className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
+            {!waiting && <AlertsLine />}
             </div>
           </div>
 
@@ -425,7 +407,7 @@ export default function PortalClient({
           </div>
 
           <div className="ga-a-side">
-            <RightSidebar />
+            <RightSidebar jobs={moreJobs} />
             <div className="max-lg:hidden ga-a-left">
               <LeftSidebar />
             </div>

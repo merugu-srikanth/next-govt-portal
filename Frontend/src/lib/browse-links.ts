@@ -1,4 +1,4 @@
-import { qualificationSlug } from '@/lib/api-client';
+import { qualificationSlug, slugify } from '@/lib/api-client';
 import type { PublicTaxonomies } from '@/lib/footer-categories';
 
 /** Usual order of study levels; anything else follows by number of jobs. */
@@ -23,6 +23,20 @@ export function qualificationItems(taxonomies: PublicTaxonomies | null): BrowseI
   }
   const rank = (s: string) => (LEVELS.indexOf(s) + 1 || 99);
   return [...items.values()].filter((i) => i.count >= 2).sort((a, b) => rank(a.slug) - rank(b.slug) || b.count - a.count);
+}
+
+/** Links the home page already shows in its menus, tiles and tabs. */
+const ON_HOME = /^\/($|govt-jobs|jobs-by-state|jobs-by-department(\/(railway|bank|defencepolice|police|defence|ssc))?$|walk-in-jobs|internships|apprenticeships|jobs-by-qualification)/;
+
+/** "Quick Links" on the home page: links saved in the admin panel that are not on the page yet, then the busiest departments. */
+export function quickLinkItems(saved: { label: string; href: string }[], taxonomies: PublicTaxonomies | null, max = 12): { label: string; href: string; count?: number }[] {
+  const items: { label: string; href: string; count?: number }[] = saved.filter((l) => !ON_HOME.test(l.href)).map((l) => ({ label: l.label, href: l.href }));
+  const departments = [...(taxonomies?.departments ?? [])].filter((d) => d.count >= 2 && d.name && d.name.length <= 16 && !/^other/i.test(d.name)).sort((a, b) => b.count - a.count);
+  for (const d of departments) {
+    const href = `/jobs-by-department/${slugify(d.name)}`;
+    if (!ON_HOME.test(href) && !items.some((i) => i.href === href)) items.push({ label: d.name.replace('/', ' / '), href, count: d.count });
+  }
+  return items.slice(0, max);
 }
 
 /**
