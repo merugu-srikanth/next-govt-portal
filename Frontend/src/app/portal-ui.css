@@ -566,6 +566,14 @@ html:has(.ga-saved[open]) { overflow: hidden; }
   .ga-a-cats .ga-cat { font-size: 13px; }
 }
 
+/* Phones and tablets: cards and the footer are laid out only when they come near the screen (halves the work of opening a list).
+   The sizes are the real ones, so nothing jumps while scrolling. */
+@media (max-width: 1023px) {
+  .ga-card { content-visibility: auto; contain-intrinsic-size: auto 342px; }
+  body footer.border-t { content-visibility: auto; contain-intrinsic-size: auto 1952px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) { body footer.border-t { contain-intrinsic-size: auto 1126px; } }
+
 @keyframes ga-pop { 0% { transform: scale(.6); } }
 @keyframes ga-from-right { from { transform: translateX(100%); } }
 @keyframes ga-header { to { box-shadow: 0 5px 16px #0c357514; } }
