@@ -329,6 +329,14 @@ function normalizeJobDefaults(
   return normalized;
 }
 
+/**
+ * True once visitors and Google may know the job's address. From then on the slug is locked:
+ * every change would add one more redirect and put an indexed page at risk.
+ */
+export function hasPublicAddress(job: Partial<JobNotification>): boolean {
+  return job.approvalStatus === 'approved' || Boolean(job.publishedSnapshot) || Boolean(job.firstPublishedAt);
+}
+
 /** Slugs in use now or in the past: a new job never takes an address another job had. */
 function usedSlugs(jobs: JobNotification[]): Set<string> {
   return new Set(jobs.flatMap((j) => [j.slug, ...(j.previousSlugs || []), j.publishedSnapshot?.slug].filter((x): x is string => !!x)));
@@ -336,15 +344,16 @@ function usedSlugs(jobs: JobNotification[]): Set<string> {
 
 export class JobModel {
   /**
-   * Gives generic / cut / very long slugs a proper address; old ones keep redirecting.
+   * Gives generic / cut / very long slugs a proper address before the job is published.
+   * Published jobs keep their address, whatever it looks like.
    * Runs on every load but only does work when such a slug exists (then it is fixed for good).
    */
   private static tidySlugs(jobs: JobNotification[]): void {
-    if (!jobs.some((j) => isWeakSlug(j.slug))) return;
+    if (!jobs.some((j) => isWeakSlug(j.slug) && !hasPublicAddress(j))) return;
     const used = usedSlugs(jobs);
     let changed = false;
     for (const job of jobs) {
-      if (!isWeakSlug(job.slug)) continue;
+      if (!isWeakSlug(job.slug) || hasPublicAddress(job)) continue;
       const wanted = smartSlug(job, job.title);
       if (!wanted || wanted === job.slug || isWeakSlug(wanted)) continue;
       let slug = wanted;
@@ -612,7 +621,8 @@ export class JobModel {
     const current = jobs[index];
     const input = cleanInput(updates);
     let slug = current.slug;
-    const wanted = input.slug ? toSlug(input.slug) : '';
+    // A published job keeps its address (see hasPublicAddress): a slug sent with an edit or Excel is ignored
+    const wanted = input.slug && !hasPublicAddress(current) ? toSlug(input.slug) : '';
     if (wanted && wanted !== current.slug) {
       const taken = jobs.some(
         (j, i) => i !== index && (j.slug === wanted || j.publishedSnapshot?.slug === wanted || (j.previousSlugs || []).includes(wanted))

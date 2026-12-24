@@ -345,7 +345,7 @@ export default function AllStatesPageClient({
 
                     <div className="grid grid-cols-2 gap-1.5 pt-1">
                       <Link
-                        href={`/jobs-by-state/${st.slug}/`}
+                        href={`/jobs-by-state/${st.slug}`}
                         className="w-full py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition text-center flex items-center justify-center gap-1"
                       >
                         <span>View Jobs</span>
@@ -493,7 +493,7 @@ export default function AllStatesPageClient({
                   <tr key={s.slug} className="hover:bg-blue-50/40 transition">
                     <td className="py-2.5 px-3 font-bold text-slate-900">
                       <Link
-                        href={`/jobs-by-state/${s.slug}/`}
+                        href={`/jobs-by-state/${s.slug}`}
                         className="hover:text-blue-600 transition"
                       >
                         {s.name}

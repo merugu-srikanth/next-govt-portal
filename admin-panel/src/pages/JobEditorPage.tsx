@@ -111,6 +111,7 @@ export const JobEditorPage: React.FC = () => {
   const aiLines = (key: 'postNames' | 'selectionProcess' | 'howToApply') =>
     ai(key, (job[key] || []).join('\n'), (v) => set(key, v.split('\n')), 'lines');
 
+  const slugLocked = Boolean(job.id) && (job.approvalStatus === 'approved' || Boolean(job.hasLiveVersion) || Boolean(job.firstPublishedAt));
   const text = (key: keyof JobNotification, type = 'text', placeholder = '') => (
     <input
       className={inputClass}
@@ -417,7 +418,9 @@ export const JobEditorPage: React.FC = () => {
               <Grid>
                 <Field label="Focus keyword" ai={ai('marketing.focusKeyword', job.marketing?.focusKeyword, (v) => setMarketing('focusKeyword', v))}><input className={inputClass} value={job.marketing?.focusKeyword || ''} onChange={(e) => setMarketing('focusKeyword', e.target.value)} /></Field>
                 <Field label="Keywords" hint="Comma separated"><CommaInput value={job.seo?.keywords || []} onChange={(v) => setSeo('keywords', v)} /></Field>
-                <Field label="URL slug">{text('slug')}</Field>
+                <Field label="URL slug" hint={slugLocked ? 'Locked: this job is already published. Changing its address would create a redirect.' : undefined}>
+                  {slugLocked ? <input className={`${inputClass} bg-slate-100 text-slate-500`} value={job.slug || ''} readOnly aria-label="URL slug (locked)" /> : text('slug')}
+                </Field>
                 <Field label="Canonical path or URL"><input className={inputClass} value={job.seo?.canonicalUrl || ''} onChange={(e) => setSeo('canonicalUrl', e.target.value)} /></Field>
                 <Field label="Social title" ai={ai('seo.ogTitle', job.seo?.ogTitle, (v) => setSeo('ogTitle', v))}><input className={inputClass} value={job.seo?.ogTitle || ''} onChange={(e) => setSeo('ogTitle', e.target.value)} /></Field>
                 <Field label="Social image URL"><input className={inputClass} value={job.seo?.ogImage || ''} onChange={(e) => setSeo('ogImage', e.target.value)} /></Field>

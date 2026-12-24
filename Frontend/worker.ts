@@ -65,9 +65,45 @@ function isCacheable(request: Request, url: URL): boolean {
   return true;
 }
 
+const SITE_HOST = 'govtcareeralerts.com';
+
+/**
+ * www addresses and addresses ending in "/" go to the final page in ONE redirect. Next.js alone needs two
+ * when the page has also moved (www -> no www -> new job address), and Google counts every extra step.
+ */
+async function singleHopRedirect(
+  request: Request,
+  url: URL,
+  env: Env,
+  ctx: { waitUntil(p: Promise<unknown>): void }
+): Promise<Response | null> {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const isWww = url.hostname === `www.${SITE_HOST}`;
+  if (!isWww && url.hostname !== SITE_HOST) return null;
+  if (/^\/(api|_next|uploads|cdn-cgi)(\/|$)/i.test(url.pathname)) return null;
+  const path = `/${url.pathname.replace(/^\/+|\/+$/g, '')}`;
+  if (!isWww && path === url.pathname) return null;
+
+  let target = new URL(`https://${SITE_HOST}${path}${url.search}`);
+  try {
+    const probe: Response = await nextWorker.fetch(new Request(target, { headers: { accept: 'text/html' } }), env, ctx);
+    const location = probe.headers.get('location');
+    void probe.body?.cancel();
+    if (probe.status >= 300 && probe.status < 400 && location) {
+      const moved = new URL(location, target);
+      if (moved.hostname === SITE_HOST) target = moved;
+    }
+  } catch {
+    // Keep the cleaned address; it still ends at the right page
+  }
+  return target.toString() === url.toString() ? null : Response.redirect(target.toString(), 301);
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     const url = new URL(request.url);
+    const moved = await singleHopRedirect(request, url, env, ctx);
+    if (moved) return moved;
     if (!isCacheable(request, url)) return nextWorker.fetch(request, env, ctx);
 
     const v = await contentVersion(env);
