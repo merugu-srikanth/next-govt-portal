@@ -53,7 +53,7 @@ export default async function QualificationsDirectoryPage() {
       <main className="flex-1 max-w-6xl mx-auto px-4 py-6 w-full space-y-6">
         <Breadcrumbs items={[{ label: 'Govt Jobs', href: '/govt-jobs' }, { label: 'Jobs by Qualification' }]} />
 
-        <section className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-3">
+        <section className="ga-exam-head bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-3">
           <span className="inline-flex items-center gap-1.5 text-xs font-black px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
             <GraduationCap className="w-3.5 h-3.5" /> Qualification Directory
           </span>
@@ -67,10 +67,10 @@ export default async function QualificationsDirectoryPage() {
         </section>
 
         {list.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {list.map((q) => (
+          <div className="ga-dir grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {list.map((q, i) => (
               <Link
-                key={q.slug}
+                key={`${q.slug}-${i}`}
                 href={`/jobs-by-qualification/${q.slug}`}
                 className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md hover:border-blue-400 transition-all flex flex-col justify-between space-y-3 group"
               >

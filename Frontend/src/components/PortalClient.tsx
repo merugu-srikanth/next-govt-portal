@@ -12,7 +12,7 @@ import BottomStatsBar from './BottomStatsBar';
 import Footer from './Footer';
 import EditorialGuideSection, { EditorialGuideData } from './EditorialGuideSection';
 import Link from 'next/link';
-import { Briefcase, ArrowRight, SearchX, ChevronDown } from 'lucide-react';
+import { AlarmClock, Briefcase, ArrowRight, BellRing, CalendarDays, ChevronRight, GraduationCap, Landmark, MapPin, MapPinned, School, SearchX, ChevronDown, TrendingUp, Users, Wrench } from 'lucide-react';
 import { toIsoDate } from '@/lib/site-config';
 import { useTodayEpochMs } from '@/lib/use-today';
 import { useSiteSettings } from './SiteSettingsProvider';
@@ -20,12 +20,55 @@ import TrendingJobs from './TrendingJobs';
 import ListStatus from './ListStatus';
 import { useAllJobs } from '@/lib/use-all-jobs';
 import type { HomeStats } from '@/lib/card-job';
+import { MAP_STATES } from '@/lib/india-states';
+import { qualificationItems } from '@/lib/browse-links';
+import { formatDate } from '@/lib/job-format';
+import SearchHero from './app/SearchHero';
+import { SectionTitle, Tiles, Tile } from './app/Tiles';
+import OrgTile from './app/OrgTile';
+
+/** Newest released admit cards, results… for the phone and tablet "Latest updates" tabs. */
+export interface ExamRow {
+  slug: string;
+  title: string;
+  organization: string;
+  department: string;
+  date?: string;
+}
+export type ExamRows = Record<'admitCard' | 'result' | 'answerKey' | 'syllabus', ExamRow[]>;
+
+const EXAM_TABS: { kind: keyof ExamRows; label: string; href: string }[] = [
+  { kind: 'admitCard', label: 'Admit cards', href: '/admit-cards' },
+  { kind: 'result', label: 'Results', href: '/results' },
+  { kind: 'answerKey', label: 'Answer keys', href: '/answer-keys' },
+  { kind: 'syllabus', label: 'Syllabus', href: '/syllabus' }
+];
+
+const JOB_FILTERS = [
+  { id: 'latest', label: 'Latest', state: '' },
+  { id: 'closing-soon', label: 'Closing soon', state: '' },
+  { id: 'upcoming', label: 'New & upcoming', state: '' },
+  { id: 'central', label: 'Central govt', state: '' },
+  { id: 'telangana', label: 'Telangana', state: 'Telangana' },
+  { id: 'andhra', label: 'Andhra Pradesh', state: 'Andhra Pradesh' }
+];
+
+const CATEGORIES = [
+  { label: 'Railways', image: 'railways', href: '/jobs-by-department/railway' },
+  { label: 'Banking', image: 'banking', href: '/jobs-by-department/bank' },
+  { label: 'Police', image: 'police', href: '/jobs-by-department/defencepolice' },
+  { label: 'SSC', image: 'ssc', href: '/jobs-by-department/ssc' }
+];
+
+const HOME_STATES = ['telangana', 'andhra-pradesh', 'maharashtra', 'karnataka', 'tamil-nadu', 'uttar-pradesh', 'bihar', 'delhi'];
+const jobsHint = (n?: number) => (n ? `${n} job${n === 1 ? '' : 's'}` : undefined);
 
 interface PortalClientProps {
   /** The newest jobs only; the full list downloads when a tab, state or search needs it. */
   initialJobs: JobNotification[];
   stats: HomeStats;
   trendingJobs?: JobNotification[];
+  examRows: ExamRows;
   editorialGuide: EditorialGuideData;
   totalStatesCount?: number;
 }
@@ -34,15 +77,17 @@ export default function PortalClient({
   initialJobs,
   stats,
   trendingJobs = [],
+  examRows,
   editorialGuide,
   totalStatesCount = 36
 }: PortalClientProps) {
-  const { settings } = useSiteSettings();
+  const { settings, taxonomies } = useSiteSettings();
   const { theme } = settings;
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeTab, setActiveTab] = useState<string>('latest');
   const [selectedState, setSelectedState] = useState<string>('');
   const [showAllJobs, setShowAllJobs] = useState<boolean>(false);
+  const [examTab, setExamTab] = useState<keyof ExamRows | null>(null);
   const nowMs = useTodayEpochMs();
   const { jobs: loadedJobs, ready, failed, load } = useAllJobs(initialJobs);
 
@@ -113,9 +158,41 @@ export default function PortalClient({
   const [more, setMore] = useState({ key: '', rows: 30 });
   const rows = more.key === viewKey ? more.rows : 30;
 
+  /** Phone and tablet filters use the same tabs as the desktop list. */
+  const pickFilter = (id: string, jump = false) => {
+    const f = JOB_FILTERS.find((x) => x.id === id) ?? JOB_FILTERS[0];
+    setExamTab(null);
+    setActiveTab(f.id);
+    setSelectedState(f.state);
+    if (f.id === 'latest') setShowAllJobs(false);
+    else load();
+    if (jump) document.getElementById('updates')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const hasTrending = trendingJobs.length >= 3;
+  const browse: Tile[] = [
+    { label: 'Central jobs', icon: Landmark, href: '/jobs-by-department' },
+    { label: 'State jobs', icon: MapPinned, href: '/jobs-by-state' },
+    { label: 'Walk-in jobs', icon: Users, href: '/walk-in-jobs', hint: jobsHint(taxonomies?.programs?.walkIn) },
+    { label: 'Internships', icon: School, href: '/internships', hint: jobsHint(taxonomies?.programs?.internships) },
+    { label: 'Apprenticeships', icon: Wrench, href: '/apprenticeships', hint: jobsHint(taxonomies?.programs?.apprenticeships) },
+    { label: 'Closing soon', icon: AlarmClock, onClick: () => pickFilter('closing-soon', true) },
+    { label: 'Upcoming', icon: CalendarDays, onClick: () => pickFilter('upcoming', true) },
+    hasTrending
+      ? { label: 'Trending', icon: TrendingUp, onClick: () => document.getElementById('trending')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+      : { label: 'All jobs', icon: Briefcase, href: '/govt-jobs' }
+  ];
+  const stateTiles: Tile[] = HOME_STATES.map((slug) => ({
+    label: MAP_STATES.find((m) => m.slug === slug)?.name ?? slug,
+    icon: MapPin,
+    href: `/jobs-by-state/${slug}`,
+    hint: stats.byState[slug] ? `${stats.byState[slug]} State + ${stats.allIndia} Central` : `${stats.allIndia} All-India`
+  }));
+  const qualTiles: Tile[] = qualificationItems(taxonomies).slice(0, 8).map((q) => ({ label: q.label, icon: GraduationCap, href: `/jobs-by-qualification/${q.slug}`, hint: jobsHint(q.count) }));
+  const exam = EXAM_TABS.find((t) => t.kind === examTab);
+
   return (
     <div
-      className="min-h-screen w-full flex flex-col"
+      className="min-h-screen w-full flex flex-col ga-page"
       style={{ backgroundColor: theme.pageBg || '#f4f7fb', color: theme.textPrimary || '#0f172a' }}
     >
       <div className="sticky top-0 z-40 w-full bg-white shadow-2xs">
@@ -123,15 +200,20 @@ export default function PortalClient({
           searchQuery={searchQuery}
           onSearchChange={(q) => {
             setSearchQuery(q);
+            setExamTab(null);
             if (q.trim()) load();
           }}
           onSearchSubmit={() => {}}
         />
       </div>
 
+      <div className="lg:hidden">
+        <SearchHero />
+      </div>
+
       {/* Live Alerts Ticker with Dynamic Theme Colors */}
       <div
-        className="text-white text-xs py-1.5 px-4 shadow-2xs shrink-0 border-b border-blue-900/40"
+        className="ga-ticker text-white text-xs py-1.5 px-4 shadow-2xs shrink-0 border-b border-blue-900/40"
         style={{
           background: `linear-gradient(90deg, ${theme.tickerBgStart || '#0b2545'}, ${
             theme.tickerBgEnd || '#1d4ed8'
@@ -177,7 +259,48 @@ export default function PortalClient({
           <LeftSidebar />
         </aside>
 
-        <main className="w-full flex-1 min-w-0 space-y-4">
+        <main className="w-full flex-1 min-w-0 space-y-4 ga-home">
+          <section className="lg:hidden ga-a-cats" aria-label="Explore categories">
+            <SectionTitle href="/jobs-by-department" label="View all categories">Explore categories</SectionTitle>
+            <div className="ga-cats">
+              {CATEGORIES.map((c) => (
+                <Link key={c.href} href={c.href} prefetch={false} className="ga-cat">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/app/cat-${c.image}.webp`} alt="" width={178} height={163} loading="lazy" decoding="async" />
+                  {c.label}
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <Link href="/job-alerts" className="lg:hidden ga-alert ga-a-alert">
+            <BellRing aria-hidden />
+            <span>
+              <b>Free job alerts</b>
+              <small>Choose your state and qualification</small>
+            </span>
+            <strong>Set up</strong>
+          </Link>
+
+          <section className="lg:hidden ga-a-browse" aria-label="Browse jobs">
+            <SectionTitle href="/govt-jobs" label="View all jobs">Browse jobs</SectionTitle>
+            <Tiles items={browse} />
+          </section>
+
+          <section className="lg:hidden ga-a-states" aria-label="Jobs by state">
+            <SectionTitle href="/jobs-by-state" label="View All 28 States">Browse Jobs by State</SectionTitle>
+            <p className="ga-sub">State Government Notifications &amp; Regional PSC Guides</p>
+            <Tiles items={stateTiles} wide />
+          </section>
+
+          {qualTiles.length > 0 && (
+            <section className="lg:hidden ga-a-quals" aria-label="Jobs by qualification">
+              <SectionTitle href="/jobs-by-qualification" label="View all qualifications">By qualification</SectionTitle>
+              <Tiles items={qualTiles} wide />
+            </section>
+          )}
+
+          <div className="ga-a-about">
           <DashboardHero
             totalJobs={stats.totalJobs}
             totalVacancies={stats.totalVacancies}
@@ -185,7 +308,9 @@ export default function PortalClient({
             byState={stats.byState}
             allIndia={stats.allIndia}
           />
+          </div>
 
+          <div className="max-lg:hidden">
           <BrowseByState
             selectedState={selectedState}
             byState={stats.byState}
@@ -205,10 +330,48 @@ export default function PortalClient({
             }}
           />
 
-          <TrendingJobs jobs={trendingJobs} />
+          </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 sm:p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+          {hasTrending && (
+            <div id="trending" className="ga-a-trending">
+              <TrendingJobs jobs={trendingJobs} />
+            </div>
+          )}
+
+          <div id="updates" className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 sm:p-4 space-y-3 ga-a-latest">
+            <div className="lg:hidden">
+              <SectionTitle href={exam?.href ?? '/govt-jobs'} label={exam ? `View all ${exam.label.toLowerCase()}` : 'View all jobs'}>Latest updates</SectionTitle>
+              <div role="group" aria-label="Kind of update" className="ga-tabs">
+                <button type="button" aria-pressed={!examTab} onClick={() => setExamTab(null)}>Jobs</button>
+                {EXAM_TABS.map((t) => (
+                  <button key={t.kind} type="button" aria-pressed={examTab === t.kind} onClick={() => setExamTab(t.kind)}>{t.label}</button>
+                ))}
+              </div>
+              {!examTab && (
+                <div role="group" aria-label="Filter jobs" className="ga-pills">
+                  {JOB_FILTERS.map((f) => (
+                    <button key={f.id} type="button" aria-pressed={activeTab === f.id} onClick={() => pickFilter(f.id)}>{f.label}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {exam && (
+              <div className="lg:hidden ga-list" key={exam.kind}>
+                {examRows[exam.kind].map((r) => (
+                  <Link key={r.slug} href={`/jobs/${r.slug}`} prefetch={false} className="ga-item">
+                    <OrgTile department={r.department} />
+                    <span className="ga-info">
+                      <b>{r.title}</b>
+                      <small>{r.date ? `Released ${formatDate(r.date)}` : r.organization}</small>
+                    </span>
+                    <ChevronRight className="ga-chevron" aria-hidden />
+                  </Link>
+                ))}
+                {examRows[exam.kind].length === 0 && <p className="ga-empty">No {exam.label.toLowerCase()} are out yet for the jobs we follow.</p>}
+                <Link href={exam.href} className="ga-wide">See all {exam.label.toLowerCase()} <ArrowRight aria-hidden /></Link>
+              </div>
+            )}
+            <div className="max-lg:hidden flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div className="flex items-center gap-3 sm:gap-4 overflow-x-auto no-scrollbar">
                 <button
                   type="button"
@@ -317,10 +480,11 @@ export default function PortalClient({
               </Link>
             </div>
 
+            <div className={`space-y-3 ${examTab ? 'max-lg:hidden' : ''}`}>
             {waiting ? (
               <ListStatus failed={failed} onRetry={load} />
             ) : displayedJobs.length > 0 ? (
-              <div className="space-y-2">
+              <div className="space-y-2 ga-list" key={`${activeTab}${selectedState}`}>
                 {displayedJobs.slice(0, rows).map((job) => (
                   <JobCardRow key={job.id} job={job} />
                 ))}
@@ -375,17 +539,22 @@ export default function PortalClient({
                 </button>
               </div>
             )}
+            </div>
           </div>
 
+          <div className="ga-a-stats">
           <BottomStatsBar
             totalJobs={stats.totalJobs}
             totalDepartments={stats.totalDepartments || 10}
           />
+          </div>
 
           {/* 1,000+ Word Humanized SEO / AEO / GEO Career Guide */}
+          <div className="ga-a-guide">
           <EditorialGuideSection guide={editorialGuide} />
+          </div>
 
-          <div className="xl:hidden w-full pt-2">
+          <div className="xl:hidden w-full pt-2 ga-a-side">
             <RightSidebar />
           </div>
         </main>

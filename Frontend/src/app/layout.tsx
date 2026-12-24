@@ -6,10 +6,12 @@ import { Inter } from 'next/font/google';
 import Script from 'next/script';
 import React from 'react';
 import './globals.css';
+import './mobile-app.css';
 import { fetchPublicJobs, fetchPublicMarketing, fetchPublicSettings, fetchPublicTaxonomies } from '@/lib/api-client';
 import { AnalyticsScripts, AnnouncementBar, SocialLinks } from '@/components/Marketing';
 import ClickTracker from '@/components/ClickTracker';
 import NavProgress from '@/components/NavProgress';
+import BottomNav from '@/components/app/BottomNav';
 import { toCardJob } from '@/lib/card-job';
 import { SiteSettingsProvider } from '@/components/SiteSettingsProvider';
 
@@ -156,6 +158,7 @@ export default async function RootLayout({
           <AnnouncementBar announcement={marketing.announcement} />
           {children}
           <SocialLinks social={marketing.social} title="Follow for job alerts:" />
+          <BottomNav />
           <JobAlertsPopup />
           <ConsentBanner />
         </SiteSettingsProvider>

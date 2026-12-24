@@ -244,7 +244,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
     <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900">
       <StructuredData job={job} canonicalUrl={canonicalUrl} faqs={job.faqs} districtPin={pin} fallbackLocality={fallbackLocality} />
 
-      <div className="shrink-0 z-40 w-full">
+      <div className="shrink-0 z-40 w-full max-lg:contents">
         <Header />
       </div>
 

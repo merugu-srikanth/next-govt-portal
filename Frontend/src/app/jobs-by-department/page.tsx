@@ -85,7 +85,7 @@ export default async function DepartmentsDirectoryPage() {
           ]}
         />
 
-        <section className="relative overflow-hidden bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-3">
+        <section className="ga-exam-head relative overflow-hidden bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 text-xs font-black px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
               <Building2 className="w-3.5 h-3.5" /> Ministry &amp; Department Directory
@@ -105,7 +105,7 @@ export default async function DepartmentsDirectoryPage() {
           </p>
         </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        <div className="ga-dir grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {departments.map((dept) => {
             const Icon = departmentIcons[dept.slug] || Building2;
             const deptJobs = allJobs.filter((j) =>

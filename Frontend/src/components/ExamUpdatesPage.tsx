@@ -65,7 +65,7 @@ export default async function ExamUpdatesPage({ cfg }: { cfg: ExamUpdateConfig }
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
         <Breadcrumbs items={[{ label: cfg.label }]} />
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <section className="ga-exam-head rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">{cfg.heading}</h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">{cfg.intro}</p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -84,7 +84,7 @@ export default async function ExamUpdatesPage({ cfg }: { cfg: ExamUpdateConfig }
               No {cfg.label.toLowerCase()} links are out yet for the jobs we follow. This page updates as soon as the recruiting organisations release them.
             </p>
           ) : (
-            <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <ul className="ga-exam divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
               {released.map((j) => {
                 const u = j.updates![cfg.kind]!;
                 return (
@@ -121,7 +121,7 @@ export default async function ExamUpdatesPage({ cfg }: { cfg: ExamUpdateConfig }
         {awaited.length > 0 && (
           <section aria-labelledby="awaited" className="space-y-3">
             <h2 id="awaited" className="text-lg font-bold text-slate-900">{cfg.awaitedLabel} ({awaited.length})</h2>
-            <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <ul className="ga-exam divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
               {awaited.map((j) => {
                 const u = j.updates?.[cfg.kind];
                 return (

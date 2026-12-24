@@ -7,9 +7,10 @@ import {
   fetchTrendingJobs,
   fetchPublicPageBySlug,
   fetchPublicSettings,
-  fetchPublicStates
+  fetchPublicStates,
+  PublicJobNotification
 } from '@/lib/api-client';
-import PortalClient from '@/components/PortalClient';
+import PortalClient, { ExamRow, ExamRows } from '@/components/PortalClient';
 import { countByState, isAllIndia, toCardJob } from '@/lib/card-job';
 import SiteStructuredData from '@/components/SiteStructuredData';
 import { getHomeEditorialGuide } from '@/lib/editorial-content';
@@ -57,6 +58,15 @@ export async function generateMetadata(): Promise<Metadata> {
       images: [ogImg]
     }
   };
+}
+
+/** Newest released updates of one kind, taken from the jobs this page already has. */
+function newest(jobs: PublicJobNotification[], kind: keyof ExamRows): ExamRow[] {
+  return jobs
+    .filter((j) => j.updates?.[kind]?.status === 'released' && j.updates[kind]?.url)
+    .sort((a, b) => (b.updates?.[kind]?.date || '').localeCompare(a.updates?.[kind]?.date || ''))
+    .slice(0, 5)
+    .map((j) => ({ slug: j.slug, title: j.title, organization: j.organization, department: j.department, date: j.updates?.[kind]?.date }));
 }
 
 export default async function HomePage() {
@@ -108,6 +118,12 @@ export default async function HomePage() {
           totalDepartments: taxonomies.departments.length,
           byState: countByState(jobs),
           allIndia: jobs.filter(isAllIndia).length
+        }}
+        examRows={{
+          admitCard: newest(jobs, 'admitCard'),
+          result: newest(jobs, 'result'),
+          answerKey: newest(jobs, 'answerKey'),
+          syllabus: newest(jobs, 'syllabus')
         }}
         trendingJobs={trending.map(toCardJob)}
         editorialGuide={editorialGuide}

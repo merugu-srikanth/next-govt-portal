@@ -47,7 +47,7 @@ export default function AgeToast({ minAge, maxAge, onDate, onDateLabel, categori
 
   const close = () => setOpen(false);
   const shell =
-    'fixed inset-x-2 bottom-2 z-50 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[380px] rounded-2xl border bg-white p-4 shadow-2xl no-print';
+    'ga-above-nav fixed inset-x-2 bottom-2 z-50 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[380px] rounded-2xl border bg-white p-4 shadow-2xl no-print';
 
   if (!profile?.dob) {
     return (

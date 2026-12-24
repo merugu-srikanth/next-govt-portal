@@ -23,6 +23,7 @@ import { normalizePath } from '@/lib/site-config';
 import { MAP_STATES, jobInState } from '@/lib/india-states';
 import { useAllJobs } from '@/lib/use-all-jobs';
 import ListStatus from './ListStatus';
+import Dropdown from './app/Dropdown';
 
 export interface ArchiveClientProps {
   title: string;
@@ -119,7 +120,7 @@ export default function ArchiveClient({
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900">
-      <div className="shrink-0 z-40 w-full">
+      <div className="shrink-0 z-40 w-full max-lg:contents">
         <Header />
       </div>
 
@@ -127,7 +128,7 @@ export default function ArchiveClient({
         <Breadcrumbs items={breadcrumbs} />
 
         {/* Hero Header Banner */}
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--primary-navy)] via-[var(--primary-navy)] to-slate-800 shadow-sm p-5 sm:p-7 space-y-4">
+        <section className="ga-banner relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--primary-navy)] via-[var(--primary-navy)] to-slate-800 shadow-sm p-5 sm:p-7 space-y-4">
           <div className="absolute -top-24 -right-16 w-80 h-80 bg-white/10 rounded-full blur-2xl pointer-events-none" />
 
           <div className="relative z-10 space-y-3">
@@ -187,7 +188,7 @@ export default function ArchiveClient({
         </section>
 
         {/* Search & Filter Bar */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3 ga-filters">
           <div className="relative w-full sm:max-w-xs">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
               <Search className="w-4 h-4" />
@@ -218,19 +219,16 @@ export default function ArchiveClient({
 
           {showStateFilter && (
             <div className="w-full sm:w-56">
-              <select
+              <Dropdown
+                label="Filter by State or UT"
                 value={stateFilter}
-                onChange={(e) => changeState(e.target.value)}
-                aria-label="Filter by State or UT"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:bg-white transition cursor-pointer"
-              >
-                <option value="">All States &amp; UTs</option>
-                {stateOptions.map((st) => (
-                  <option key={st.slug} value={st.slug}>
-                    {st.name} ({st.count})
-                  </option>
-                ))}
-              </select>
+                onChange={changeState}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900"
+                options={[
+                  { value: '', label: 'All States & UTs' },
+                  ...stateOptions.map((st) => ({ value: st.slug, label: `${st.name} (${st.count})` }))
+                ]}
+              />
             </div>
           )}
 

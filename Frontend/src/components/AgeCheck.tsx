@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { PROFILE_EVENT, currentProfile, saveProfile } from '@/lib/visitor';
 import { Calculator, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import Dropdown from './app/Dropdown';
 
 interface Props {
   minAge: number;
@@ -156,24 +157,22 @@ export default function AgeCheck({ minAge, maxAge, onDate, onDateLabel, categori
             }}
           />
         </label>
-        <label className="space-y-1 text-xs font-semibold text-slate-700">
+        <div className="space-y-1 text-xs font-semibold text-slate-700">
           Your category
-          <select
+          <Dropdown
+            label="Your category"
             className={field}
             value={category}
-            onChange={(e) => {
-              setCategory(e.target.value);
+            onChange={(v) => {
+              setCategory(v);
               reset();
             }}
-          >
-            <option value="">General: up to {maxAge} yrs</option>
-            {categories.map((c) => (
-              <option key={c.category} value={c.category}>
-                {c.category}: up to {c.upperAge} yrs
-              </option>
-            ))}
-          </select>
-        </label>
+            options={[
+              { value: '', label: `General: up to ${maxAge} yrs` },
+              ...categories.map((c) => ({ value: c.category, label: `${c.category}: up to ${c.upperAge} yrs` }))
+            ]}
+          />
+        </div>
       </div>
 
       <button

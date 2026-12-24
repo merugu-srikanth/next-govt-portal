@@ -17,6 +17,7 @@ import {
   X,
   BookOpen
 } from 'lucide-react';
+import Dropdown from '@/components/app/Dropdown';
 import Header from './Header';
 import Footer from './Footer';
 import Breadcrumbs from './Breadcrumbs';
@@ -100,7 +101,7 @@ export default function AllStatesPageClient({
   return (
     <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900 custom-scrollbar">
       {/* Fixed/Sticky Header */}
-      <div className="shrink-0 z-40 w-full">
+      <div className="shrink-0 z-40 w-full max-lg:contents">
         <Header />
       </div>
 
@@ -398,25 +399,23 @@ export default function AllStatesPageClient({
 
             {/* State Quick Switcher Filter */}
             <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto">
-              <label htmlFor="state-filter-select" className="text-xs font-bold text-slate-500 shrink-0">
+              <span className="text-xs font-bold text-slate-500 shrink-0">
                 Filter State:
-              </label>
-              <select
+              </span>
+              <Dropdown
                 id="state-filter-select"
+                label="Filter by state"
                 value={selectedStateForJobs}
-                onChange={(e) => {
-                  setSelectedStateForJobs(e.target.value);
+                onChange={(name) => {
+                  setSelectedStateForJobs(name);
                   load();
                 }}
-                className="min-w-0 flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
-              >
-                <option value="all">All States &amp; Central Jobs ({totalJobs})</option>
-                {activeStates.map((s) => (
-                  <option key={s.slug} value={s.name}>
-                    {s.name} ({s.activeJobsCount}+ Jobs)
-                  </option>
-                ))}
-              </select>
+                className="min-w-0 flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800"
+                options={[
+                  { value: 'all', label: `All States & Central Jobs (${totalJobs})` },
+                  ...activeStates.map((s) => ({ value: s.name, label: `${s.name} (${s.activeJobsCount}+ Jobs)` }))
+                ]}
+              />
 
               {selectedStateForJobs !== 'all' && (
                 <button

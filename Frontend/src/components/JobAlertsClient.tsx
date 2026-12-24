@@ -239,7 +239,7 @@ export default function JobAlertsClient() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900">
-      <div className="shrink-0 z-40 w-full">
+      <div className="shrink-0 z-40 w-full max-lg:contents">
         <Header />
       </div>
 

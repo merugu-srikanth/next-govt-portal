@@ -8,7 +8,7 @@ interface Column<T> {
 
 export default function InfoTable<T>({ columns, data }: { columns: Column<T>[]; data: T[] }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <div className="ga-table overflow-x-auto rounded-2xl border border-slate-200 bg-white">
       <table className="w-full border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
@@ -23,7 +23,7 @@ export default function InfoTable<T>({ columns, data }: { columns: Column<T>[]; 
           {data.map((item, row) => (
             <tr key={row} className="even:bg-slate-50/60">
               {columns.map((col) => (
-                <td key={col.header} className={`px-4 py-3 align-top ${col.className || ''}`}>
+                <td key={col.header} data-label={col.header} className={`px-4 py-3 align-top ${col.className || ''}`}>
                   {col.accessor(item)}
                 </td>
               ))}

@@ -69,7 +69,7 @@ export default function JobCard({
     return (
       <article
         style={{ borderTopColor: accent }}
-        className="group relative flex h-full flex-col rounded-2xl border border-t-4 border-slate-200/90 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-lg hover:shadow-blue-900/5"
+        className="ga-card group relative flex h-full flex-col rounded-2xl border border-t-4 border-slate-200/90 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-lg hover:shadow-blue-900/5"
       >
         <div className="flex items-center gap-2.5">
           <div
@@ -158,7 +158,7 @@ export default function JobCard({
   return (
     <article
       style={{ borderTopColor: accent }}
-      className={`group relative bg-white rounded-2xl border border-t-4 border-slate-200/90 hover:border-blue-400 hover:shadow-xl hover:shadow-blue-900/5 transition-all duration-200 p-5 flex flex-col justify-between ${
+      className={`ga-card group relative bg-white rounded-2xl border border-t-4 border-slate-200/90 hover:border-blue-400 hover:shadow-xl hover:shadow-blue-900/5 transition-all duration-200 p-5 flex flex-col justify-between ${
         viewMode === 'list' ? 'md:flex-row md:items-center gap-6' : 'gap-4'
       }`}
     >

@@ -7,7 +7,7 @@ import { JobNotification } from '@/types/job';
 export default function TrendingJobs({ jobs }: { jobs: JobNotification[] }) {
   if (jobs.length < 3) return null;
   return (
-    <section aria-labelledby="trending-heading" className="min-w-0 max-w-full overflow-hidden bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 sm:p-4">
+    <section aria-labelledby="trending-heading" className="ga-trending min-w-0 max-w-full overflow-hidden bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 sm:p-4">
       <h2 id="trending-heading" className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-extrabold text-slate-900 mb-2.5">
         <Flame className="w-4 h-4 text-orange-600" aria-hidden="true" />
         Trending this week

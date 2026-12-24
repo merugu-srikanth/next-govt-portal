@@ -6,6 +6,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import { Mail, Clock, Send, CheckCircle2, MessageSquare, AlertCircle, ShieldCheck } from 'lucide-react';
+import Dropdown from '@/components/app/Dropdown';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { useSiteSettings } from '@/components/SiteSettingsProvider';
 
@@ -55,7 +56,7 @@ export default function ContactClient() {
       className="min-h-screen flex flex-col text-slate-900"
       style={{ backgroundColor: theme.pageBg || '#f4f7fb' }}
     >
-      <div className="shrink-0 z-40 w-full">
+      <div className="shrink-0 z-40 w-full max-lg:contents">
         <Header />
       </div>
 
@@ -183,21 +184,23 @@ export default function ContactClient() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="contact-topic" className="text-xs font-bold text-slate-700">
+                    <span className="text-xs font-bold text-slate-700">
                       Subject / Category
-                    </label>
-                    <select
+                    </span>
+                    <Dropdown
                       id="contact-topic"
+                      label="Subject / Category"
                       value={formData.topic}
-                      onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                    >
-                      <option value="Job Correction">Report Error or Corrigendum in Notification</option>
-                      <option value="Broken Link">Broken Official PDF or Apply Link</option>
-                      <option value="Suggestion">Feature or Exam Guide Suggestion</option>
-                      <option value="Privacy Request">Privacy or Data Removal Request</option>
-                      <option value="Other">General Feedback</option>
-                    </select>
+                      onChange={(topic) => setFormData({ ...formData, topic })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm"
+                      options={[
+                        { value: 'Job Correction', label: 'Report Error or Corrigendum in Notification' },
+                        { value: 'Broken Link', label: 'Broken Official PDF or Apply Link' },
+                        { value: 'Suggestion', label: 'Feature or Exam Guide Suggestion' },
+                        { value: 'Privacy Request', label: 'Privacy or Data Removal Request' },
+                        { value: 'Other', label: 'General Feedback' }
+                      ]}
+                    />
                   </div>
 
                   <div className="space-y-1.5">
