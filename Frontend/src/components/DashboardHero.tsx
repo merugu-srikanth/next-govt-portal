@@ -4,14 +4,14 @@ import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Building2, BookOpen, CheckCircle, Flame } from 'lucide-react';
 import IndiaStateMap from './IndiaStateMap';
-import { JobNotification } from '@/types/job';
 import { useSiteSettings } from './SiteSettingsProvider';
 
 interface DashboardHeroProps {
   totalJobs?: number;
   totalVacancies?: number;
   totalStates?: number;
-  jobs?: JobNotification[];
+  byState?: Record<string, number>;
+  allIndia?: number;
 }
 
 const TAG_THEMES: Record<string, { style: string; dot: string }> = {
@@ -27,7 +27,8 @@ export default function DashboardHero({
   totalJobs = 0,
   totalVacancies = 0,
   totalStates = 0,
-  jobs = []
+  byState = {},
+  allIndia = 0
 }: DashboardHeroProps) {
   const { settings } = useSiteSettings();
   const { hero, theme } = settings;
@@ -138,7 +139,7 @@ export default function DashboardHero({
         </div>
 
         <div className="flex flex-col items-center justify-center lg:col-span-5 xl:col-span-4">
-          <IndiaStateMap jobs={jobs} />
+          <IndiaStateMap byState={byState} allIndia={allIndia} />
         </div>
       </div>
     </div>

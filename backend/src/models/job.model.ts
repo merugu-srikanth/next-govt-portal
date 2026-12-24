@@ -554,7 +554,7 @@ export class JobModel {
     }
 
     const page = Math.max(1, filters.page || 1);
-    const limit = Math.max(1, Math.min(500, filters.limit || 10));
+    const limit = Math.max(1, Math.min(5000, filters.limit || 10));
     const totalItems = result.length;
     const totalPages = Math.ceil(totalItems / limit) || 1;
     const startIndex = (page - 1) * limit;

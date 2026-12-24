@@ -772,7 +772,7 @@ export const JobsPage: React.FC = () => {
                         )}
                         {job.approvalStatus === 'approved' && (
                           <a
-                            href={`${SITE_URL}/jobs/${job.slug}`}
+                            href={`${SITE_URL}/jobs/${job.slug}?fresh=${job.approvedAt ? Date.parse(job.approvedAt) : 1}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             title="View live on Enduser"

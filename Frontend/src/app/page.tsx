@@ -10,6 +10,7 @@ import {
   fetchPublicStates
 } from '@/lib/api-client';
 import PortalClient from '@/components/PortalClient';
+import { countByState, isAllIndia, toCardJob } from '@/lib/card-job';
 import SiteStructuredData from '@/components/SiteStructuredData';
 import { getHomeEditorialGuide } from '@/lib/editorial-content';
 import { EditorialGuideData } from '@/components/EditorialGuideSection';
@@ -100,9 +101,15 @@ export default async function HomePage() {
         }))}
       />
       <PortalClient
-        initialJobs={jobs}
-        trendingJobs={trending}
-        taxonomies={taxonomies}
+        initialJobs={jobs.slice(0, 6).map(toCardJob)}
+        stats={{
+          totalJobs: jobs.length,
+          totalVacancies,
+          totalDepartments: taxonomies.departments.length,
+          byState: countByState(jobs),
+          allIndia: jobs.filter(isAllIndia).length
+        }}
+        trendingJobs={trending.map(toCardJob)}
         editorialGuide={editorialGuide}
         totalStatesCount={states.length}
       />

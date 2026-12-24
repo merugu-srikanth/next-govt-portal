@@ -6,7 +6,7 @@ export class JobView {
   /**
    * Format job for list/summary representation (card / row / table view)
    */
-  public static renderSummary(job: JobNotification) {
+  public static renderSummary(job: JobNotification, withQuality = true) {
     return {
       id: job.id,
       slug: job.slug,
@@ -51,7 +51,7 @@ export class JobView {
       origin: job.origin || 'manual',
       ingest: job.ingest ? { ...job.ingest, sourceData: undefined } : undefined,
       imageUrl: job.imageUrl,
-      quality: checkQuality(job),
+      quality: withQuality ? checkQuality(job) : undefined,
       possibleDuplicates: job.possibleDuplicates,
       pageViews: job.pageViews,
       hasLiveVersion: Boolean(job.publishedSnapshot),
@@ -110,6 +110,15 @@ export class JobView {
       delete out[key];
     }
     return out as T;
+  }
+
+  /** Website lists (?slim=1): no detail fields, so hundreds of jobs load quickly. Keeps seo.noIndex, which lists and the sitemap need. */
+  public static renderPublicSlim(job: JobNotification) {
+    const out = this.renderPublic(this.renderSummary(job, false)) as Record<string, unknown>;
+    for (const key of ['links', 'overview', 'salaryDisplay', 'applicationFee', 'officialWebsite', 'imageUrl', 'viewsCount', 'approvalStatus', 'sourceAuthorityName', 'walkInInterviewDate', 'logoBg']) delete out[key];
+    if (job.seo?.noIndex) out.seo = { noIndex: true };
+    else delete out.seo;
+    return out;
   }
 
   public static renderList(jobs: JobNotification[]) {

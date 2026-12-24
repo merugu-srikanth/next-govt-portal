@@ -3,18 +3,20 @@
 import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { MapPin, ArrowRight } from 'lucide-react';
-import { JobNotification } from '@/types/job';
+import { mapStateSlug } from '@/lib/card-job';
 
 interface BrowseByStateProps {
   selectedState: string;
   onSelectState: (state: string) => void;
-  jobs?: JobNotification[];
+  byState: Record<string, number>;
+  allIndia: number;
 }
 
 export default function BrowseByState({
   selectedState,
   onSelectState,
-  jobs = []
+  byState,
+  allIndia
 }: BrowseByStateProps) {
   const states = useMemo(() => {
     const base = [
@@ -29,16 +31,12 @@ export default function BrowseByState({
     ];
 
     return base.map((st) => {
-      const localCount = jobs.filter((j) =>
-        j.state.some((s) => s.toLowerCase() === st.name.toLowerCase())
-      ).length;
-      const allIndiaCount = jobs.filter((j) =>
-        j.state.some((s) => s.toLowerCase() === 'all india')
-      ).length;
+      const localCount = byState[mapStateSlug(st.name)] || 0;
+      const allIndiaCount = allIndia;
       const label = localCount > 0 ? `${localCount} State + ${allIndiaCount} Central` : `${allIndiaCount} All-India`;
       return { ...st, count: label };
     });
-  }, [jobs]);
+  }, [byState, allIndia]);
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3">

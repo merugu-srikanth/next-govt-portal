@@ -186,7 +186,7 @@ export default function Header({
     if (branding.logoUrl) {
       return (
         <img
-          src={branding.logoUrl}
+          src={branding.logoUrl.replace('/brand/icon-512.png', '/brand/icon-192.png')}
           alt={branding.brandName}
           style={{ width: size, height: size }}
           className="object-contain rounded-lg"

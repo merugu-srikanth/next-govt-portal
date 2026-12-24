@@ -1,6 +1,7 @@
 import { JobNotification } from '@/types/job';
 import { CmsPageContent, DynamicStateInfo, SeoMetadata, SiteSettingsData } from '@/types/cms';
 import { SITE_CONFIG } from './site-config';
+import { apiFetch } from './api-fetch';
 import { DEFAULT_MARKETING, MarketingSettings } from '@/types/marketing';
 
 export interface PublicJobNotification extends JobNotification {
@@ -141,10 +142,7 @@ function getApiBase(): string {
 
 async function fetchJson<T>(path: string): Promise<T | null> {
   try {
-    const res = await fetch(`${getApiBase()}${path}`, {
-      cache: 'no-store',
-      headers: { Accept: 'application/json' }
-    });
+    const res = await apiFetch(`${getApiBase()}${path}`);
     if (!res.ok) return null;
     const json = await res.json();
     return (json?.data ?? null) as T | null;
@@ -189,7 +187,7 @@ export async function fetchPublicSettings(): Promise<SiteSettingsData> {
 }
 
 /** Every published job: category pages and the sitemap must see the same full list. */
-export const ALL_JOBS_LIMIT = 1000;
+export const ALL_JOBS_LIMIT = 5000;
 
 /** A "jobs by post" page is indexed and listed only when it groups at least this many jobs. */
 export const MIN_JOBS_FOR_POST_PAGE = 2;
@@ -215,6 +213,8 @@ export async function fetchPublicJobs(params?: {
   if (params?.isWalkIn !== undefined) sp.set('isWalkIn', String(params.isWalkIn));
   if (params?.update) sp.set('update', params.update);
   sp.set('limit', String(params?.limit || ALL_JOBS_LIMIT));
+  // The API leaves out the detail fields slimJob() drops anyway: a much smaller, faster answer
+  sp.set('slim', '1');
 
   const data = await fetchJson<PublicJobNotification[]>(`/public/jobs?${sp.toString()}`);
   // An API outage must not look like "no jobs": that would noindex or 404 real pages.
@@ -281,10 +281,7 @@ export async function fetchPublicJobBySlug(
   slug: string
 ): Promise<{ job: PublicJobNotification; relatedJobs: PublicJobNotification[] } | null> {
   const normalized = slug.toLowerCase().trim().replace(/\/$/, '');
-  const res = await fetch(`${getApiBase()}/public/jobs/${encodeURIComponent(normalized)}`, {
-    cache: 'no-store',
-    headers: { Accept: 'application/json' }
-  });
+  const res = await apiFetch(`${getApiBase()}/public/jobs/${encodeURIComponent(normalized)}`);
   if (res.status === 404) return null;
   // A server error must not look like a deleted page to search engines
   if (!res.ok) throw new Error('Job service is temporarily unavailable');
@@ -302,10 +299,7 @@ export async function fetchPublicStates(): Promise<DynamicStateInfo[]> {
 export async function fetchPublicStateBySlug(
   slug: string
 ): Promise<{ state: DynamicStateInfo; jobs: PublicJobNotification[] } | null> {
-  const res = await fetch(`${getApiBase()}/public/states/${encodeURIComponent(slug)}`, {
-    cache: 'no-store',
-    headers: { Accept: 'application/json' }
-  });
+  const res = await apiFetch(`${getApiBase()}/public/states/${encodeURIComponent(slug)}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('State service is temporarily unavailable');
   const json = await res.json();

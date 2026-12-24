@@ -12,6 +12,8 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // Id of this deployment: part of every page-cache key, so cached pages never point to old script files.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "vars": {
     // "false" = empty sitemap while the site is in development; set "true" at go-live.
     "SITEMAP_ENABLED": "true",

@@ -4,37 +4,18 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { MapPin } from 'lucide-react';
-import { JobNotification } from '@/types/job';
-import { MAP_STATES, findMapState } from '@/lib/india-states';
+import { MAP_STATES } from '@/lib/india-states';
 
 /**
  * Map of India (amCharts, India 2023 state boundaries). Each State / UT is shaded by how many
  * notifications name it; clicking one opens the jobs list filtered to that state.
  */
-export default function IndiaStateMap({ jobs }: { jobs: JobNotification[] }) {
+export default function IndiaStateMap({ byState, allIndia }: { byState: Record<string, number>; allIndia: number }) {
   const router = useRouter();
   const chartRef = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
 
-  const counts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const job of jobs) {
-      const seen = new Set<string>();
-      for (const name of job.state || []) {
-        const st = findMapState(name);
-        if (st && !seen.has(st.slug)) {
-          seen.add(st.slug);
-          map.set(st.slug, (map.get(st.slug) || 0) + 1);
-        }
-      }
-    }
-    return map;
-  }, [jobs]);
-
-  const allIndia = useMemo(
-    () => jobs.filter((j) => (j.state || []).some((s) => /all\s*india|central/i.test(s))).length,
-    [jobs]
-  );
+  const counts = useMemo(() => new Map(Object.entries(byState)), [byState]);
 
   // The map library is heavy: load it on the visitor's first interaction (mouse, touch, scroll, key)
   // and the map box is on screen, so it never slows the first paint.

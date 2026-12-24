@@ -21,19 +21,26 @@ import Header from './Header';
 import Footer from './Footer';
 import Breadcrumbs from './Breadcrumbs';
 import JobCardRow from './JobCardRow';
+import ListStatus from './ListStatus';
+import { useAllJobs } from '@/lib/use-all-jobs';
 import EditorialGuideSection, { EditorialGuideData } from './EditorialGuideSection';
 import { JobNotification } from '@/types/job';
 import { DynamicStateInfo } from '@/types/cms';
 import { REGION_FILTERS, STATE_FAQS } from '@/data/states-data';
 
 interface AllStatesPageClientProps {
+  /** First jobs of the list; the rest downloads when a state is picked or more are asked for. */
   initialJobs: JobNotification[];
+  totalJobs: number;
+  totalVacancies: number;
   states?: DynamicStateInfo[];
   editorialGuide?: EditorialGuideData;
 }
 
 export default function AllStatesPageClient({
   initialJobs,
+  totalJobs,
+  totalVacancies,
   states,
   editorialGuide
 }: AllStatesPageClientProps) {
@@ -42,6 +49,8 @@ export default function AllStatesPageClient({
   const [selectedRegion, setSelectedRegion] = useState('all');
   const [selectedStateForJobs, setSelectedStateForJobs] = useState<string>('all');
   const [shownJobs, setShownJobs] = useState(20);
+  const { jobs: loadedJobs, ready, failed, load } = useAllJobs(initialJobs);
+  const waiting = !ready && (selectedStateForJobs !== 'all' || shownJobs > 20);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   // Filtered States list
@@ -66,20 +75,22 @@ export default function AllStatesPageClient({
   // Filtered Jobs based on selectedStateForJobs
   const filteredJobs = useMemo(() => {
     if (selectedStateForJobs === 'all') {
-      return initialJobs;
+      return loadedJobs;
     }
     const stateLower = selectedStateForJobs.toLowerCase();
-    return initialJobs.filter((j) =>
+    return loadedJobs.filter((j) =>
       j.state.some(
         (s) =>
           s.toLowerCase() === stateLower ||
           s.toLowerCase() === 'all india'
       )
     );
-  }, [initialJobs, selectedStateForJobs]);
+  }, [loadedJobs, selectedStateForJobs]);
+  const listCount = ready ? filteredJobs.length : totalJobs;
 
   const scrollToJobs = (stateName: string) => {
     setSelectedStateForJobs(stateName);
+    load();
     const element = document.getElementById('state-jobs-section');
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
@@ -138,7 +149,7 @@ export default function AllStatesPageClient({
               </div>
               <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 sm:p-4 border border-white/15 text-center">
                 <span className="block text-xl sm:text-3xl font-black text-rose-300">
-                  {initialJobs.reduce((sum, j) => sum + (j.totalVacancies || 0), 0).toLocaleString('en-IN')}
+                  {totalVacancies.toLocaleString('en-IN')}
                 </span>
                 <span className="text-[11px] sm:text-xs font-semibold text-blue-100">Indexed Vacancies</span>
               </div>
@@ -393,10 +404,13 @@ export default function AllStatesPageClient({
               <select
                 id="state-filter-select"
                 value={selectedStateForJobs}
-                onChange={(e) => setSelectedStateForJobs(e.target.value)}
+                onChange={(e) => {
+                  setSelectedStateForJobs(e.target.value);
+                  load();
+                }}
                 className="min-w-0 flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
               >
-                <option value="all">All States &amp; Central Jobs ({initialJobs.length})</option>
+                <option value="all">All States &amp; Central Jobs ({totalJobs})</option>
                 {activeStates.map((s) => (
                   <option key={s.slug} value={s.name}>
                     {s.name} ({s.activeJobsCount}+ Jobs)
@@ -418,7 +432,9 @@ export default function AllStatesPageClient({
 
           {/* Jobs List */}
           <div className="space-y-2.5">
-            {filteredJobs.length === 0 ? (
+            {waiting ? (
+              <ListStatus failed={failed} onRetry={load} />
+            ) : filteredJobs.length === 0 ? (
               <div className="p-8 text-center space-y-3 bg-slate-50 rounded-2xl border border-slate-100">
                 <Briefcase className="w-8 h-8 text-slate-400 mx-auto" />
                 <p className="text-sm font-semibold text-slate-700">
@@ -440,14 +456,17 @@ export default function AllStatesPageClient({
                 {filteredJobs.slice(0, shownJobs).map((job) => (
                   <JobCardRow key={job.id} job={job} />
                 ))}
-                {filteredJobs.length > shownJobs && (
+                {listCount > shownJobs && (
                   <div className="flex justify-center pt-2">
                     <button
                       type="button"
-                      onClick={() => setShownJobs((n) => n + 20)}
+                      onClick={() => {
+                        setShownJobs((n) => n + 20);
+                        load();
+                      }}
                       className="px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-50"
                     >
-                      Show more jobs ({filteredJobs.length - shownJobs} more)
+                      Show more jobs ({listCount - shownJobs} more)
                     </button>
                   </div>
                 )}

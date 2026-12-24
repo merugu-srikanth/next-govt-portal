@@ -9,6 +9,8 @@ import './globals.css';
 import { fetchPublicJobs, fetchPublicMarketing, fetchPublicSettings, fetchPublicTaxonomies } from '@/lib/api-client';
 import { AnalyticsScripts, AnnouncementBar, SocialLinks } from '@/components/Marketing';
 import ClickTracker from '@/components/ClickTracker';
+import NavProgress from '@/components/NavProgress';
+import { toCardJob } from '@/lib/card-job';
 import { SiteSettingsProvider } from '@/components/SiteSettingsProvider';
 
 export const dynamic = 'force-dynamic';
@@ -87,13 +89,22 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [settings, latestJobs, marketing, taxonomies] = await Promise.all([
+  const [settings, latest, marketing, allTaxonomies] = await Promise.all([
     fetchPublicSettings(),
-    fetchPublicJobs({ limit: 15 }),
+    fetchPublicJobs({ limit: 7 }),
     fetchPublicMarketing(),
     fetchPublicTaxonomies()
   ]);
 
+  // Only what menus and the footer read: the list of every post name alone was 100 KB on every page
+  const latestJobs = latest.map(toCardJob);
+  const taxonomies = allTaxonomies && {
+    totalJobs: allTaxonomies.totalJobs,
+    departments: allTaxonomies.departments,
+    qualifications: allTaxonomies.qualifications,
+    states: allTaxonomies.states,
+    programs: allTaxonomies.programs
+  };
   const { theme, seo } = settings;
   const adsenseClientId =
     (marketing.ads.enabled && marketing.ads.clientId) || seo.adsenseClientId || process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
@@ -138,6 +149,7 @@ export default async function RootLayout({
         <ConsentGate kind="analytics">
           <AnalyticsScripts analytics={marketing.analytics} />
         </ConsentGate>
+        <NavProgress />
         <ClickTracker />
         <PageViewTracker />
         <SiteSettingsProvider settings={settings} latestJobs={latestJobs} marketing={marketing} taxonomies={taxonomies}>

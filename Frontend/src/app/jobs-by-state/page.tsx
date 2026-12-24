@@ -8,6 +8,7 @@ import {
   fetchPublicStates
 } from '@/lib/api-client';
 import AllStatesPageClient from '@/components/AllStatesPageClient';
+import { toCardJob } from '@/lib/card-job';
 import SiteStructuredData from '@/components/SiteStructuredData';
 import { getStatesDirectoryEditorialGuide } from '@/lib/editorial-content';
 
@@ -47,7 +48,7 @@ export default async function AllStatesPage() {
         pagePath="/jobs-by-state"
         faqs={guide.faqs}
       />
-      <AllStatesPageClient initialJobs={allJobs} states={states} editorialGuide={guide} />
+      <AllStatesPageClient initialJobs={allJobs.slice(0, 20).map(toCardJob)} totalJobs={allJobs.length} totalVacancies={allJobs.reduce((sum, j) => sum + (j.totalVacancies || 0), 0)} states={states} editorialGuide={guide} />
     </>
   );
 }

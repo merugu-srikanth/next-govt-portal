@@ -1,13 +1,13 @@
 /**
  * Website entry: a page cache in front of the Next.js worker built by OpenNext.
  *
- * Every page is rendered fresh by Next (force-dynamic), which takes 1-3 seconds. Visitors get
- * the same page anyway, so the rendered HTML is kept in Cloudflare's edge cache of the visitor's
- * city and served from there for up to 10 minutes.
+ * Rendering a page takes 1-3 seconds, so visitors get a stored copy from Cloudflare's edge cache at once.
+ * After replying, the copy is checked in the background and rendered again when a job, page or setting was
+ * saved in the admin panel (the API's content version changed) or when it is older than 10 minutes. So the
+ * first visitor after an edit may still see the previous copy; the next one sees the edit.
+ * The sitemap and robots.txt are never served from an outdated copy.
  *
- * Edits show up at once: the cache key includes the API's content version, which changes whenever
- * a job, page or setting is saved in the admin panel. A new version means a new key, so the next
- * visitor gets a freshly rendered page.
+ * Link clicks inside the site ask for a data version of the page (RSC); it is stored the same way.
  */
 // @ts-expect-error: built by `opennextjs-cloudflare build`
 import nextWorker from './.open-next/worker.js';
@@ -16,11 +16,16 @@ import nextWorker from './.open-next/worker.js';
 export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from './.open-next/worker.js';
 
 interface Env {
+  CF_VERSION_METADATA?: { id: string };
   INTERNAL_API_URL?: string;
   [key: string]: unknown;
 }
 
-const EDGE_TTL_SECONDS = 600;
+/** A stored page is rendered again in the background after this long, even when nothing was edited. */
+const FRESH_MS = 600_000;
+/** A stored page older than this is not used at all. */
+const KEEP_SECONDS = 6 * 3600;
+const STRICT_TTL_SECONDS = 600;
 const VERSION_CHECK_MS = 15_000;
 
 /** v = content version, okAt = last time the API confirmed it, checkedAt = last time any request asked. */
@@ -55,24 +60,82 @@ async function contentVersion(env: Env): Promise<string | null> {
   const v = await loadVersion(env);
   if (v) {
     version = { v, okAt: Date.now(), checkedAt: Date.now() };
+    // Read by src/lib/api-fetch.ts: API answers are cached under this version
+    (globalThis as { __contentVersion?: string }).__contentVersion = v;
     return v;
   }
   // API unreachable: keep using the last known version for a while rather than rendering every page.
   if (last && now - last.okAt < 5 * 60_000) return last.v;
   version = null;
+  (globalThis as { __contentVersion?: string }).__contentVersion = undefined;
   return null;
 }
 
-/** Full page loads of public pages. Next's client-side navigation (RSC) requests and private paths are not cached. */
+type Ctx = { waitUntil(p: Promise<unknown>): void };
+
+/** Added by apps and ads to shared links; the page is the same without them. */
+const TRACKING = /^(utm_[a-z]+|fbclid|gclid|gbraid|wbraid|msclkid|igshid?|igsh|mc_[a-z]+|si|ref_src|_gl)$/i;
+
+/** Headers that decide what a link click (RSC) response contains. */
+const RSC_HEADERS = ['rsc', 'next-router-state-tree', 'next-router-prefetch', 'next-router-segment-prefetch', 'next-url'];
+
+/** Public pages, the job list data and in-site navigation. Private paths are never stored. */
 function isCacheable(request: Request, url: URL): boolean {
   if (request.method !== 'GET') return false;
-  if (url.hostname !== 'govtcareeralerts.com') return false;
-  if (url.searchParams.has('_rsc')) return false;
-  if (request.headers.has('rsc') || request.headers.has('next-router-prefetch') || request.headers.has('authorization')) {
-    return false;
+  if (url.hostname !== SITE_HOST) return false;
+  if (request.headers.has('authorization') || request.headers.has('next-action')) return false;
+  if (url.pathname === '/api/job-list') return true;
+  return !/^\/(api|_next|admin|login|search|uploads|cdn-cgi)(\/|$)/i.test(url.pathname);
+}
+
+const isStrict = (url: URL) => /^\/(sitemap[^/]*\.xml|robots\.txt)$/i.test(url.pathname);
+
+async function hash(text: string): Promise<string> {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(bytes)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function storable(res: Response): boolean {
+  return (
+    res.status === 200 &&
+    !res.headers.has('set-cookie') &&
+    /text\/html|text\/x-component|application\/json|application\/xml|text\/xml|text\/plain/i.test(res.headers.get('content-type') || '')
+  );
+}
+
+function forVisitor(res: Response, state: string): Response {
+  const out = new Response(res.body, res);
+  out.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  out.headers.set('X-Edge-Cache', state);
+  out.headers.delete('x-stored-at');
+  out.headers.delete('x-content-version');
+  return out;
+}
+
+function store(cache: Cache, key: Request, res: Response, v: string, seconds: number): Promise<void> {
+  const copy = new Response(res.body, res);
+  copy.headers.set('Cache-Control', `public, max-age=${seconds}`);
+  copy.headers.set('x-stored-at', String(Date.now()));
+  copy.headers.set('x-content-version', v);
+  return cache.put(key, copy);
+}
+
+/** Pages being rendered again right now in this worker, so ten visitors do not start ten renders. */
+const refreshing = new Set<string>();
+
+async function refresh(request: Request, key: Request, cache: Cache, hit: { at: number; v: string }, env: Env, ctx: Ctx): Promise<void> {
+  if (refreshing.has(key.url)) return;
+  refreshing.add(key.url);
+  try {
+    const v = await contentVersion(env);
+    if (!v || (v === hit.v && Date.now() - hit.at < FRESH_MS)) return;
+    const res: Response = await nextWorker.fetch(request, env, ctx);
+    if (storable(res)) await store(cache, key, res, v, KEEP_SECONDS);
+    // Removed or moved page: drop the copy. On a server error keep it, so visitors still see the page.
+    else if (res.status < 500) await cache.delete(key);
+  } finally {
+    refreshing.delete(key.url);
   }
-  if (/^\/(api|_next|admin|login|search|uploads)(\/|$)/i.test(url.pathname)) return false;
-  return true;
 }
 
 const SITE_HOST = 'govtcareeralerts.com';
@@ -116,37 +179,45 @@ export default {
     if (moved) return moved;
     if (!isCacheable(request, url)) return nextWorker.fetch(request, env, ctx);
 
-    const v = await contentVersion(env);
-    if (!v) return nextWorker.fetch(request, env, ctx);
-
-    const keyUrl = new URL(url.toString());
-    keyUrl.searchParams.set('__cv', v);
-    const key = new Request(keyUrl.toString(), { method: 'GET' });
     const cache = (caches as unknown as { default: Cache }).default;
+    const keyUrl = new URL(url.toString());
+    keyUrl.searchParams.set('__d', env.CF_VERSION_METADATA?.id || 'local');
+
+    if (isStrict(url)) {
+      const v = await contentVersion(env);
+      if (!v) return nextWorker.fetch(request, env, ctx);
+      keyUrl.searchParams.set('__cv', v);
+      const key = new Request(keyUrl.toString());
+      const hit = await cache.match(key);
+      if (hit) return forVisitor(hit, 'HIT');
+      const res: Response = await nextWorker.fetch(request, env, ctx);
+      if (!storable(res)) return res;
+      ctx.waitUntil(store(cache, key, res.clone(), v, STRICT_TTL_SECONDS));
+      return forVisitor(res, 'MISS');
+    }
+
+    for (const name of [...keyUrl.searchParams.keys()]) if (TRACKING.test(name)) keyUrl.searchParams.delete(name);
+    const rsc = RSC_HEADERS.map((h) => request.headers.get(h) || '');
+    if (rsc.some(Boolean)) keyUrl.searchParams.set('__rsc', await hash(rsc.join('\n')));
+    const key = new Request(keyUrl.toString());
+
+    // What gets stored is rendered without the tracking parameters, so one copy serves every shared link
+    const cleanUrl = new URL(url.toString());
+    for (const name of [...cleanUrl.searchParams.keys()]) if (TRACKING.test(name)) cleanUrl.searchParams.delete(name);
+    const clean = new Request(cleanUrl.toString(), { headers: request.headers });
 
     const hit = await cache.match(key);
     if (hit) {
-      const res = new Response(hit.body, hit);
-      res.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-      res.headers.set('X-Edge-Cache', 'HIT');
-      return res;
+      const seen = { at: Number(hit.headers.get('x-stored-at')) || 0, v: hit.headers.get('x-content-version') || '' };
+      ctx.waitUntil(refresh(clean, key, cache, seen, env, ctx).catch((e) => console.error('page refresh failed', e)));
+      return forVisitor(hit, 'HIT');
     }
 
-    const res: Response = await nextWorker.fetch(request, env, ctx);
-    const type = res.headers.get('content-type') || '';
-    const storable =
-      res.status === 200 &&
-      !res.headers.has('set-cookie') &&
-      /text\/html|application\/xml|text\/xml|text\/plain/i.test(type);
-    if (!storable) return res;
-
-    const toStore = new Response(res.clone().body, res);
-    toStore.headers.set('Cache-Control', `public, max-age=${EDGE_TTL_SECONDS}`);
-    ctx.waitUntil(cache.put(key, toStore));
-
-    const out = new Response(res.body, res);
-    out.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-    out.headers.set('X-Edge-Cache', 'MISS');
-    return out;
+    // First, so the page is never built from API copies of an older version
+    const v = await contentVersion(env);
+    const res: Response = await nextWorker.fetch(clean, env, ctx);
+    if (!v || !storable(res)) return res;
+    ctx.waitUntil(store(cache, key, res.clone(), v, KEEP_SECONDS).catch((e) => console.error('page store failed', e)));
+    return forVisitor(res, 'MISS');
   }
 };

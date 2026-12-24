@@ -17,27 +17,25 @@ import { toIsoDate } from '@/lib/site-config';
 import { useTodayEpochMs } from '@/lib/use-today';
 import { useSiteSettings } from './SiteSettingsProvider';
 import TrendingJobs from './TrendingJobs';
+import ListStatus from './ListStatus';
+import { useAllJobs } from '@/lib/use-all-jobs';
+import type { HomeStats } from '@/lib/card-job';
 
 interface PortalClientProps {
+  /** The newest jobs only; the full list downloads when a tab, state or search needs it. */
   initialJobs: JobNotification[];
+  stats: HomeStats;
   trendingJobs?: JobNotification[];
   editorialGuide: EditorialGuideData;
   totalStatesCount?: number;
-  taxonomies?: {
-    departments: Array<{ name: string; slug: string; count: number }>;
-    qualifications: Array<{ name: string; slug: string; count: number }>;
-    states: Array<{ name: string; slug: string; count: number }>;
-    posts: Array<{ name: string; slug: string; count: number }>;
-    statuses: Array<{ name: string; count: number }>;
-  };
 }
 
 export default function PortalClient({
   initialJobs,
+  stats,
   trendingJobs = [],
   editorialGuide,
-  totalStatesCount = 36,
-  taxonomies
+  totalStatesCount = 36
 }: PortalClientProps) {
   const { settings } = useSiteSettings();
   const { theme } = settings;
@@ -46,16 +44,12 @@ export default function PortalClient({
   const [selectedState, setSelectedState] = useState<string>('');
   const [showAllJobs, setShowAllJobs] = useState<boolean>(false);
   const nowMs = useTodayEpochMs();
-
-  const totalVacancies = useMemo(
-    () => initialJobs.reduce((sum, j) => sum + (j.totalVacancies || 0), 0),
-    [initialJobs]
-  );
+  const { jobs: loadedJobs, ready, failed, load } = useAllJobs(initialJobs);
 
   const tickerJobs = useMemo(() => initialJobs.slice(0, 4), [initialJobs]);
 
   const filteredJobs = useMemo(() => {
-    return initialJobs.filter((job) => {
+    return loadedJobs.filter((job) => {
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase().trim();
         const matchesTitle = job.title.toLowerCase().includes(query);
@@ -103,7 +97,7 @@ export default function PortalClient({
 
       return true;
     });
-  }, [initialJobs, searchQuery, selectedState, activeTab, nowMs]);
+  }, [loadedJobs, searchQuery, selectedState, activeTab, nowMs]);
 
   const displayedJobs = useMemo(() => {
     if (activeTab === 'latest' && !searchQuery.trim() && !showAllJobs) {
@@ -111,6 +105,13 @@ export default function PortalClient({
     }
     return filteredJobs;
   }, [filteredJobs, activeTab, searchQuery, showAllJobs]);
+
+  const asOpened = activeTab === 'latest' && !searchQuery.trim() && !showAllJobs;
+  const waiting = !asOpened && !ready;
+  // Hundreds of rows at once freeze a phone: 30 first, then 30 more per tap
+  const viewKey = `${activeTab}|${selectedState}|${searchQuery}|${showAllJobs}`;
+  const [more, setMore] = useState({ key: '', rows: 30 });
+  const rows = more.key === viewKey ? more.rows : 30;
 
   return (
     <div
@@ -120,7 +121,10 @@ export default function PortalClient({
       <div className="sticky top-0 z-40 w-full bg-white shadow-2xs">
         <Header
           searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
+          onSearchChange={(q) => {
+            setSearchQuery(q);
+            if (q.trim()) load();
+          }}
           onSearchSubmit={() => {}}
         />
       </div>
@@ -175,16 +179,19 @@ export default function PortalClient({
 
         <main className="w-full flex-1 min-w-0 space-y-4">
           <DashboardHero
-            totalJobs={initialJobs.length}
-            totalVacancies={totalVacancies}
+            totalJobs={stats.totalJobs}
+            totalVacancies={stats.totalVacancies}
             totalStates={totalStatesCount}
-            jobs={initialJobs}
+            byState={stats.byState}
+            allIndia={stats.allIndia}
           />
 
           <BrowseByState
             selectedState={selectedState}
-            jobs={initialJobs}
+            byState={stats.byState}
+            allIndia={stats.allIndia}
             onSelectState={(st) => {
+              if (st) load();
               if (st === 'Telangana') {
                 setActiveTab('telangana');
                 setSelectedState('Telangana');
@@ -223,6 +230,7 @@ export default function PortalClient({
                 <button
                   type="button"
                   onClick={() => {
+                    load();
                     setActiveTab('telangana');
                     setSelectedState('Telangana');
                   }}
@@ -238,6 +246,7 @@ export default function PortalClient({
                 <button
                   type="button"
                   onClick={() => {
+                    load();
                     setActiveTab('andhra');
                     setSelectedState('Andhra Pradesh');
                   }}
@@ -253,6 +262,7 @@ export default function PortalClient({
                 <button
                   type="button"
                   onClick={() => {
+                    load();
                     setActiveTab('central');
                     setSelectedState('');
                   }}
@@ -268,6 +278,7 @@ export default function PortalClient({
                 <button
                   type="button"
                   onClick={() => {
+                    load();
                     setActiveTab('upcoming');
                     setSelectedState('');
                   }}
@@ -283,6 +294,7 @@ export default function PortalClient({
                 <button
                   type="button"
                   onClick={() => {
+                    load();
                     setActiveTab('closing-soon');
                     setSelectedState('');
                   }}
@@ -305,9 +317,11 @@ export default function PortalClient({
               </Link>
             </div>
 
-            {displayedJobs.length > 0 ? (
+            {waiting ? (
+              <ListStatus failed={failed} onRetry={load} />
+            ) : displayedJobs.length > 0 ? (
               <div className="space-y-2">
-                {displayedJobs.map((job) => (
+                {displayedJobs.slice(0, rows).map((job) => (
                   <JobCardRow key={job.id} job={job} />
                 ))}
               </div>
@@ -333,14 +347,30 @@ export default function PortalClient({
               </div>
             )}
 
-            {activeTab === 'latest' && !searchQuery.trim() && !showAllJobs && filteredJobs.length > 6 && (
+            {!waiting && displayedJobs.length > rows && (
               <div className="pt-1 text-center">
                 <button
                   type="button"
-                  onClick={() => setShowAllJobs(true)}
+                  onClick={() => setMore({ key: viewKey, rows: rows + 30 })}
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#0070f3] py-1 px-3 rounded-lg hover:bg-slate-50 transition cursor-pointer"
                 >
-                  <span>View More Recruitments ({filteredJobs.length - 6} more)</span>
+                  <span>Show more ({displayedJobs.length - rows} more)</span>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {activeTab === 'latest' && !searchQuery.trim() && !showAllJobs && stats.totalJobs > 6 && (
+              <div className="pt-1 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAllJobs(true);
+                    load();
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#0070f3] py-1 px-3 rounded-lg hover:bg-slate-50 transition cursor-pointer"
+                >
+                  <span>View More Recruitments ({stats.totalJobs - 6} more)</span>
                   <ChevronDown className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -348,8 +378,8 @@ export default function PortalClient({
           </div>
 
           <BottomStatsBar
-            totalJobs={initialJobs.length}
-            totalDepartments={taxonomies?.departments.length || 10}
+            totalJobs={stats.totalJobs}
+            totalDepartments={stats.totalDepartments || 10}
           />
 
           {/* 1,000+ Word Humanized SEO / AEO / GEO Career Guide */}

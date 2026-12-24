@@ -79,7 +79,8 @@ export class JobController {
     try {
       const filters = JobController.buildFilters(req, true);
       const { jobs, meta } = await JobService.getJobs(filters);
-      const renderedJobs = JobView.renderList(jobs).map((j) => JobView.renderPublic(j));
+      const slim = req.query.slim === '1';
+      const renderedJobs = jobs.map((j) => (slim ? JobView.renderPublicSlim(j) : JobView.renderPublic(JobView.renderSummary(j))));
 
       ApiResponseView.success(
         res,

@@ -45,7 +45,7 @@ export default function Footer({ feedback = true }: { feedback?: boolean } = {})
             <div className="flex items-center gap-2">
               {branding.logoUrl ? (
                 <img
-                  src={branding.logoUrl}
+                  src={branding.logoUrl.replace('/brand/icon-512.png', '/brand/icon-192.png')}
                   alt={branding.brandName}
                   className="w-8 h-8 rounded-lg object-contain bg-white p-0.5"
                 />

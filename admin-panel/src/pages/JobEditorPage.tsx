@@ -219,7 +219,7 @@ export const JobEditorPage: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {job.approvalStatus === 'approved' && (
-            <a className={`${buttonClass.plain} inline-flex items-center gap-1`} href={`${SITE_URL}/jobs/${job.slug}`} target="_blank" rel="noreferrer">
+            <a className={`${buttonClass.plain} inline-flex items-center gap-1`} href={`${SITE_URL}/jobs/${job.slug}?fresh=${job.approvedAt ? Date.parse(job.approvedAt) : 1}`} target="_blank" rel="noreferrer">
               View live <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}

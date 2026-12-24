@@ -122,7 +122,7 @@ body {
 }
 
 .animate-badge-pulse {
-  animation: badge-pulse 2.2s infinite ease-in-out;
+  animation: badge-pulse 2.2s 5 ease-in-out;
 }
 
 /* 3. Subtle Upcoming Jobs Beacon / Radar Animation */
@@ -142,7 +142,7 @@ body {
 }
 
 .animate-beacon {
-  animation: beacon-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  animation: beacon-ping 2.2s cubic-bezier(0, 0, 0.2, 1) 5;
 }
 
 /* 4. Small Fade-In / Slide-Up for Job Notification Cards */
@@ -279,4 +279,19 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ticker-track { animation: none; }
   .ticker-viewport { overflow-x: auto; }
+}
+
+/* Link tapped: thin loading bar at the top (NavProgress) */
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 100;
+  background: var(--accent-saffron, #f97316);
+  transform-origin: left;
+  animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.1, 1) forwards;
+}
+@keyframes nav-progress {
+  from { transform: scaleX(0.05); }
+  to { transform: scaleX(0.95); }
 }
