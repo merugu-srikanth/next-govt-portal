@@ -2,25 +2,26 @@ import PageViewTracker from '@/components/PageViewTracker';
 import ConsentBanner, { AdsConsentFlag, ConsentGate } from '@/components/ConsentBanner';
 import JobAlertsPopup from '@/components/JobAlertsPopup';
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { DM_Sans } from 'next/font/google';
 import Script from 'next/script';
 import React from 'react';
 import './globals.css';
-import './mobile-app.css';
+import './portal-ui.css';
 import { fetchPublicJobs, fetchPublicMarketing, fetchPublicSettings, fetchPublicTaxonomies } from '@/lib/api-client';
 import { AnalyticsScripts, AnnouncementBar, SocialLinks } from '@/components/Marketing';
 import ClickTracker from '@/components/ClickTracker';
 import NavProgress from '@/components/NavProgress';
 import BottomNav from '@/components/app/BottomNav';
+import SavedPanel from '@/components/app/SavedPanel';
 import { toCardJob } from '@/lib/card-job';
 import { SiteSettingsProvider } from '@/components/SiteSettingsProvider';
 
 export const dynamic = 'force-dynamic';
 
-const inter = Inter({
+const portalFont = DM_Sans({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-inter'
+  variable: '--font-portal'
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -128,7 +129,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en-IN"
-      className={`${inter.variable} antialiased scroll-smooth`}
+      className={`${portalFont.variable} antialiased scroll-smooth`}
       style={themeCssVars}
     >
       <body
@@ -159,6 +160,7 @@ export default async function RootLayout({
           {children}
           <SocialLinks social={marketing.social} title="Follow for job alerts:" />
           <BottomNav />
+          <SavedPanel />
           <JobAlertsPopup />
           <ConsentBanner />
         </SiteSettingsProvider>

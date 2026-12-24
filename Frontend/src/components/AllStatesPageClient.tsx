@@ -101,7 +101,7 @@ export default function AllStatesPageClient({
   return (
     <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900 custom-scrollbar">
       {/* Fixed/Sticky Header */}
-      <div className="shrink-0 z-40 w-full max-lg:contents">
+      <div className="shrink-0 z-40 w-full contents">
         <Header />
       </div>
 
@@ -115,7 +115,7 @@ export default function AllStatesPageClient({
         />
 
         {/* 1. Hero Banner with Dynamic Glows & Stat Counters */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-[#0b2545] via-[#1d4ed8] to-[#0b2545] text-white rounded-3xl p-6 sm:p-10 shadow-lg border border-blue-900/50">
+        <section className="ga-banner relative overflow-hidden bg-gradient-to-br from-[#0b2545] via-[#1d4ed8] to-[#0b2545] text-white rounded-3xl p-6 sm:p-10 shadow-lg border border-blue-900/50">
           {/* Subtle Background Glows */}
           <div className="absolute top-0 right-1/4 w-96 h-96 bg-blue-400/15 rounded-full blur-3xl pointer-events-none -z-0" />
           <div className="absolute bottom-0 left-1/4 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none -z-0" />

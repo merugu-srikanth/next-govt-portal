@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, GraduationCap } from 'lucide-react';
 import { buildAbsoluteUrl, computeTaxonomies, fetchPublicJobs, fetchPublicSettings } from '@/lib/api-client';
 import { ogImages } from '@/lib/og';
+import { qualificationIcon } from '@/lib/portal-icons';
 import { fitTitle } from '@/lib/seo-title';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -75,9 +76,8 @@ export default async function QualificationsDirectoryPage() {
                 className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md hover:border-blue-400 transition-all flex flex-col justify-between space-y-3 group"
               >
                 <div className="flex items-start justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                    <GraduationCap className="w-5 h-5" />
-                  </div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={qualificationIcon(q.name)} alt="" width={56} height={56} loading="lazy" decoding="async" className="ga-3d" />
                   <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/60">
                     {q.count} {q.count === 1 ? 'Notification' : 'Notifications'}
                   </span>

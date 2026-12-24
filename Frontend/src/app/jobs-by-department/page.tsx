@@ -4,14 +4,8 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import {
   Building2,
-  Briefcase,
-  Users,
   ShieldCheck,
-  ArrowRight,
-  Train,
-  Landmark,
-  Shield,
-  GraduationCap
+  ArrowRight
 } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -24,6 +18,7 @@ import {
   fetchPublicJobs,
   fetchPublicSettings
 } from '@/lib/api-client';
+import { departmentIcon } from '@/lib/portal-icons';
 import { getDepartmentsDirectoryEditorialGuide } from '@/lib/editorial-content';
 
 export const dynamic = 'force-dynamic';
@@ -50,17 +45,6 @@ export default async function DepartmentsDirectoryPage() {
   const allJobs = await fetchPublicJobs();
   const { departments } = computeTaxonomies(allJobs);
   const guide = getDepartmentsDirectoryEditorialGuide(departments.length);
-
-  const departmentIcons: Record<string, React.ComponentType<{ className?: string }>> = {
-    railway: Train,
-    bank: Landmark,
-    defencepolice: Shield,
-    'state-psc': Building2,
-    ssc: Briefcase,
-    upsc: Building2,
-    education: GraduationCap,
-    health: Users
-  };
 
   return (
     <div className="min-h-screen flex flex-col text-slate-900" style={{ backgroundColor: 'var(--bg-page, #f4f7fb)' }}>
@@ -107,7 +91,6 @@ export default async function DepartmentsDirectoryPage() {
 
         <div className="ga-dir grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {departments.map((dept) => {
-            const Icon = departmentIcons[dept.slug] || Building2;
             const deptJobs = allJobs.filter((j) =>
               j.department.toLowerCase() === dept.name.toLowerCase()
             );
@@ -120,9 +103,8 @@ export default async function DepartmentsDirectoryPage() {
                 className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md hover:border-blue-400 hover:-translate-y-1 transition-all flex flex-col justify-between space-y-3 group"
               >
                 <div className="flex items-start justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                    <Icon className="w-5 h-5" />
-                  </div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={departmentIcon(dept.name)} alt="" width={56} height={56} loading="lazy" decoding="async" className="ga-3d" />
                   <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/60">
                     {dept.count} Notifications
                   </span>

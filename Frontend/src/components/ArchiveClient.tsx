@@ -120,7 +120,7 @@ export default function ArchiveClient({
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900">
-      <div className="shrink-0 z-40 w-full max-lg:contents">
+      <div className="shrink-0 z-40 w-full contents">
         <Header />
       </div>
 

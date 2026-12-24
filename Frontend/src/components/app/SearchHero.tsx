@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, GraduationCap, MapPin, Search } from 'lucide-react';
 import Dropdown from './Dropdown';
@@ -20,8 +21,8 @@ function Building() {
   );
 }
 
-/** Phone and tablet job search at the top of the home page (hidden on desktop). */
-export default function SearchHero() {
+/** Job search at the top of the home page. */
+export default function SearchHero({ onClosingSoon }: { onClosingSoon: () => void }) {
   const router = useRouter();
   const { taxonomies } = useSiteSettings();
   const [words, setWords] = useState('');
@@ -74,6 +75,13 @@ export default function SearchHero() {
         <button type="submit" className="ga-find">
           Find jobs <ArrowRight aria-hidden />
         </button>
+      </div>
+      <div className="ga-hero-links">
+        <span>Quick links</span>
+        <Link href="/jobs-by-department" prefetch={false}>Central jobs</Link>
+        <Link href="/walk-in-jobs" prefetch={false}>Walk-ins</Link>
+        <Link href="/internships" prefetch={false}>Internships</Link>
+        <button type="button" onClick={onClosingSoon}>Closing soon</button>
       </div>
     </form>
   );

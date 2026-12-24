@@ -18,6 +18,7 @@ import ShareBar from '@/components/ShareBar';
 import JobCard from '@/components/JobCard';
 import PageFeedback from '@/components/PageFeedback';
 import JobActionsBar from '@/components/JobActionsBar';
+import SaveButton from '@/components/app/SaveButton';
 import JobAlertsCta from '@/components/JobAlertsCta';
 import AgeCheck from '@/components/AgeCheck';
 import { buildJobArticle } from '@/lib/job-article';
@@ -244,7 +245,7 @@ export default async function JobDetailPage({ params }: JobPageProps) {
     <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900">
       <StructuredData job={job} canonicalUrl={canonicalUrl} faqs={job.faqs} districtPin={pin} fallbackLocality={fallbackLocality} />
 
-      <div className="shrink-0 z-40 w-full max-lg:contents">
+      <div className="shrink-0 z-40 w-full contents">
         <Header />
       </div>
 
@@ -306,7 +307,10 @@ export default async function JobDetailPage({ params }: JobPageProps) {
                 {sitePosted.updated && <> • Updated {sitePosted.updated}</>}
                 {' '}• {readMinutes} min read
               </p>
-              <JobActionsBar title={job.title} />
+              <div className="flex flex-wrap items-center gap-2">
+                <SaveButton variant="text" job={{ slug: job.slug, title: job.title, organization: job.organization, department: job.department, state: job.state, totalVacancies: job.totalVacancies, lastDateToApply: job.lastDateToApply }} />
+                <JobActionsBar title={job.title} />
+              </div>
             </div>
           </div>
         </header>

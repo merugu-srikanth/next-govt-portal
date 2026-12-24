@@ -5,7 +5,8 @@ import { ArrowRight, FileText, Layers, Search } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Breadcrumbs from '@/components/Breadcrumbs';
-import Emblem from '@/components/Emblem';
+import OrgTile from '@/components/app/OrgTile';
+import SaveButton from '@/components/app/SaveButton';
 import { siteSearch } from '@/lib/site-search';
 
 export const dynamic = 'force-dynamic';
@@ -74,9 +75,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             <h2 id="notifications" className="flex items-center gap-2 text-base font-black"><FileText className="w-4 h-4 text-blue-600" /> Notifications ({jobs.length})</h2>
             <ul className="space-y-2">
               {jobs.map((j) => (
-                <li key={j.id}>
-                  <Link href={`/jobs/${j.slug}`} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4 hover:border-blue-300">
-                    <Emblem type={j.orgAbbreviation || j.logoText || j.department} size={40} />
+                <li key={j.id} className="relative">
+                  <Link href={`/jobs/${j.slug}`} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 pr-14 sm:p-4 sm:pr-16 hover:border-blue-300">
+                    <OrgTile department={j.department} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm sm:text-[15px] font-bold text-slate-900">{j.title}</span>
                       <span className="block text-xs text-slate-500 truncate">{j.organization} • {j.department}</span>
@@ -92,8 +93,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                         {j.posted && <span className="text-slate-400">Posted {j.posted}{j.updated ? ` • Updated ${j.updated}` : ''}</span>}
                       </span>
                     </span>
-                    <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                   </Link>
+                  <span className="absolute right-2 top-1/2 -translate-y-1/2"><SaveButton job={j} /></span>
                 </li>
               ))}
             </ul>

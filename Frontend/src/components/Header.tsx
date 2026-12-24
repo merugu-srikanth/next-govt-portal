@@ -10,6 +10,7 @@ import Emblem from './Emblem';
 import { useSiteSettings } from './SiteSettingsProvider';
 import { normalizePath } from '@/lib/site-config';
 import { MENU_EVENT } from './app/BottomNav';
+import DesktopNav from './app/DesktopNav';
 import type { SearchJob, SearchSection, SiteSearchResult } from '@/lib/site-search';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -222,7 +223,7 @@ export default function Header({
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen(true)}
-            className="max-md:hidden xl:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100 border border-slate-200 transition cursor-pointer"
+            className="max-md:hidden lg:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100 border border-slate-200 transition cursor-pointer"
             aria-label="Open navigation menu"
           >
             <Menu className="w-5 h-5" />
@@ -236,15 +237,17 @@ export default function Header({
               <span className="block font-extrabold text-lg sm:text-2xl tracking-tight text-slate-900">
                 {branding.brandName}
               </span>
-              <p className="text-[11px] text-slate-500 font-medium hidden lg:block">
+              <p className="text-[11px] text-slate-500 font-medium hidden min-[1360px]:block ga-tagline">
                 {branding.tagline}
               </p>
             </div>
           </Link>
         </div>
 
-        {/* Desktop Search */}
-        <div ref={desktopSearchRef} className={`flex-1 max-w-xl mx-2 hidden relative ${isHome ? 'lg:block' : 'md:block'}`}>
+        <DesktopNav items={baseNav} exams={EXAM_NAV} quick={drawerQuickLinks} quote={branding.headerQuote} />
+
+        {/* Search: in the bar on tablets, under it on desktop */}
+        <div ref={desktopSearchRef} data-open={isPhoneSearchOpen || undefined} className={`ga-search flex-1 max-w-xl mx-2 relative ${isHome ? 'max-lg:hidden' : 'max-md:hidden'}`}>
           <div className="relative flex items-center bg-slate-50 border border-slate-300 rounded-lg p-1 focus-within:ring-2 focus-within:ring-blue-500 focus-within:bg-white focus-within:border-blue-500 transition-all shadow-2xs">
             <div className="pl-3 pr-2 text-slate-400">
               <Search className="w-4 h-4" />
@@ -412,17 +415,19 @@ export default function Header({
 
         {/* Right Tools */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          {!isHome && (
-            <button
-              type="button"
-              onClick={() => setIsPhoneSearchOpen((v) => !v)}
-              aria-expanded={isPhoneSearchOpen}
-              aria-label={isPhoneSearchOpen ? 'Close search' : 'Search jobs'}
-              className="md:hidden flex h-11 w-11 items-center justify-center rounded-full text-slate-800"
-            >
-              {isPhoneSearchOpen ? <X className="w-6 h-6" /> : <Search className="w-6 h-6" />}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              // After the box has become visible; a hidden field cannot take the cursor
+              if (!isPhoneSearchOpen) setTimeout(() => [desktopSearchRef, mobileSearchRef].forEach((r) => r.current?.querySelector('input')?.focus()), 60);
+              setIsPhoneSearchOpen((v) => !v);
+            }}
+            aria-expanded={isPhoneSearchOpen}
+            aria-label={isPhoneSearchOpen ? 'Close search' : 'Search jobs'}
+            className={`ga-search-toggle md:max-lg:hidden flex h-11 w-11 items-center justify-center rounded-full text-slate-800 ${isHome ? 'max-lg:hidden' : ''}`}
+          >
+            {isPhoneSearchOpen ? <X className="w-6 h-6" /> : <Search className="w-6 h-6" />}
+          </button>
           <div ref={bellRef} className="relative">
             <button
               type="button"
@@ -473,28 +478,15 @@ export default function Header({
             )}
           </div>
 
-          <div className="hidden xl:block text-right text-xs font-medium text-slate-600 italic border-l border-slate-200 pl-3 leading-snug max-w-[180px]">
-            &ldquo;{branding.headerQuote}&rdquo;
-          </div>
-
           <Link
             href="/job-alerts"
             aria-label="Free Job Alerts"
-            className="max-md:hidden inline-flex items-center gap-1.5 p-2 sm:px-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold shadow-xs transition shrink-0"
+            className="ga-alertbtn max-md:hidden inline-flex items-center gap-1.5 p-2 sm:px-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold shadow-xs transition shrink-0"
           >
             <BellRing className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
             <span className="hidden sm:inline">Free Job Alerts</span>
           </Link>
 
-          <Link
-            href="/govt-jobs"
-            style={{ backgroundColor: theme.primaryBlue }}
-            className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-white text-xs font-bold shadow-xs hover:opacity-90 transition-opacity shrink-0"
-          >
-            <Briefcase className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Browse Jobs</span>
-            <span className="sm:hidden">Jobs</span>
-          </Link>
         </div>
       </div>
 
@@ -539,8 +531,8 @@ export default function Header({
 
       {/* Horizontal Nav */}
       <nav
-        aria-label="Primary navigation"
-        className="max-md:hidden border-t border-slate-200 overflow-x-auto no-scrollbar"
+        aria-label="Sections"
+        className="max-md:hidden lg:hidden border-t border-slate-200 overflow-x-auto no-scrollbar"
         style={{ backgroundColor: theme.headerBg || '#ffffff' }}
       >
         <div className="max-w-[1440px] mx-auto px-4 flex items-center justify-between gap-2 min-w-max">
@@ -586,7 +578,7 @@ export default function Header({
 
       {/* Mobile Drawer */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-50 xl:hidden flex ga-drawer" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="fixed inset-0 z-50 lg:hidden flex ga-drawer" role="dialog" aria-modal="true" aria-label="Menu">
           <div
             className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
             onClick={() => setIsMobileMenuOpen(false)}

@@ -56,7 +56,7 @@ export default function ContactClient() {
       className="min-h-screen flex flex-col text-slate-900"
       style={{ backgroundColor: theme.pageBg || '#f4f7fb' }}
     >
-      <div className="shrink-0 z-40 w-full max-lg:contents">
+      <div className="shrink-0 z-40 w-full contents">
         <Header />
       </div>
 

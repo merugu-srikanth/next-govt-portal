@@ -14,6 +14,8 @@ import { JobNotification } from '@/types/job';
 import { toIsoDate } from '@/lib/site-config';
 import { formatDate } from '@/lib/job-format';
 import { useTodayEpochMs } from '@/lib/use-today';
+import { departmentIcon } from '@/lib/portal-icons';
+import SaveButton from './app/SaveButton';
 
 interface JobCardProps {
   job: JobNotification;
@@ -62,23 +64,14 @@ export default function JobCard({
     const age = job.ageLimit?.split('(')[0].trim();
     const salary = job.salary?.includes('₹') ? job.salary.split('+')[0].split('(')[0].trim() : job.salary;
     const quals = job.qualifications || [];
-    // Long labels (e.g. "Defence/Police") do not fit the badge: use initials instead
-    const mark = job.logoText && job.logoText.length <= 5
-      ? job.logoText
-      : (job.logoText || job.department || job.organization || '?').split(/[\s/&-]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 3).toUpperCase();
     return (
       <article
         style={{ borderTopColor: accent }}
         className="ga-card group relative flex h-full flex-col rounded-2xl border border-t-4 border-slate-200/90 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-lg hover:shadow-blue-900/5"
       >
         <div className="flex items-center gap-2.5">
-          <div
-            style={{ backgroundColor: accent }}
-            className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl text-[11px] font-black tracking-wider text-white"
-            title={job.logoText}
-          >
-            {mark}
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={departmentIcon(job.department)} alt="" width={44} height={44} loading="lazy" decoding="async" className="ga-3d shrink-0" />
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-slate-500" title={job.organization}>{job.organization}</p>
             <div className="mt-0.5 flex items-center gap-1">
@@ -86,6 +79,7 @@ export default function JobCard({
               <span className={`rounded-md border px-1.5 py-px text-[10px] font-semibold ${getStatusBadge()}`}>{job.status}</span>
             </div>
           </div>
+          <span className="ml-auto self-start"><SaveButton job={job} /></span>
         </div>
 
         <Link href={`/jobs/${job.slug}`} className="mt-3 block transition group-hover:text-blue-700">
@@ -165,12 +159,8 @@ export default function JobCard({
       <div className="space-y-3.5 flex-1">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div
-              style={{ backgroundColor: accent }}
-              className={`w-12 h-12 rounded-2xl text-white flex items-center justify-center font-black text-xs sm:text-sm shadow-xs shrink-0 tracking-wider`}
-            >
-              {job.logoText}
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={departmentIcon(job.department)} alt="" width={50} height={50} loading="lazy" decoding="async" className="ga-3d shrink-0" />
 
             <div>
               <p className="text-xs font-semibold text-slate-500 line-clamp-1">
@@ -188,6 +178,7 @@ export default function JobCard({
               </div>
             </div>
           </div>
+          <SaveButton job={job} />
         </div>
 
         <Link href={`/jobs/${job.slug}`} className="block group-hover:text-blue-700 transition">

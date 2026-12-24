@@ -2,6 +2,9 @@ import React from 'react';
 import Link from 'next/link';
 import { Flame } from 'lucide-react';
 import { JobNotification } from '@/types/job';
+import { formatDate } from '@/lib/job-format';
+import OrgTile from './app/OrgTile';
+import SaveButton from './app/SaveButton';
 
 /** Jobs most opened by visitors this week. Hidden until there is enough traffic. */
 export default function TrendingJobs({ jobs }: { jobs: JobNotification[] }) {
@@ -15,19 +18,21 @@ export default function TrendingJobs({ jobs }: { jobs: JobNotification[] }) {
       </h2>
       <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
         {jobs.map((job, i) => (
-          <li key={job.id} className="min-w-0">
-            <Link href={`/jobs/${job.slug}`} className="group flex min-w-0 items-start gap-2.5 rounded-xl px-2 py-1.5 hover:bg-slate-50">
-              <span className="mt-0.5 w-5 h-5 shrink-0 rounded-full bg-orange-100 text-orange-800 text-[11px] font-black flex items-center justify-center">
-                {i + 1}
+          <li key={job.id} className="flex min-w-0 items-center gap-1">
+            <Link href={`/jobs/${job.slug}`} className="group flex min-w-0 flex-1 items-start gap-2.5 rounded-xl px-2 py-1.5 hover:bg-slate-50">
+              <span className="ga-rank">
+                <OrgTile department={job.department} />
+                <span>{i + 1}</span>
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-xs font-bold text-slate-900 group-hover:text-blue-700 line-clamp-2 break-words">{job.title}</span>
                 <span className="block text-[11px] text-slate-600 truncate">
                   {job.organization}
-                  {job.lastDateToApply ? ` · Last date ${job.lastDateToApply}` : ''}
+                  {job.lastDateToApply ? ` · Last date ${formatDate(job.lastDateToApply)}` : ''}
                 </span>
               </span>
             </Link>
+            <SaveButton job={job} />
           </li>
         ))}
       </ol>
