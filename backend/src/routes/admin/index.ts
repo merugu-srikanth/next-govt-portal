@@ -54,6 +54,7 @@ adminRouter.post('/approvals/approve-all', superOnly, ApprovalsController.approv
 adminRouter.get('/jobs/taxonomies', JobController.getTaxonomies);
 adminRouter.get('/jobs', JobController.getAllJobs);
 adminRouter.get('/jobs/vacancy-counts', JobController.getVacancyCounts);
+adminRouter.get('/jobs/updates', JobController.getUpdateJobs);
 adminRouter.get('/jobs/report', JobReportController.getReport);
 adminRouter.get('/jobs/:slugOrId', JobController.getJobBySlugOrId);
 adminRouter.post('/jobs/bulk', JobController.bulkCreateJobs);

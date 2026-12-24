@@ -245,6 +245,8 @@ export interface JobQueryFilters {
   vacancies?: number;
   /** Only jobs first added on or after this IST day (YYYY-MM-DD). */
   addedSince?: string;
+  /** Admin lists that do not show the look-alike warning skip that search. */
+  skipLookalikes?: boolean;
   sortBy?: 'relevance' | 'latest' | 'recently-added' | 'closing-soon' | 'vacancies-desc' | 'popular' | 'popular-week' | 'popular-today';
   page?: number;
   limit?: number;

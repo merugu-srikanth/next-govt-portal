@@ -21,9 +21,7 @@ type Filter = 'all' | 'missing' | `${UpdateKind}:${'released' | 'not_released'}`
 export const UpdatesPage: React.FC = () => {
   const { user } = useAuth();
   const canPublish = user?.role === 'superadmin' || user?.role === 'admin';
-  const { data, error, reload: load } = useLive(() => jobService.getAllJobs({ approvalStatus: 'all', sortBy: 'latest' }));
-  // Jobs visitors can see: approved ones, and live ones with edits waiting for review
-  const jobs = useMemo(() => data?.filter((j) => j.approvalStatus === 'approved' || j.hasLiveVersion), [data]);
+  const { data: jobs, error, reload: load } = useLive(() => jobService.getUpdateJobs());
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [openId, setOpenId] = useState<string | null>(null);

@@ -576,7 +576,7 @@ export class JobModel {
     const startIndex = (page - 1) * limit;
     const pageItems = result.slice(startIndex, startIndex + limit);
     // Admins are warned about look-alike jobs; visitors never receive this
-    const paginatedItems = filters.onlyApproved
+    const paginatedItems = filters.onlyApproved || filters.skipLookalikes
       ? pageItems
       : pageItems.map((j) => ({ ...j, pageViews: viewsOf(j, views), possibleDuplicates: findPossibleDuplicates(j, all) }));
 

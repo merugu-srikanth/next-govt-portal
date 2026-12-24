@@ -57,6 +57,11 @@ export const jobService = {
     return api.get<JobNotification[]>(endpoint);
   },
 
+  /** Every job on the website, with only the fields the Exam Updates page shows. */
+  async getUpdateJobs(): Promise<ApiResponse<JobNotification[]>> {
+    return api.get<JobNotification[]>('/admin/jobs/updates');
+  },
+
   /** Every matching job. The API sends at most 500 at a time. */
   async getAllJobs(params: JobFilterParams = {}): Promise<ApiResponse<JobNotification[]>> {
     const first = await this.getJobs({ ...params, page: 1, limit: 500 });

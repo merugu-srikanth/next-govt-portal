@@ -121,6 +121,29 @@ export class JobController {
     }
   }
 
+  /** GET /admin/jobs/updates: every job on the website with only what the Exam Updates page shows. */
+  public static async getUpdateJobs(_req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { jobs } = await JobModel.find({ approvalStatus: 'all', sortBy: 'latest', limit: 5000, skipLookalikes: true });
+      const live = jobs
+        .filter((j) => j.approvalStatus === 'approved' || j.publishedSnapshot)
+        .map((j) => ({
+          id: j.id,
+          slug: j.slug,
+          title: j.title,
+          organization: j.organization,
+          status: j.status,
+          examDate: j.examDate,
+          updates: j.updates,
+          approvalStatus: j.approvalStatus,
+          hasLiveVersion: Boolean(j.publishedSnapshot)
+        }));
+      ApiResponseView.success(res, live);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   /**
    * GET /admin/jobs/vacancy-counts: how many jobs have each number of posts (same filters as the list,
    * without the vacancies filter), for the "Posts" dropdown.
