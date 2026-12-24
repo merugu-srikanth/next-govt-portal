@@ -272,50 +272,6 @@ export default function PortalClient({
             </div>
           </section>
 
-          <Link href="/job-alerts" className="ga-alert ga-a-alert">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={ICONS.alerts} alt="" width={52} height={52} loading="lazy" decoding="async" className="ga-3d" />
-            <span>
-              <b>Free job alerts</b>
-              <small>Choose your state and qualification</small>
-            </span>
-            <strong>Set up</strong>
-          </Link>
-
-          <section className="ga-a-browse" aria-label="Browse jobs">
-            <SectionTitle href="/govt-jobs" label="View all jobs">Browse jobs</SectionTitle>
-            <Tiles items={browse} />
-          </section>
-
-          {qualTiles.length > 0 && (
-            <section className="ga-a-quals" aria-label="Jobs by qualification">
-              <SectionTitle href="/jobs-by-qualification" label="View all qualifications">By qualification</SectionTitle>
-              <Tiles items={qualTiles} wide />
-            </section>
-          )}
-
-          <div className="ga-a-about">
-          <DashboardHero
-            totalJobs={stats.totalJobs}
-            totalVacancies={stats.totalVacancies}
-            totalStates={totalStatesCount}
-            byState={stats.byState}
-            allIndia={stats.allIndia}
-          />
-          </div>
-
-          <div className="ga-a-states">
-            <section className="ga-states-box">
-              <BrowseByState byState={stats.byState} allIndia={stats.allIndia} />
-            </section>
-          </div>
-
-          {hasTrending && (
-            <div id="trending" className="ga-a-trending">
-              <TrendingJobs jobs={trendingJobs} />
-            </div>
-          )}
-
           <div id="updates" className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 sm:p-4 space-y-3 ga-a-latest">
             <div>
               <SectionTitle href={exam?.href ?? '/govt-jobs'} label={exam ? `View all ${exam.label.toLowerCase()}` : 'View all jobs'}>Latest updates</SectionTitle>
@@ -392,6 +348,50 @@ export default function PortalClient({
             )}
             {!waiting && <AlertsLine />}
             </div>
+          </div>
+
+          <Link href="/job-alerts" className="ga-alert ga-a-alert">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={ICONS.alerts} alt="" width={52} height={52} loading="lazy" decoding="async" className="ga-3d" />
+            <span>
+              <b>Free job alerts</b>
+              <small>Choose your state and qualification</small>
+            </span>
+            <strong>Set up</strong>
+          </Link>
+
+          <section className="ga-a-browse" aria-label="Browse jobs">
+            <SectionTitle href="/govt-jobs" label="View all jobs">Browse jobs</SectionTitle>
+            <Tiles items={browse} />
+          </section>
+
+          <div className="ga-a-states">
+            <section className="ga-states-box">
+              <BrowseByState byState={stats.byState} allIndia={stats.allIndia} />
+            </section>
+          </div>
+
+          {qualTiles.length > 0 && (
+            <section className="ga-a-quals" aria-label="Jobs by qualification">
+              <SectionTitle href="/jobs-by-qualification" label="View all qualifications">By qualification</SectionTitle>
+              <Tiles items={qualTiles} wide />
+            </section>
+          )}
+
+          {hasTrending && (
+            <div id="trending" className="ga-a-trending">
+              <TrendingJobs jobs={trendingJobs} />
+            </div>
+          )}
+
+          <div className="ga-a-about">
+          <DashboardHero
+            totalJobs={stats.totalJobs}
+            totalVacancies={stats.totalVacancies}
+            totalStates={totalStatesCount}
+            byState={stats.byState}
+            allIndia={stats.allIndia}
+          />
           </div>
 
           <div className="ga-a-stats">
