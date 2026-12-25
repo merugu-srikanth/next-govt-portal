@@ -566,6 +566,13 @@ html:has(.ga-saved[open]) { overflow: hidden; }
   .ga-a-cats .ga-cat { font-size: 13px; }
 }
 
+/* Phones: the home sections below the job list are laid out when they come near the screen. Heights as on a 390px phone. */
+@media (max-width: 639.98px) {
+  .ga-home > :is(.ga-a-browse, .ga-a-states, .ga-a-quals, .ga-a-trending, .ga-a-stats, .ga-a-guide) { content-visibility: auto; overflow-clip-margin: 24px; }
+  .ga-a-browse, .ga-a-quals { contain-intrinsic-size: auto 350px; } .ga-a-states { contain-intrinsic-size: auto 508px; } .ga-a-trending { contain-intrinsic-size: auto 720px; }
+  .ga-a-stats { contain-intrinsic-size: auto 275px; } .ga-a-guide { contain-intrinsic-size: auto 2585px; }
+}
+
 /* Phones and tablets: cards and the footer are laid out only when they come near the screen (halves the work of opening a list).
    The sizes are the real ones, so nothing jumps while scrolling. */
 @media (max-width: 1023px) {

@@ -1,0 +1,10 @@
+# How long browsers keep the site's own files (Cloudflare static assets).
+# Script, style and font files get a new name on every change, so they are never asked for again.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Icons and logos: kept for 30 days. To change one sooner, save it under a new name.
+/app/icons/*
+  Cache-Control: public, max-age=2592000
+/brand/*
+  Cache-Control: public, max-age=604800

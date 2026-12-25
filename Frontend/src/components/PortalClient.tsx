@@ -1,7 +1,7 @@
 'use client';
 
 import AlertsLine from '@/components/app/AlertsLine';
-import React, { useState, useMemo } from 'react';
+import React, { startTransition, useEffect, useState, useMemo } from 'react';
 import { JobNotification } from '@/types/job';
 import Header from './Header';
 import LeftSidebar from './LeftSidebar';
@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { ArrowRight, ChevronRight, SearchX } from 'lucide-react';
 import { toIsoDate } from '@/lib/site-config';
 import { useTodayEpochMs } from '@/lib/use-today';
+import { isPhoneLinkVisit } from '@/lib/link-visit';
 import { useSiteSettings } from './SiteSettingsProvider';
 import TrendingJobs from './TrendingJobs';
 import ListStatus from './ListStatus';
@@ -94,6 +95,13 @@ export default function PortalClient({
   const [selectedState, setSelectedState] = useState<string>('');
   const [examTab, setExamTab] = useState<keyof ExamRows | null>(null);
   const nowMs = useTodayEpochMs();
+  // Phones, coming from another page: first what fits on the screen, then the sections below it
+  const [rest, setRest] = useState(() => !isPhoneLinkVisit());
+  useEffect(() => {
+    if (rest) return;
+    const t = setTimeout(() => startTransition(() => setRest(true)), 80);
+    return () => clearTimeout(t);
+  }, [rest]);
   const { jobs: loadedJobs, ready, failed, load } = useAllJobs(initialJobs);
 
   const tickerJobs = useMemo(() => initialJobs.slice(0, 4), [initialJobs]);
@@ -360,6 +368,7 @@ export default function PortalClient({
             <strong>Set up</strong>
           </Link>
 
+          {rest && (<>
           <section className="ga-a-browse" aria-label="Browse jobs">
             <SectionTitle href="/govt-jobs" label="View all jobs">Browse jobs</SectionTitle>
             <Tiles items={browse} />
@@ -412,10 +421,11 @@ export default function PortalClient({
               <LeftSidebar />
             </div>
           </div>
+          </>)}
         </main>
       </div>
 
-      <Footer />
+      {rest && <Footer />}
     </div>
   );
 }

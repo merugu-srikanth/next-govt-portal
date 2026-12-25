@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { PageSkeleton } from './skeletons';
 import { PAGE_LOAD_EVENT } from './skeletons/page-load';
+import { setLinkVisit } from '@/lib/link-visit';
 
 /**
  * From the tap on a link of this site until the new page is shown: a thin bar at the top and a skeleton of that page.
@@ -18,6 +19,7 @@ export default function NavProgress() {
     const start = (href: string) => {
       const to = new URL(href, window.location.href);
       if (to.origin !== window.location.origin || to.pathname === window.location.pathname) return;
+      setLinkVisit(!to.hash);
       delete document.documentElement.dataset.nav; // bring the header back, see use-auto-hide-header.ts
       const bar = document.querySelector('.ga-header')?.getBoundingClientRect();
       setLoad({ from: window.location.pathname, to: to.pathname, top: bar ? Math.max(bar.bottom, bar.height) : 0 });
@@ -31,11 +33,14 @@ export default function NavProgress() {
     const onEvent = (e: Event) => start((e as CustomEvent<string>).detail);
     // Coming back to a page the browser kept: nothing is loading any more
     const onShow = (e: PageTransitionEvent) => e.persisted && setLoad(null);
+    const onBack = () => setLinkVisit(false);
     document.addEventListener('click', onClick, true);
+    window.addEventListener('popstate', onBack, true);
     window.addEventListener(PAGE_LOAD_EVENT, onEvent);
     window.addEventListener('pageshow', onShow);
     return () => {
       document.removeEventListener('click', onClick, true);
+      window.removeEventListener('popstate', onBack, true);
       window.removeEventListener(PAGE_LOAD_EVENT, onEvent);
       window.removeEventListener('pageshow', onShow);
     };

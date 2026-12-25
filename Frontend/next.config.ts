@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const API_URL = (process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
+  // A page opened in the last 3 minutes opens again at once, without asking the server
+  experimental: { staleTimes: { dynamic: 180 } },
   // www.govtcareeralerts.com → govtcareeralerts.com (one address for Google and AdSense).
   async redirects() {
     return [
