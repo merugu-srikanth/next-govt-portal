@@ -8,7 +8,7 @@ import React from 'react';
 import './globals.css';
 import './portal-ui.css';
 import { fetchPublicJobs, fetchPublicMarketing, fetchPublicSettings, fetchPublicTaxonomies } from '@/lib/api-client';
-import { AnalyticsScripts, AnnouncementBar, SocialLinks } from '@/components/Marketing';
+import { AnalyticsScripts, AnnouncementBar } from '@/components/Marketing';
 import ClickTracker from '@/components/ClickTracker';
 import { InstallCard } from '@/components/app/InstallApp';
 import { INSTALL_SCRIPT } from '@/lib/install-app';
@@ -161,7 +161,6 @@ export default async function RootLayout({
         <SiteSettingsProvider settings={settings} latestJobs={latestJobs} marketing={marketing} taxonomies={taxonomies}>
           <AnnouncementBar announcement={marketing.announcement} />
           {children}
-          <SocialLinks social={marketing.social} title="Follow for job alerts:" />
           <BottomNav />
           <SavedPanel />
           <JobAlertsPopup />

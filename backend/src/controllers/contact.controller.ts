@@ -24,7 +24,7 @@ export class ContactController {
       ApiResponseView.created(
         res,
         created,
-        'Your message has been submitted. Our editorial team will review it within 24 business hours.'
+        'Your message has been submitted. Our editorial team will review it within 24 hours.'
       );
     } catch (error) {
       if (error instanceof Error) {

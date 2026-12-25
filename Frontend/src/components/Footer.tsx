@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ConsentSettingsLink } from './ConsentBanner';
 import PageFeedback from './PageFeedback';
+import SocialLinks from './SocialLinks';
 import { ShieldAlert, CheckCircle2, Mail, Clock, BellRing } from 'lucide-react';
 import { useSiteSettings } from './SiteSettingsProvider';
 import { withProgramLinks } from '@/lib/programs';
@@ -71,7 +72,7 @@ export default function Footer({ feedback = true }: { feedback?: boolean } = {})
               </div>
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-slate-500 shrink-0" />
-                <span>Editorial Desk: {branding.editorialHours}</span>
+                <span>Job updates: {branding.editorialHours}</span>
               </div>
             </div>
             <Link
@@ -80,6 +81,7 @@ export default function Footer({ feedback = true }: { feedback?: boolean } = {})
             >
               <BellRing className="w-3.5 h-3.5" /> Get Free Job Alerts
             </Link>
+            <SocialLinks title="Follow us" />
           </div>
 
           <div className="space-y-3">

@@ -3,6 +3,7 @@ import { DEFAULT_SITE_SETTINGS } from '../data/seed-cms';
 import { JsonStore } from '../utils/json-store';
 
 const SETTINGS_FILE = 'site-settings.json';
+const OLD_HOURS = 'Mon–Sat (10 AM – 6 PM IST)';
 
 function mergeSettings(
   base: SiteSettingsData,
@@ -22,13 +23,20 @@ function mergeSettings(
 
 export class SiteSettingsModel {
   private static loadState(): SiteSettingsState {
-    return JsonStore.read<SiteSettingsState>(SETTINGS_FILE, () => ({
+    const state = JsonStore.read<SiteSettingsState>(SETTINGS_FILE, () => ({
       published: DEFAULT_SITE_SETTINGS,
       pending: null,
       approvalStatus: 'approved',
       approvedAt: '2026-12-01T00:00:00.000Z',
       approvedBy: 'admin@bharatrojgar.in'
     }));
+    // The site is open 24/7: replace the first default text where nobody has changed it
+    for (const s of [state.published, state.pending]) {
+      if (s?.branding.editorialHours === OLD_HOURS) {
+        s.branding = { ...s.branding, editorialHours: DEFAULT_SITE_SETTINGS.branding.editorialHours };
+      }
+    }
+    return state;
   }
 
   private static saveState(state: SiteSettingsState): void {

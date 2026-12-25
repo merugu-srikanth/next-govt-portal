@@ -56,24 +56,3 @@ export function AnnouncementBar({ announcement }: { announcement: MarketingSetti
     </Link>
   );
 }
-
-const CHANNELS: Array<[keyof MarketingSettings['social'], string]> = [
-  ['whatsappChannel', 'WhatsApp'], ['telegramChannel', 'Telegram'], ['youtube', 'YouTube'],
-  ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['x', 'X'], ['linkedin', 'LinkedIn']
-];
-
-export function SocialLinks({ social, title }: { social: MarketingSettings['social']; title?: string }) {
-  const links = CHANNELS.filter(([key]) => social[key]);
-  if (!links.length) return null;
-  return (
-    <div className="flex flex-wrap items-center justify-center gap-2 py-3 no-print">
-      {title && <span className="text-xs font-bold">{title}</span>}
-      {links.map(([key, label]) => (
-        <a key={key} href={social[key]} target="_blank" rel="noopener noreferrer" data-track="social_follow" data-label={label}
-          className="text-xs font-bold px-3 py-1.5 rounded-full bg-blue-600 text-white hover:bg-blue-700">
-          {label}
-        </a>
-      ))}
-    </div>
-  );
-}

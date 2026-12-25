@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import SocialLinks from './SocialLinks';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import { Mail, Clock, Send, CheckCircle2, MessageSquare, AlertCircle, ShieldCheck } from 'lucide-react';
 import Dropdown from '@/components/app/Dropdown';
@@ -100,10 +101,11 @@ export default function ContactClient() {
                 <div className="flex items-start gap-3">
                   <Clock className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
                   <div>
-                    <strong className="block text-slate-900">Review Hours:</strong>
+                    <strong className="block text-slate-900">Website &amp; Job Updates:</strong>
                     <span className="text-slate-600">{branding.editorialHours}</span>
                   </div>
                 </div>
+                <SocialLinks title="Follow us" />
               </div>
             </div>
 
@@ -124,7 +126,7 @@ export default function ContactClient() {
                   </div>
                   <h2 className="text-xl font-bold text-slate-900">Message Received</h2>
                   <p className="text-xs sm:text-sm text-slate-600 max-w-sm mx-auto">
-                    Thank you, <strong>{formData.name}</strong>. Our editorial desk has logged your note regarding &ldquo;{formData.topic}&rdquo; and aims to review submissions within 24 business hours.
+                    Thank you, <strong>{formData.name}</strong>. Our editorial desk has logged your note regarding &ldquo;{formData.topic}&rdquo; and aims to review submissions within 24 hours.
                   </p>
                   <button
                     type="button"
@@ -293,7 +295,7 @@ export default function ContactClient() {
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
                 <p className="font-bold text-slate-900">How fast are broken links or wrong dates fixed?</p>
                 <p className="leading-relaxed">
-                  Verified link errors and deadline extensions are prioritized during our daily editorial review cycle and typically updated within 24 business hours.
+                  Verified link errors and deadline extensions are prioritized during our daily editorial review cycle and typically updated within 24 hours.
                 </p>
               </div>
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">

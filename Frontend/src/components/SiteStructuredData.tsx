@@ -26,7 +26,8 @@ export default function SiteStructuredData({
   includeWebsiteSchema = false,
   itemList
 }: SiteStructuredDataProps) {
-  const { settings } = useSiteSettings();
+  const { settings, marketing } = useSiteSettings();
+  const profiles = Object.values(marketing.social).filter(Boolean);
   const { branding, seo } = settings;
   const siteUrl = seo.siteUrl || 'https://govtcareeralerts.com';
   const canonicalUrl = buildAbsoluteUrl(siteUrl, pagePath);
@@ -59,6 +60,7 @@ export default function SiteStructuredData({
         url: siteUrl,
         logo: branding.logoUrl || buildAbsoluteUrl(siteUrl, branding.ogImageUrl || '/opengraph-image'),
         description: seo.defaultDescription,
+        ...(profiles.length ? { sameAs: profiles } : {}),
         contactPoint: {
           '@type': 'ContactPoint',
           email: branding.editorialEmail,

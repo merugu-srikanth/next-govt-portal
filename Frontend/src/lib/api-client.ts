@@ -25,7 +25,7 @@ export const DEFAULT_PUBLIC_SETTINGS: SiteSettingsData = {
     editorialEmail: SITE_CONFIG.editorialEmail,
     privacyEmail: SITE_CONFIG.privacyEmail,
     editorialTeamName: SITE_CONFIG.editorialTeamName,
-    editorialHours: 'Mon–Sat (10 AM – 6 PM IST)'
+    editorialHours: '24/7, all days'
   },
   theme: {
     primaryNavy: '#0b2545',

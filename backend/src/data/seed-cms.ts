@@ -13,7 +13,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
     editorialEmail: 'editorial@sarkarijobhub.local',
     privacyEmail: 'privacy@sarkarijobhub.local',
     editorialTeamName: 'Sarkari Job Hub Editorial Desk',
-    editorialHours: 'Mon–Sat (10 AM – 6 PM IST)'
+    editorialHours: '24/7, all days'
   },
   theme: {
     primaryNavy: '#0b2545',
@@ -527,7 +527,7 @@ const basePages: Array<Omit<CmsPageContent, 'publishedSnapshot'>> = [
       {
         heading: 'How Our Corrections Desk Works',
         paragraphs: [
-          'We review every student correction message within 24 to 48 business hours. Please include the official notification URL or corrigendum reference when reporting date or vacancy updates.'
+          'We review every student correction message within 24 to 48 hours. Please include the official notification URL or corrigendum reference when reporting date or vacancy updates.'
         ]
       }
     ],

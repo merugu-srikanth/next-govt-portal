@@ -18,7 +18,10 @@ const FILE = 'marketing.json';
 
 const DEFAULTS: MarketingSettings = {
   analytics: { ga4Id: '', gtmId: '', metaPixelId: '', clarityId: '' },
-  social: { whatsappChannel: '', telegramChannel: '', youtube: '', instagram: '', facebook: '', x: '', linkedin: '' },
+  social: {
+    whatsappChannel: '', telegramChannel: '', youtube: 'https://www.youtube.com/@govtcareeralerts',
+    instagram: 'https://www.instagram.com/govtcareeralerts/', facebook: 'https://www.facebook.com/govtcareeralerts', x: '', linkedin: ''
+  },
   announcement: { enabled: false, text: '', link: '', startDate: '', endDate: '' },
   share: { enabled: true, utmCampaign: 'job_share', messageTemplate: '{title} - Last date: {lastDate}' },
   ads: { enabled: false, clientId: '', jobTopSlot: '', jobMiddleSlot: '', jobBottomSlot: '' }
@@ -41,7 +44,8 @@ export class MarketingModel {
     const stored = JsonStore.read<Partial<MarketingSettings>>(FILE, () => DEFAULTS);
     return {
       analytics: { ...DEFAULTS.analytics, ...stored.analytics },
-      social: { ...DEFAULTS.social, ...stored.social },
+      // Nothing filled in yet: show the site's own channels. Once any link is saved, the saved ones are used as they are.
+      social: Object.values(stored.social ?? {}).some(Boolean) ? { ...DEFAULTS.social, ...stored.social } : { ...DEFAULTS.social },
       announcement: { ...DEFAULTS.announcement, ...stored.announcement },
       share: { ...DEFAULTS.share, ...stored.share },
       ads: { ...DEFAULTS.ads, ...stored.ads }
