@@ -577,6 +577,7 @@ html:has(.ga-saved[open]) { overflow: hidden; }
    The sizes are the real ones, so nothing jumps while scrolling. */
 @media (max-width: 1023px) {
   .ga-card { content-visibility: auto; contain-intrinsic-size: auto 342px; }
+  .ga-state-card { content-visibility: auto; contain-intrinsic-size: auto 262px; }
   body footer.border-t { content-visibility: auto; contain-intrinsic-size: auto 2032px; }
 }
 @media (min-width: 768px) and (max-width: 1023px) { body footer.border-t { contain-intrinsic-size: auto 1126px; } }

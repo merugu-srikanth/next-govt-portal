@@ -13,6 +13,8 @@ import { setLinkVisit } from '@/lib/link-visit';
 export default function NavProgress() {
   const pathname = usePathname();
   const [load, setLoad] = useState<{ from: string; to: string; top: number } | null>(null);
+  // The new page is here: forget the load. Kept, it would match again after Back and cover the finished page.
+  if (load && load.from !== pathname) setLoad(null);
   const active = load !== null && load.from === pathname;
 
   useEffect(() => {
@@ -33,7 +35,10 @@ export default function NavProgress() {
     const onEvent = (e: Event) => start((e as CustomEvent<string>).detail);
     // Coming back to a page the browser kept: nothing is loading any more
     const onShow = (e: PageTransitionEvent) => e.persisted && setLoad(null);
-    const onBack = () => setLinkVisit(false);
+    const onBack = () => {
+      setLinkVisit(false);
+      setLoad(null);
+    };
     document.addEventListener('click', onClick, true);
     window.addEventListener('popstate', onBack, true);
     window.addEventListener(PAGE_LOAD_EVENT, onEvent);

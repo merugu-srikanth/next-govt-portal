@@ -131,6 +131,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en-IN"
+      data-scroll-behavior="smooth"
       className={`${portalFont.variable} antialiased scroll-smooth`}
       style={themeCssVars}
     >

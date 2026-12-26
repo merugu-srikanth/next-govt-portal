@@ -73,6 +73,32 @@ async function contentVersion(env: Env): Promise<string | null> {
 
 type Ctx = { waitUntil(p: Promise<unknown>): void };
 
+/** How long a visitor may wait for the version before the last known one is used. */
+const VERSION_WAIT_MS = 700;
+const LAST_VERSION_SECONDS = 6 * 3600;
+const LAST_VERSION_KEY = 'https://govtcareeralerts.com/__last-content-version';
+
+/**
+ * The version for a visitor whose page is not stored yet. The API sleeps when nobody uses it and needs several
+ * seconds to start; the visitor does not wait for that: the page is then built from the API answers kept under
+ * the last known version. Returns null then: such a page is shown but not stored, as an answer could be missing.
+ */
+async function versionForVisitor(env: Env, ctx: Ctx, cache: Cache): Promise<string | null> {
+  if (version && Date.now() - version.checkedAt < VERSION_CHECK_MS) return version.v;
+  const asked = contentVersion(env).then(async (v) => {
+    if (v) await cache.put(LAST_VERSION_KEY, new Response(v, { headers: { 'Cache-Control': `public, max-age=${LAST_VERSION_SECONDS}` } }));
+    return v;
+  });
+  ctx.waitUntil(asked.catch(() => undefined));
+  const quick = await Promise.race([asked, new Promise<undefined>((r) => setTimeout(() => r(undefined), VERSION_WAIT_MS))]);
+  if (quick) return quick;
+  const last = await (await cache.match(LAST_VERSION_KEY))?.text();
+  if (!last) return asked;
+  const shared = globalThis as { __contentVersion?: string };
+  shared.__contentVersion ??= last;
+  return null;
+}
+
 /** Added by apps and ads to shared links; the page is the same without them. */
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|gbraid|wbraid|msclkid|igshid?|igsh|mc_[a-z]+|si|ref_src|_gl)$/i;
 
@@ -214,7 +240,7 @@ export default {
     }
 
     // First, so the page is never built from API copies of an older version
-    const v = await contentVersion(env);
+    const v = await versionForVisitor(env, ctx, cache);
     const res: Response = await nextWorker.fetch(clean, env, ctx);
     if (!v || !storable(res)) return res;
     ctx.waitUntil(store(cache, key, res.clone(), v, KEEP_SECONDS).catch((e) => console.error('page store failed', e)));

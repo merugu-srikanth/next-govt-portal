@@ -268,7 +268,7 @@ export default function AllStatesPageClient({
               {filteredStates.map((st) => (
                 <div
                   key={st.slug}
-                  className="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-400 p-4 shadow-2xs hover:shadow-md transition-all duration-200 hover:-translate-y-1 flex flex-col justify-between group space-y-3"
+                  className="ga-state-card bg-white rounded-2xl border border-slate-200/90 hover:border-blue-400 p-4 shadow-2xs hover:shadow-md transition-all duration-200 hover:-translate-y-1 flex flex-col justify-between group space-y-3"
                 >
                   {/* Card Top: Pin + State Name + Capital + Highlight Badge */}
                   <div>
@@ -348,11 +348,13 @@ export default function AllStatesPageClient({
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-semibold text-slate-600 flex items-center gap-1">
                         <Briefcase className="w-3.5 h-3.5 text-blue-600" />
-                        <strong className="text-slate-900">{st.activeJobsCount}+</strong> Active Openings
+                        <strong className="text-slate-900">{st.activeJobsCount}</strong> {st.activeJobsCount === 1 ? 'Recruitment' : 'Recruitments'}
                       </span>
-                      <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                        {st.totalVacancies} Vacancies
-                      </span>
+                      {st.totalVacancies !== '0' && (
+                        <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                          {st.totalVacancies} {st.totalVacancies === '1' ? 'Vacancy' : 'Vacancies'}
+                        </span>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-1.5 pt-1">
@@ -413,7 +415,7 @@ export default function AllStatesPageClient({
                 className="min-w-0 flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800"
                 options={[
                   { value: 'all', label: `All States & Central Jobs (${totalJobs})` },
-                  ...activeStates.map((s) => ({ value: s.name, label: `${s.name} (${s.activeJobsCount}+ Jobs)` }))
+                  ...activeStates.map((s) => ({ value: s.name, label: `${s.name} (${s.activeJobsCount} ${s.activeJobsCount === 1 ? 'Job' : 'Jobs'})` }))
                 ]}
               />
 

@@ -5,7 +5,8 @@ import {
   buildAbsoluteUrl,
   fetchPublicJobs,
   fetchPublicSettings,
-  fetchPublicStates
+  fetchPublicStates,
+  filterByState
 } from '@/lib/api-client';
 import AllStatesPageClient from '@/components/AllStatesPageClient';
 import { toCardJob } from '@/lib/card-job';
@@ -38,6 +39,11 @@ export default async function AllStatesPage() {
     fetchPublicJobs(),
     fetchPublicStates()
   ]);
+  // Counted from the published jobs, the same way as on each state's own page
+  const statesWithCounts = states.map((s) => {
+    const { jobs } = filterByState(allJobs, s.slug);
+    return { ...s, activeJobsCount: jobs.length, totalVacancies: jobs.reduce((sum, j) => sum + (j.totalVacancies || 0), 0).toLocaleString('en-IN') };
+  });
   const guide = getStatesDirectoryEditorialGuide();
 
   return (
@@ -48,7 +54,7 @@ export default async function AllStatesPage() {
         pagePath="/jobs-by-state"
         faqs={guide.faqs}
       />
-      <AllStatesPageClient initialJobs={allJobs.slice(0, 20).map(toCardJob)} totalJobs={allJobs.length} totalVacancies={allJobs.reduce((sum, j) => sum + (j.totalVacancies || 0), 0)} states={states} editorialGuide={guide} />
+      <AllStatesPageClient initialJobs={allJobs.slice(0, 20).map(toCardJob)} totalJobs={allJobs.length} totalVacancies={allJobs.reduce((sum, j) => sum + (j.totalVacancies || 0), 0)} states={statesWithCounts} editorialGuide={guide} />
     </>
   );
 }
