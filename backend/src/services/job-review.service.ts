@@ -42,6 +42,14 @@ export function checkSeo(job: Partial<JobNotification>): SeoCheck {
   return { score: Math.round(((rules.length - missing.length) / rules.length) * 100), missing };
 }
 
+/** done = every SEO rule passes, todo = something is missing, or one exact score ("80"). */
+export function matchesSeo(job: Partial<JobNotification>, wanted: string): boolean {
+  const { score } = checkSeo(job);
+  if (wanted === 'done') return score === 100;
+  if (wanted === 'todo') return score < 100;
+  return score === Number(wanted);
+}
+
 const HUMANISE_FIELDS: [keyof JobNotification, string][] = [
   ['overview', 'Short summary'],
   ['descriptionHtml', 'Full description'],

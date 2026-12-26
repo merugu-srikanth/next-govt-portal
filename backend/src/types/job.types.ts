@@ -243,6 +243,8 @@ export interface JobQueryFilters {
   update?: UpdateKind;
   /** Exact number of posts; 0 = not stated. */
   vacancies?: number;
+  /** Admin only: done (SEO 100%) | todo (below 100%) | an exact score such as 80. */
+  seo?: string;
   /** Only jobs first added on or after this IST day (YYYY-MM-DD). */
   addedSince?: string;
   /** Admin lists that do not show the look-alike warning skip that search. */

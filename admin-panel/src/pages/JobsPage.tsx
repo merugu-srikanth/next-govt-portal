@@ -25,6 +25,7 @@ import { integrationService } from '../services/integration.service';
 import { SITE_URL } from '../config';
 import { DeleteConfirmModal } from '../components/DeleteConfirmModal';
 import { BulkUploadModal } from '../components/BulkUploadModal';
+import { SeoFilter } from '../components/SeoFilter';
 import { ReviewBadges } from '../components/ReviewBadges';
 import { ScheduleBadge } from '../components/SchedulePicker';
 import { ExcelButton } from '../components/ExcelButton';
@@ -51,6 +52,7 @@ export const JobsPage: React.FC = () => {
   const [program, setProgram] = useState(''); // '' = every type
   const [stateFilter, setStateFilter] = useState('');
   const [added, setAdded] = useState(''); // '' = any time
+  const [seo, setSeo] = useState(''); // '' = any SEO score
   const { data: report, reload: loadReport } = useLive(() => jobService.getReport({ days: 7 }));
   const { user } = useAuth();
   const isSuper = user?.role === 'superadmin';
@@ -79,9 +81,10 @@ export const JobsPage: React.FC = () => {
     origin: origin || undefined,
     program: program || undefined,
     state: stateFilter || undefined,
-    added: added || undefined
+    added: added || undefined,
+    seo: seo || undefined
   });
-  const activeFilters = [searchQuery.trim(), department !== 'All Departments', status !== 'All', posts !== '', origin, program, stateFilter, added].filter(Boolean).length;
+  const activeFilters = [searchQuery.trim(), department !== 'All Departments', status !== 'All', posts !== '', origin, program, stateFilter, added, seo].filter(Boolean).length;
   const clearFilters = () => {
     setSearchQuery('');
     setDepartment('All Departments');
@@ -91,12 +94,15 @@ export const JobsPage: React.FC = () => {
     setProgram('');
     setStateFilter('');
     setAdded('');
+    setSeo('');
     setCurrentPage(1);
   };
 
   // Choices for the Posts dropdown: only the numbers the current list really has
   const { data: postCountData, reload: loadPostCounts } = useLive(() => jobService.getVacancyCounts(baseFilters()), JSON.stringify(baseFilters()));
   const postCounts = postCountData || [];
+  const seoCountFilters = { ...baseFilters(), seo: undefined, vacancies: posts === '' ? undefined : Number(posts) };
+  const { data: seoCounts, reload: loadSeoCounts } = useLive(() => jobService.getSeoCounts(seoCountFilters), `seo${JSON.stringify(seoCountFilters)}`);
 
   const listFilters = {
     ...baseFilters(),
@@ -116,6 +122,7 @@ export const JobsPage: React.FC = () => {
     void loadJobs();
     void loadReport();
     void loadPostCounts();
+    void loadSeoCounts();
   };
 
   /** Shows the result of an action at once: new badge, or the row leaves a tab it no longer belongs to. */
@@ -630,6 +637,16 @@ export const JobsPage: React.FC = () => {
           <option value="30d">Last 30 days</option>
           <option value="90d">Last 90 days</option>
         </select>
+
+        <SeoFilter
+          counts={seoCounts || []}
+          value={seo}
+          onChange={(v) => {
+            setSeo(v);
+            setCurrentPage(1);
+          }}
+          className="px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500"
+        />
 
         <select
           value={sortBy}

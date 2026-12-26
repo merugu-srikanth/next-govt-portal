@@ -23,6 +23,7 @@ function viewsOf(j: JobNotification, map: Map<string, JobViews>): JobViews {
 }
 import { JsonStore } from '../utils/json-store';
 import { canonicalStates, stateKey } from '../utils/states';
+import { matchesSeo } from '../services/job-review.service';
 import { inProgram, isApprenticeship, isInternship, JOB_PROGRAMS, JobProgram } from '../utils/job-programs';
 import { addedAt, istDay } from '../utils/job-dates';
 
@@ -506,6 +507,11 @@ export class JobModel {
 
     if (filters.vacancies !== undefined) {
       result = result.filter((j) => (Number(j.totalVacancies) || 0) === filters.vacancies);
+    }
+
+    if (filters.seo && !filters.onlyApproved) {
+      const wanted = filters.seo;
+      result = result.filter((j) => matchesSeo(j, wanted));
     }
 
     if (filters.isWalkIn !== undefined) {

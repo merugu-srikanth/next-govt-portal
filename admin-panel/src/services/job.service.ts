@@ -22,6 +22,8 @@ export interface JobFilterParams {
   state?: string;
   /** today | yesterday | 7d | 30d | 90d: only jobs first added in that period. */
   added?: string;
+  /** done (SEO 100%) | todo (below 100%) | an exact score such as 80. */
+  seo?: string;
 }
 
 export const jobService = {
@@ -46,6 +48,7 @@ export const jobService = {
     if (params.program) searchParams.append('program', params.program);
     if (params.state) searchParams.append('state', params.state);
     if (params.added) searchParams.append('added', params.added);
+    if (params.seo) searchParams.append('seo', params.seo);
     if (params.page) searchParams.append('page', params.page.toString());
     if (params.limit) searchParams.append('limit', params.limit.toString());
     if (params.sortBy) searchParams.append('sortBy', params.sortBy);
@@ -144,7 +147,15 @@ export const jobService = {
     if (params.program) sp.append('program', params.program);
     if (params.state) sp.append('state', params.state);
     if (params.added) sp.append('added', params.added);
+    if (params.seo) sp.append('seo', params.seo);
     return api.get<Array<{ vacancies: number; jobs: number }>>(`/admin/jobs/vacancy-counts?${sp.toString()}`);
+  },
+
+  /** How many jobs have each SEO score, for the same filters (without the SEO filter). */
+  async getSeoCounts({ seo: _seo, ...params }: JobFilterParams = {}): Promise<ApiResponse<Array<{ score: number; jobs: number }>>> {
+    const sp = new URLSearchParams();
+    for (const [name, value] of Object.entries(params)) if (value !== undefined && value !== '') sp.append(name, String(value));
+    return api.get<Array<{ score: number; jobs: number }>>(`/admin/jobs/seo-counts?${sp.toString()}`);
   },
 
   /** Superadmin only: permanently deletes the given jobs. */

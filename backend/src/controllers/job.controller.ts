@@ -10,6 +10,7 @@ import { JobQueryFilters, JobStatus, UPDATE_KINDS, UpdateKind } from '../types/j
 
 const UPDATE_KIND_SET = new Set<string>(UPDATE_KINDS);
 import { ApprovalStatus } from '../types/common.types';
+import { checkSeo } from '../services/job-review.service';
 import { addedSinceFrom } from '../utils/job-dates';
 
 export class JobController {
@@ -41,6 +42,7 @@ export class JobController {
         req.query.vacancies !== undefined && req.query.vacancies !== '' && Number.isFinite(Number(req.query.vacancies))
           ? Number(req.query.vacancies)
           : undefined,
+      seo: !onlyApproved && /^(done|todo|\d{1,3})$/.test(String(req.query.seo)) ? String(req.query.seo) : undefined,
       addedSince: onlyApproved ? undefined : addedSinceFrom(req.query.added),
       sortBy: req.query.sortBy as
         | 'relevance'
@@ -139,6 +141,22 @@ export class JobController {
           hasLiveVersion: Boolean(j.publishedSnapshot)
         }));
       ApiResponseView.success(res, live);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /** GET /admin/jobs/seo-counts: how many jobs have each SEO score (same filters as the list, without the SEO filter). */
+  public static async getSeoCounts(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { jobs } = await JobModel.find({ ...JobController.buildFilters(req, false), seo: undefined, page: 1, limit: 5000, skipLookalikes: true });
+      const counts = new Map<number, number>();
+      for (const j of jobs) {
+        const { score } = checkSeo(j);
+        counts.set(score, (counts.get(score) || 0) + 1);
+      }
+      const data = [...counts].map(([score, n]) => ({ score, jobs: n })).sort((a, b) => b.score - a.score);
+      ApiResponseView.success(res, data, undefined, 'SEO scores');
     } catch (error) {
       next(error);
     }

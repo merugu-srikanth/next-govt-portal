@@ -29,12 +29,14 @@ import { confirmDialog, promptDialog } from '../components/Dialogs';
 import { ReviewBadges } from '../components/ReviewBadges';
 import { ScheduleBadge } from '../components/SchedulePicker';
 import { reviewPrompt } from '../lib/review-prompt';
+import { ReviewQueueFilters } from '../components/ReviewQueueFilters';
+import { filterQueue, NO_FILTERS, queuedLabel } from '../lib/review-filters';
 
 export const ApprovalsPage: React.FC = () => {
   const { data: queue, loading, error, reload: fetchQueue, change } = useLive(() => cmsService.getApprovalsQueue());
   const [toast, setToast] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
-  const [posts, setPosts] = useState(''); // '' = any number of posts
+  const [filters, setFilters] = useState(NO_FILTERS);
   const { user } = useAuth();
   const isSuper = user?.role === 'superadmin';
 
@@ -73,8 +75,8 @@ export const ApprovalsPage: React.FC = () => {
   };
 
   const pendingJobs = queue?.pending.jobs || [];
-  const shownJobs = posts === '' ? pendingJobs : pendingJobs.filter((j) => (Number(j.totalVacancies) || 0) === Number(posts));
-  const { visible: visibleJobs, more: moreJobs } = useMore(shownJobs, posts);
+  const shownJobs = filterQueue(pendingJobs, filters);
+  const { visible: visibleJobs, more: moreJobs } = useMore(shownJobs, JSON.stringify(filters));
 
   if (loading) return <QueueSkeleton />;
   if (!queue) return <p className="py-20 text-center text-xs text-rose-700">{error}</p>;
@@ -84,15 +86,13 @@ export const ApprovalsPage: React.FC = () => {
   const pendingPages = queue?.pending.pages || [];
   const pendingSettings = queue?.pending.settings || null;
   const aiJobs = pendingJobs.filter((j) => j.origin === 'ai-scraper');
-  // Posts dropdown: only the numbers the queue really has
-  const postCounts = [...pendingJobs.reduce((m, j) => m.set(Number(j.totalVacancies) || 0, (m.get(Number(j.totalVacancies) || 0) || 0) + 1), new Map<number, number>())].sort((a, b) => a[0] - b[0]);
   const allShownPicked = shownJobs.length > 0 && shownJobs.every((j) => picked.includes(j.id));
   const deletePicked = async () => {
     const typed = await promptDialog({ title: `Permanently delete ${picked.length} selected job(s)?`, message: 'This cannot be undone. Type DELETE to confirm.', match: 'DELETE', confirmText: 'Delete', tone: 'danger' });
     if (typed?.trim().toUpperCase() !== 'DELETE') return;
     run(() => jobService.bulkDeleteJobs(picked), { jobs: picked });
   };
-  const ownJobs = pendingJobs.filter((j) => j.origin !== 'ai-scraper' && !j.scheduledAt);
+  const ownJobs = shownJobs.filter((j) => j.origin !== 'ai-scraper' && !j.scheduledAt);
 
   const copyReviewPrompt = async () => {
     const chosen = picked.length ? pendingJobs.filter((j) => picked.includes(j.id)) : shownJobs.slice(0, 5);
@@ -245,26 +245,10 @@ export const ApprovalsPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <Briefcase className="w-4 h-4 text-blue-600" />
               <h3 className="font-extrabold text-slate-900 text-sm">
-                Pending Job Notifications ({pendingJobs.length})
+                Pending Job Notifications ({shownJobs.length === pendingJobs.length ? pendingJobs.length : `${shownJobs.length} of ${pendingJobs.length}`})
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={posts}
-                onChange={(e) => {
-                  setPosts(e.target.value);
-                  setPicked([]);
-                }}
-                title="Number of posts / vacancies"
-                className="px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-white"
-              >
-                <option value="">All post counts</option>
-                {postCounts.map(([n, c]) => (
-                  <option key={n} value={String(n)}>
-                    {n === 0 ? 'Posts not stated' : `${n.toLocaleString('en-IN')} post${n === 1 ? '' : 's'}`} ({c} job{c === 1 ? '' : 's'})
-                  </option>
-                ))}
-              </select>
               <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
                 <input type="checkbox" checked={allShownPicked} onChange={(e) => setPicked(e.target.checked ? shownJobs.map((j) => j.id) : [])} />
                 Select all shown ({shownJobs.length})
@@ -302,6 +286,16 @@ export const ApprovalsPage: React.FC = () => {
             </div>
           </div>
 
+          <ReviewQueueFilters
+            jobs={pendingJobs}
+            value={filters}
+            onChange={(f) => {
+              setFilters(f);
+              setPicked([]);
+            }}
+          />
+          {shownJobs.length === 0 && <p className="py-6 text-center text-xs text-slate-500">No pending job matches these filters. Choose another time or type.</p>}
+
           <div className="divide-y divide-slate-100">
             {visibleJobs.map((job) => (
               <div key={job.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
@@ -317,6 +311,7 @@ export const ApprovalsPage: React.FC = () => {
                     <span className="font-extrabold text-slate-900">{job.title}</span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5">
+                    {queuedLabel(job) && <strong className="text-slate-700">{queuedLabel(job)} • </strong>}
                     {job.organization} • {job.department} • {job.totalVacancies} Posts • SEO: {job.seo?.metaTitle || 'Auto'}
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-1"><ReviewBadges job={job} /><ScheduleBadge job={job} /></div>
